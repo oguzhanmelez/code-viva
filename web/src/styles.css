@@ -1960,6 +1960,10 @@ html {
   color: var(--chalk-dim);
   font-size: 1rem;
 }
+.connect p a {
+  color: var(--chalk);
+  font-weight: 600;
+}
 .connect p[role="alert"] {
   color: #ffb3bf;
   font-weight: 600;

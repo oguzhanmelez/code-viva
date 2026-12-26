@@ -4,7 +4,7 @@ import { api } from "./api.ts";
 import { useLoad } from "./components.tsx";
 import { formatDate } from "./labels.ts";
 import { lower, say } from "./language.ts";
-import { navigate } from "./router.tsx";
+import { Link, navigate } from "./router.tsx";
 import { SignIn, useSession } from "./session.tsx";
 
 /** A link to a pull request opens the project with that pull request already chosen. */
@@ -107,6 +107,13 @@ export function ConnectForm({ known }: { known?: string[] }) {
               "A link to a repository, pull request or commit works. So does the full path of a folder on your computer.",
             )}
       </p>
+      {login && !picking && (
+        <p>
+          <Link to="/projeler">
+            {say("GitHub depolarından seç", "Choose from your GitHub repositories")}
+          </Link>
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {picking && !repos && !noRepos && (
         <p>{say("GitHub'daki depoların getiriliyor…", "Loading your repositories from GitHub…")}</p>

@@ -178,6 +178,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Hazır soruların çevirisi ayrı dosyada, sonuçlar tek yerde | Çeviri ölçülmüş sonucu değiştiremesin; testi var |
 | Bir proje listeden çıkarılabilir; onay sorulmaz, "Geri al" vardır | Yalnız liste kaydı silinir, koda dokunulmaz. Sözlüler aynı kimliğe bağlı kalır, proje yeniden açılınca geri gelir |
 | Bağlı depolar da GitHub listesinde "projelerinde var" diye görünür | Listeden çıkarınca kullanıcı deposunun kapalı olduğunu sandı |
+| Ana sayfada giriş yapmış kişiye "GitHub depolarından seç" bağlantısı | Liste yalnız Projeler sayfasında; ana sayfaya bakan kullanıcı GitHub'ın bağlanmadığını sandı |
 | Sunucu günlüğüne maliyet ve adım sayısı yazılır, kod yazılmaz | Harcama izlensin, kimsenin kodu birikmesin |
 
 **Denerken bulunanlar:**
