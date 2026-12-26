@@ -1956,6 +1956,56 @@ html {
   color: #ffb3bf;
   font-weight: 600;
 }
+.repos {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.repos legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+.repos ul {
+  max-height: 19rem;
+  overflow-y: auto;
+  border-block: 1px solid rgb(255 255 255 / 0.18);
+}
+.repos li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.repos button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 1rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  font: 400 1rem / 1.5 var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.repos button:hover:not(:disabled),
+.repos button:focus-visible {
+  background: rgb(0 0 0 / 0.25);
+  color: var(--yellow);
+}
+.repos button:focus-visible {
+  outline-offset: -3px;
+}
+.repos strong {
+  overflow-wrap: anywhere;
+}
+.repos span {
+  color: var(--chalk-dim);
+}
 .opening-text .connect {
   pointer-events: auto;
 }
@@ -1998,6 +2048,9 @@ html {
 }
 .shelf h1,
 .desk h1 {
+  /* The chalk grain is a mask, and a mask ends at the box: dots and tails need room. */
+  margin-block: -0.2em;
+  padding-block: 0.2em;
   font-size: clamp(3.25rem, 7.5vw, 7.5rem);
   font-weight: 900;
   line-height: 0.92;

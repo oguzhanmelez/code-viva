@@ -173,6 +173,14 @@ export interface Preparation {
 export type Session =
   { live: false } | { live: true; login?: string; left?: number; perDay: number };
 
+/** One of the developer's public repositories, offered so that nobody has to look up a link. */
+export interface RepoSummary {
+  name: string;
+  source: string;
+  language?: string;
+  pushedAt?: string;
+}
+
 /** What the developer picks to be examined about. */
 export type ScopeChoice =
   | { kind: "pending" }

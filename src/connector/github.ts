@@ -3,6 +3,7 @@ import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import type { RepoSummary } from "../exam/types.ts";
 import { VivaError } from "./errors.ts";
 import { dataFolder } from "./settings.ts";
 
@@ -91,6 +92,35 @@ async function api<T>(schema: z.ZodType<T>, path: string): Promise<T> {
   }
   if (!response.ok) throw new VivaError(`GitHub beklenmeyen bir cevap verdi (${response.status}).`);
   return schema.parse(await response.json());
+}
+
+const ownRepoSchema = z.object({
+  name: z.string(),
+  private: z.boolean(),
+  fork: z.boolean(),
+  size: z.number(),
+  language: z.string().nullable(),
+  pushed_at: z.string().nullable(),
+});
+
+/**
+ * Somebody's public repositories, the latest first. GitHub shows these to everybody,
+ * so no permission is needed. What could not be opened anyway is left out.
+ */
+export async function listRepos(login: string, maxKb = MAX_REPO_KB): Promise<RepoSummary[]> {
+  const repos = await api(
+    z.array(ownRepoSchema),
+    `/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=100`,
+  );
+  return repos
+    .filter((repo) => !repo.private && !repo.fork && repo.size > 0 && repo.size <= maxKb)
+    .map(({ name, language, pushed_at }) => ({
+      name,
+      source: `https://github.com/${login}/${name}`,
+      ...(language && { language }),
+      ...(pushed_at && { pushedAt: pushed_at }),
+    }))
+    .filter(({ source }) => parseRepoLink(source));
 }
 
 export const listPulls = ({ owner, name }: RepoLink): Promise<Pull[]> =>

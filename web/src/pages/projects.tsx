@@ -63,7 +63,7 @@ export function ProjectsPage() {
               </button>
             </p>
           )}
-          <ConnectForm />
+          <ConnectForm known={projects?.map(({ source }) => source) ?? []} />
         </div>
       </section>
       <Examples />

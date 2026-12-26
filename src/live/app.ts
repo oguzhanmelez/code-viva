@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { VivaError } from "../connector/errors.ts";
-import { parseRepoLink, repoFolder } from "../connector/github.ts";
+import { listRepos, parseRepoLink, repoFolder } from "../connector/github.ts";
 import { createPreparations } from "../connector/preparations.ts";
 import type { OpenSandbox } from "../connector/prepare.ts";
-import { addProjectRoutes } from "../connector/project-routes.ts";
+import { addProjectRoutes, attempt } from "../connector/project-routes.ts";
 import { createProjects, type ProjectStore } from "../connector/projects.ts";
 import type { Database } from "../db/database.ts";
 import type { Session } from "../exam/types.ts";
@@ -90,6 +90,10 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
         : c.json({ error: "Kendi projeni bağlamak için GitHub ile giriş yap." }, 401);
     routes.use("/api/projects", needsLogin);
     routes.use("/api/projects/*", needsLogin);
+    routes.use("/api/repos", needsLogin);
+    routes.get("/api/repos", (c) =>
+      attempt(c, async () => c.json(await listRepos(signedIn(c).login, MAX_REPO_KB))),
+    );
     addProjectRoutes(routes, {
       db,
       ownerOf: (c) => {

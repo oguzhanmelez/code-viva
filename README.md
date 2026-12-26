@@ -20,7 +20,7 @@ Sözlü bitince projenin sayfasında **"Sorarlarsa"** bölümü açılır: birin
 | Web uygulaması ve analiz | Hazır |
 | Bağlayıcı: `viva` komutu, MCP sunucusu, Skill, hook | Hazır (macOS'ta denendi, Windows ve Linux'ta denenmedi) |
 | GitHub linkiyle bağlama | Hazır, yalnız herkese açık depolar |
-| Canlı site: GitHub ile giriş, günlük hak, harcama sınırı | Bilgisayarda çalışıyor, henüz yayında değil. Gerçek GitHub girişi ve Vercel Sandbox denenmedi |
+| Canlı site: GitHub ile giriş, günlük hak, harcama sınırı | Yayında: [kod-sozlusu.onrender.com](https://kod-sozlusu.onrender.com). Gerçek GitHub girişiyle kendi projesinden sözlü henüz denenmedi |
 | Bilgisayardaki puanı canlı siteye aktarma | Yok |
 
 Neden yapıldığı: [INTENT.md](INTENT.md). Plan ve kararlar: [PROGRESS.md](PROGRESS.md). Yayına alma: [DEPLOY.md](DEPLOY.md).

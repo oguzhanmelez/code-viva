@@ -1,7 +1,7 @@
 # İlerleme
 
-**Şu an:** Proje bağlama (GitHub linki ya da klasör), kapsam seçme, üç soru türü, "Sorarlarsa" ve yenilenen arayüz bilgisayarda çalışıyor. Canlı sitenin kodu hazır, yayında değil.
-**Sıradaki iş:** hesapların açılması ve yayın ([DEPLOY.md](DEPLOY.md)); 100 soruluk ölçüm (ücretli, önce onay).
+**Şu an:** Proje bağlama (GitHub linki ya da klasör), kapsam seçme, üç soru türü, "Sorarlarsa" ve yenilenen arayüz çalışıyor. Site yayında: https://kod-sozlusu.onrender.com
+**Sıradaki iş:** canlı sitede gerçek GitHub girişiyle bir sözlü; 100 soruluk ölçüm (ücretli, önce onay).
 
 ## 1. Mimari
 
@@ -105,7 +105,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - [x] **6c. Açılış sahnesi:** kaydırdıkça ilerleyen tek 3B sahne. *Kanıt: masaüstü, telefon boyutu, koyu tema ve sahnesiz hâl tarayıcıda görüldü*
 - [x] **6d. Proje bağlama ve kapsam:** GitHub linki ya da klasör; PR, commit, dal, bölüm, gönderilmemiş değişiklik; "Ne olur?" soruları ve "Sorarlarsa". *Kanıt: `quick-lru` ve `zod` gerçek GitHub linkiyle bağlandı; akış gerçek süreç, git ve Docker ile uçtan uca test ediliyor; gerçek modelle bir sözlü hazırlandı (bölüm 8)*
 - [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
-- [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. **Denenmeyen:** gerçek GitHub girişi ve Render*
+- [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi. **Denenmeyen:** gerçek GitHub girişi ve canlıda kendi projesinden sözlü*
 - [ ] **7b. İngilizce desteği (yayından sonra):** arayüz, AI'ın yazdığı soru ve cevaplar, hazır projelerin soruları
 - [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme
 - [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video
@@ -167,6 +167,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Fiyatı gelmeyen AI cevabında ayrılan tutar düşülmez | Faturalanmış olabilir; yanlış tarafa sapmak bütçeyi korur |
 | Günlük hak, hesabın kimliğinden üretilen anahtarlı özete bağlı | "Verilerimi sil" yeni hak vermesin, silinen kişinin adı da kalmasın |
 | GitHub'dan yalnız kim olduğu öğrenilir, erişim anahtarı saklanmaz | Herkese açık depolar için izin gerekmiyor; saklanmayan anahtar çalınamaz |
+| Girişten sonra herkese açık depolar listelenir, ek izin istenmez | Link aramak gereksiz bir adımdı. Bu listeyi GitHub zaten herkese gösteriyor; özel depo, başkasından kopya (fork), boş ve çok büyük depo listeye girmez, link yapıştırma duruyor |
 | Girişsiz çözülen sözlüler giriş yapınca hesaba geçer | Denediği şey kaybolmasın |
 | Kurulumda yalnız npm ve PyPI adresleri açık, sonra ağ tamamen kapanır; kapanmazsa makine silinir | Yabancı kod internete çıkamasın |
 | Sanal makinelere kendi aylık sınırımız var, Vercel anahtarı tek projeye yetkili | Aynı Vercel hesabında başka bir site de var; kotayı doldurmak ya da anahtarı sızdırmak onu etkilememeli |
@@ -179,6 +180,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - Kilit kaldırılınca 40 eşzamanlı istekte 10 yerine 11 sözlü başladı; test bunu yakalıyor.
 - Vercel'in gerçek makinesinde `timeout` komutu arka plandaki programları kapatmıyordu; 3 saniyelik sınır 60 saniyeye çıktı. Süreyi artık kendi küçük betiğimiz tutuyor. Docker'daki deneme bunu göstermemişti, gerçek makine gösterdi.
 - Gerçek Vercel makinesinde JavaScript ve Python örnek projeleri denendi: kurulum 3-5 saniye, sonra internet kapalı, içeride anahtar yok, bir projenin tamamı yaklaşık 6 saniye işlemci harcadı.
+- Canlı sitede "İlk projeni bağla." başlığının noktası ve kuyrukları kesik çıkıyordu; tebeşir dokusu harf kutusunun dışını siliyordu. Düzeltildi.
 - Ücretsiz Render'ın işlemcisi kadar kısıtlanınca (0,1 çekirdek) site 28 saniyede açıldı. Uykudan ilk uyanış yavaş olacak.
 - Sunucu, sözlü hazırlanırken yeniden başlarsa sözlü kaybolur ve ayrılan 0,05 $ geri dönmez. Kabul edildi.
 

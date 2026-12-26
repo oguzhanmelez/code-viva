@@ -29,6 +29,16 @@ const ACCOUNTS: Record<string, { id: number; login: string }> = {
   "code-can": { id: 2, login: "can" },
 };
 
+const repo = { private: false, fork: false, size: 40, language: "TypeScript", pushed_at: null };
+const REPOS = [
+  { ...repo, name: "cart", pushed_at: "2026-12-20T10:00:00Z" },
+  { ...repo, name: "notes", language: null },
+  { ...repo, name: "secret", private: true },
+  { ...repo, name: "copied", fork: true },
+  { ...repo, name: "empty", size: 0 },
+  { ...repo, name: "huge", size: 900_000 },
+];
+
 let home: string;
 let db: Database;
 let app: Hono;
@@ -74,6 +84,7 @@ beforeEach(async () => {
       return Response.json(token in ACCOUNTS ? { access_token: token } : { error: "bad" });
     }
     if (url === "https://api.github.com/user") return Response.json(ACCOUNTS[token]);
+    if (url.startsWith("https://api.github.com/users/ada/repos?")) return Response.json(REPOS);
     throw new Error(`Unexpected request to ${url}`);
   });
 });
@@ -187,6 +198,21 @@ test("own projects need an account, and a folder of the server cannot be one", a
   const folder = await ada.call("POST", "/api/projects", { source: home });
   expect(folder.status).toBe(422);
   expect(JSON.stringify(await folder.json())).toContain("GitHub linki");
+});
+
+test("offers the public repositories that can be opened, only to who signed in", async () => {
+  const ada = browser();
+  expect((await ada.call("GET", "/api/repos")).status).toBe(401);
+  await ada.signIn("code-ada");
+  expect(await (await ada.call("GET", "/api/repos")).json()).toEqual([
+    {
+      name: "cart",
+      source: "https://github.com/ada/cart",
+      language: "TypeScript",
+      pushedAt: "2026-12-20T10:00:00Z",
+    },
+    { name: "notes", source: "https://github.com/ada/notes" },
+  ]);
 });
 
 test("nobody sees the projects or the running exam of somebody else", async () => {

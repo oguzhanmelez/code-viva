@@ -9,6 +9,7 @@ import type {
   ProjectFile,
   ProjectRecord,
   ProjectView,
+  RepoSummary,
   ScopeChoice,
   SelfRating,
   Session,
@@ -48,6 +49,7 @@ export const api = {
     return exam;
   },
   projects: () => request<{ id: string; name: string; source: string }[]>("GET", "/projects"),
+  repos: () => request<RepoSummary[]>("GET", "/repos"),
   connect: (source: string) =>
     request<{ project: ProjectView; suggested?: ScopeChoice }>("POST", "/projects", { source }),
   project: (id: string) => request<ProjectView>("GET", `/projects/${id}`),
