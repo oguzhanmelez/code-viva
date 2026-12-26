@@ -61,6 +61,7 @@ export const api = {
   connect: (source: string) =>
     request<{ project: ProjectView; suggested?: ScopeChoice }>("POST", "/projects", { source }),
   project: (id: string) => request<ProjectView>("GET", `/projects/${id}`),
+  removeProject: (id: string) => request<void>("DELETE", `/projects/${id}`),
   projectFiles: (id: string) => request<ProjectFile[]>("GET", `/projects/${id}/files`),
   pullFiles: (id: string, number: number) =>
     request<string[]>("GET", `/projects/${id}/pulls/${number}/files`),

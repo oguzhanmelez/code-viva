@@ -80,6 +80,10 @@ export function openSettings() {
       settings.projects[id] = project;
       save();
     },
+    removeProject(id: string) {
+      delete settings.projects[id];
+      save();
+    },
     addExamined(ids: string[]) {
       const all = new Set([...settings.examined, ...ids]);
       settings.examined = [...all].slice(-MAX_EXAMINED);

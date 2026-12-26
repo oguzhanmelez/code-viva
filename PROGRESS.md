@@ -176,6 +176,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Dil çerezde tutulur, değişince sayfa yenilenir | Sunucu da aynı dilde cevap versin; sözlüler sunucuda durduğu için yenilemede bir şey kaybolmaz |
 | Sözlü, hazırlandığı dilde kalır | Sonradan çevirmek için AI'a yeniden sormak gerekir; o cevap denetlenmemiş olur |
 | Hazır soruların çevirisi ayrı dosyada, sonuçlar tek yerde | Çeviri ölçülmüş sonucu değiştiremesin; testi var |
+| Bir proje listeden çıkarılabilir; onay sorulmaz, "Geri al" vardır | Yalnız liste kaydı silinir, koda dokunulmaz. Sözlüler aynı kimliğe bağlı kalır, proje yeniden açılınca geri gelir |
 | Bağlı depolar da GitHub listesinde "projelerinde var" diye görünür | Listeden çıkarınca kullanıcı deposunun kapalı olduğunu sandı |
 | Sunucu günlüğüne maliyet ve adım sayısı yazılır, kod yazılmaz | Harcama izlensin, kimsenin kodu birikmesin |
 
@@ -184,6 +185,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - Bütçe karşılaştırması 0,15 $ sınırda üçüncü 0,05 $'ı reddediyordu: ondalık sayı yuvarlaması. Düzeltildi, testi var.
 - Kilit kaldırılınca 40 eşzamanlı istekte 10 yerine 11 sözlü başladı; test bunu yakalıyor.
 - Vercel'in gerçek makinesinde `timeout` komutu arka plandaki programları kapatmıyordu; 3 saniyelik sınır 60 saniyeye çıktı. Süreyi artık kendi küçük betiğimiz tutuyor. Docker'daki deneme bunu göstermemişti, gerçek makine gösterdi.
+- Süre sınırının testi GitHub'da kırıldı, üründe sorun yoktu: test, o an çalışan komutun kendi süre sayacını da kalan süreç sanıyordu (yerelde 40 denemenin 25'inde). Artık süreçlere adıyla bakıyor; kapatma satırı bilerek bozulunca kırıldığı görüldü.
 - Gerçek Vercel makinesinde JavaScript ve Python örnek projeleri denendi: kurulum 3-5 saniye, sonra internet kapalı, içeride anahtar yok, bir projenin tamamı yaklaşık 6 saniye işlemci harcadı.
 - Canlı sitede "İlk projeni bağla." başlığının noktası ve kuyrukları kesik çıkıyordu; tebeşir dokusu harf kutusunun dışını siliyordu. Düzeltildi.
 - Hazır sorulardaki sekiz küçük programın İngilizcesi elle yazılmadı, kapalı ortamda yeniden çalıştırıldı. Türkçeleri de kayıttakiyle aynı sonucu verdi.

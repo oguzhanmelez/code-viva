@@ -62,6 +62,10 @@ export function addProjectRoutes(
   routes.get("/api/projects/:id", (c) =>
     attempt(c, async () => c.json(await ownerOf(c).projects.view(c.req.param("id")))),
   );
+  routes.delete("/api/projects/:id", async (c) => {
+    await ownerOf(c).projects.remove(c.req.param("id"));
+    return c.body(null, 204);
+  });
   routes.get("/api/projects/:id/files", (c) =>
     attempt(c, async () => c.json(await ownerOf(c).projects.files(c.req.param("id")))),
   );

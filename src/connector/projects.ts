@@ -24,6 +24,7 @@ const idOf = (source: string) => createHash("sha256").update(source).digest("hex
 export interface ProjectStore {
   all: () => Promise<Record<string, SavedProject>>;
   save: (id: string, project: SavedProject) => Promise<void>;
+  remove: (id: string) => Promise<void>;
   /** On the live site a path would name a folder of the server. */
   allowFolders: boolean;
   maxRepoKb?: number;
@@ -133,6 +134,12 @@ export function createProjects(store: ProjectStore) {
       const view = await overview(id, project);
       return { project: view, ...(suggested && { suggested }) };
     },
+
+    /**
+     * Only takes it off the list. The code is not touched, and the exams stay: they belong to the
+     * same id, so they are back when the project is connected again.
+     */
+    remove: (id: string) => store.remove(id),
 
     /** Reads the project again, so that new commits show up. */
     async view(id: string): Promise<ProjectView> {

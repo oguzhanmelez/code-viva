@@ -93,10 +93,12 @@ test("runs like the Docker sandbox: clean every time, offline, ended on time", a
   // Also ends what the command left running.
   const endless = await run("sleep 300 & while true; do :; done", 2_000);
   expect(endless).toMatchObject({ exitCode: null, timedOut: true });
-  // "Z" is only the name of an ended program; this container has nobody who clears it away.
-  const processes = await run("cat /proc/[0-9]*/stat");
-  const sleeping = processes.output.split("\n").filter((line) => /\(sleep\) [^Z]/.test(line));
-  expect(sleeping).toHaveLength(1); // The container's own.
+  // Waits first, so that this run's own time limit is always in the list. Ended programs that
+  // nobody has cleared away have no command line, so they do not show up.
+  const list = "for f in /proc/[0-9]*/cmdline; do tr '\\0' ' ' < $f; echo; done 2>/dev/null";
+  const processes = await run(`sleep 0.5; ${list}`);
+  const sleeping = processes.output.split("\n").filter((line) => line.startsWith("sleep "));
+  expect(sleeping.map((line) => line.trim()).sort()).toEqual(["sleep 20", "sleep 600"]);
 
   await sandbox.dispose();
   expect(isGone()).toBe(true);

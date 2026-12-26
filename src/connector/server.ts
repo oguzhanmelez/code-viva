@@ -62,6 +62,7 @@ export function createLocalApp(
   const projects = createProjects({
     all: async () => settings.projects,
     save: async (id, project) => store.saveProject(id, project),
+    remove: async (id) => store.removeProject(id),
     allowFolders: true,
   });
   const digest = (text: string) => createHash("sha256").update(text).digest();

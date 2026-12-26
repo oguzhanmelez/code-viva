@@ -2079,6 +2079,20 @@ html {
   display: grid;
   width: 100%;
 }
+.own-projects li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: end;
+}
+.own-projects .link {
+  padding-block: 0.6rem;
+  color: var(--chalk-dim);
+  font: 400 1rem / 1.5 var(--text);
+}
+.own-projects .link:hover {
+  color: var(--chalk);
+}
 .own-projects a {
   display: block;
   padding-block: 0.6rem;

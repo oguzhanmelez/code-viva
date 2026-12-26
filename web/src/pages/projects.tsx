@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProjectFile } from "../../../src/exam/types.ts";
 import { api } from "../api.ts";
 import { Failure, useLoad } from "../components.tsx";
@@ -21,11 +21,32 @@ export function ProjectsPage() {
     async () => (session === undefined || visitor ? [] : api.projects()),
     [session, visitor],
   );
-  const { data: projects, error, reload } = useLoad(load);
+  const { data: projects, error, reload, setData } = useLoad(load);
   const [shown, setShown] = useState<string>();
   const [maps, setMaps] = useState<Record<string, ProjectFile[]>>({});
   const wide = useMedia("(min-width: 56rem)");
   const current = shown ?? projects?.[0]?.id;
+  const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState<{ name: string; source: string }>();
+  const [failure, setFailure] = useState<string>();
+  const undo = useRef<HTMLButtonElement>(null);
+  // The button that was pressed is gone, so the keyboard continues at the way back.
+  useEffect(() => {
+    if (removed) undo.current?.focus();
+  }, [removed]);
+  const change = async (work: () => Promise<unknown>, then?: typeof removed) => {
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      await work();
+      setData(await api.projects());
+      setShown(undefined);
+      setRemoved(then);
+    } catch (cause) {
+      setFailure((cause as Error).message);
+    }
+    setBusy(false);
+  };
   useEffect(() => {
     if (!current || maps[current]) return;
     api
@@ -56,10 +77,37 @@ export function ProjectsPage() {
                     {name}
                     <span>{source.replace("https://", "")}</span>
                   </Link>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={busy}
+                    onClick={() => change(() => api.removeProject(id), { name, source })}
+                    aria-label={say(`${name}: listeden çıkar`, `Remove ${name} from the list`)}
+                  >
+                    {say("Listeden çıkar", "Remove")}
+                  </button>
                 </li>
               ))}
             </ul>
           )}
+          {removed && (
+            <p role="status">
+              {say(
+                `${removed.name} listeden çıktı. Koduna dokunulmadı, sözlülerin duruyor.`,
+                `${removed.name} is off the list. Its code was not touched and your vivas are kept.`,
+              )}{" "}
+              <button
+                ref={undo}
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() => change(() => api.connect(removed.source))}
+              >
+                {busy ? say("Geri alınıyor…", "Bringing it back…") : say("Geri al", "Undo")}
+              </button>
+            </p>
+          )}
+          {failure && <p role="alert">{failure}</p>}
           {error && (
             <p role="alert">
               {error}{" "}

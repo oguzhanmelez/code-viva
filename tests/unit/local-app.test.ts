@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { createLocalApp } from "../../src/connector/server.ts";
-import { openSettings, openUrl, pageKey } from "../../src/connector/settings.ts";
+import { openSettings, openUrl, pageKey, readSettings } from "../../src/connector/settings.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
 import type { Preparation } from "../../src/exam/types.ts";
 
@@ -105,6 +105,20 @@ test("sends nothing until the developer allows it, and nothing after a refusal",
   // A refusal is final for this exam.
   await post(`/api/local/exams/${view.id}/consent`, { allowed: true });
   expect(await (await read()).json()).toMatchObject({ stage: "failed" });
+});
+
+test("takes a folder off the list without touching the folder", async () => {
+  const response = await post("/api/projects", { source: folder });
+  const { project } = (await response.json()) as { project: { id: string } };
+  expect(Object.keys(store.settings.projects)).toEqual([project.id]);
+  const removed = await app.request(`http://localhost:4600/api/projects/${project.id}`, {
+    method: "DELETE",
+    headers: { Cookie: `viva_key=${pageKey(store.settings)}` },
+  });
+  expect(removed.status).toBe(204);
+  expect(await (await page("/api/projects")).json()).toEqual([]);
+  expect(readSettings()?.projects).toEqual({});
+  expect((await stat(join(folder, "cart.js"))).isFile()).toBe(true);
 });
 
 test("shares one workspace between the browser and the command", async () => {

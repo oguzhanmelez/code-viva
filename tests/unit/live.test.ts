@@ -232,6 +232,28 @@ test("nobody sees the projects or the running exam of somebody else", async () =
   expect(JSON.stringify(await second.json())).toContain("zaten hazırlanıyor");
 });
 
+test("takes a project off one person's list and keeps the exams", async () => {
+  const [ada, can] = [browser(), browser()];
+  for (const [user, code] of [
+    [ada, "code-ada"],
+    [can, "code-can"],
+  ] as const) {
+    await user.signIn(code);
+    await giveProject(user);
+  }
+  const { id } = (await (
+    await ada.call("POST", "/api/exams", { example: "quick-lru" })
+  ).json()) as { id: string };
+  const names = async (user: typeof ada) =>
+    ((await (await user.call("GET", "/api/projects")).json()) as { name: string }[]).length;
+  expect((await browser().call("DELETE", "/api/projects/cart")).status).toBe(401);
+  expect((await ada.call("DELETE", "/api/projects/other")).status).toBe(204);
+  expect(await names(ada)).toBe(1);
+  expect((await ada.call("DELETE", "/api/projects/cart")).status).toBe(204);
+  expect([await names(ada), await names(can)]).toEqual([0, 1]);
+  expect((await ada.call("GET", `/api/exams/${id}`)).status).toBe(200);
+});
+
 test("an exam that never reached the AI does not count, and its failure names no path", async () => {
   const ada = browser();
   await ada.signIn("code-ada");

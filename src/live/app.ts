@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { VivaError } from "../connector/errors.ts";
 import { listRepos, parseRepoLink, repoFolder } from "../connector/github.ts";
@@ -195,6 +195,9 @@ function storeFor(db: Database, workspaceId: string): ProjectStore {
         .insert(projects)
         .values({ workspaceId, id, name, source, usedAt })
         .onConflictDoUpdate({ target: [projects.workspaceId, projects.id], set: { usedAt } });
+    },
+    async remove(id) {
+      await db.delete(projects).where(and(own, eq(projects.id, id)));
     },
     allowFolders: false,
     maxRepoKb: MAX_REPO_KB,
