@@ -12,12 +12,12 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
 
 1. **Depo:** Kod GitHub'da olmalı. CI yeşil olmadan Render yeni sürüm almaz.
 2. **Neon:** Frankfurt bölgesinde proje aç, bağlantı adresini kopyala → `DATABASE_URL`. Tabloları site ilk açılışta kendisi kurar.
-3. **Vercel:** Boş bir proje aç. Hesap ayarlarından erişim anahtarı üret → `VERCEL_TOKEN`. Takım kimliği → `VERCEL_TEAM_ID`, proje kimliği → `VERCEL_PROJECT_ID`.
+3. **Vercel:** Boş bir proje aç. Hesap ayarlarından **yalnız bu projeye yetkili** erişim anahtarı üret → `VERCEL_TOKEN`. Takım kimliği → `VERCEL_TEAM_ID`, proje kimliği → `VERCEL_PROJECT_ID`.
 4. **OpenRouter:** Site için ayrı bir anahtar aç, anahtarın kendi harcama sınırını 5 $ yap → `OPENROUTER_API_KEY`.
 5. **GitHub girişi:** Settings → Developer settings → OAuth Apps → New. Anahtarlar → `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. Dönüş adresi:
 
    ```text
-   https://SITE-ADI.onrender.com/giris/github/donus
+   https://kod-sozlusu.onrender.com/giris/github/donus
    ```
 
 6. **Render:** New → Blueprint, depoyu seç. `render.yaml` okunur, yukarıdaki değerler sorulur.
@@ -39,6 +39,7 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
 | `VIVA_EXAM_USD` | 0,05 | Bir sözlünün en yüksek AI maliyeti |
 | `VIVA_DAY_USD` | 0,50 | Sitenin bir günlük AI bütçesi |
 | `VIVA_TOTAL_USD` | 5 | Sitenin toplam AI bütçesi |
+| `VIVA_MACHINE_MINUTES` | 200 | Son 30 günde sanal makinelerin işlemci dakikası. Vercel hesabının tamamına 300 dakika veriyor; dolunca sorular yalnız kod okunarak hazırlanır |
 
 Değeri değiştirince ondalık için nokta kullan (`0.5`). Bütçe dolunca hazır projeler açık kalır.
 

@@ -17,7 +17,8 @@ export interface Machine {
   }): Promise<{ exitCode: number; output: () => Promise<string> }>;
   writeFiles(files: { path: string; content: string | Uint8Array; mode?: number }[]): Promise<void>;
   update(changes: { networkPolicy: NetworkPolicy }): Promise<unknown>;
-  delete(): Promise<unknown>;
+  /** Answers with the processor time in milliseconds, if that is known. */
+  delete(): Promise<number | undefined>;
 }
 export type OpenMachine = (image: string) => Promise<Machine>;
 
@@ -25,11 +26,24 @@ const BASE = "/var/tmp/viva";
 const WORK = `${BASE}/work`;
 const MAX_OUTPUT = 200_000;
 const INSTALL_MS = 280_000;
-const LIFETIME_MS = 15 * 60_000;
+export const LIFETIME_MS = 15 * 60_000;
+export const VCPUS = 2;
 /** While installing, only the package registries can be reached. */
 const REGISTRIES: NetworkPolicy = {
   allow: ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"],
 };
+
+/**
+ * Runs $1 for at most $2 seconds, then ends it and every program it started. The `timeout`
+ * command is no use here: on Vercel's machines it leaves background programs running.
+ */
+const RUN_WITH_LIMIT = `
+setsid sh -c "$1" & group=$!
+setsid sh -c 'sleep "$1"; kill -KILL "-$2"' sh "$2" "$group" >/dev/null 2>&1 & guard=$!
+wait "$group"; code=$?
+kill "$guard" "-$guard" 2>/dev/null
+kill -KILL "-$group" 2>/dev/null
+exit "$code"`;
 
 export const vercelMachines =
   (credentials: { token: string; teamId: string; projectId: string }): OpenMachine =>
@@ -41,10 +55,21 @@ export const vercelMachines =
       image,
       timeout: LIFETIME_MS,
       persistent: false,
-      resources: { vcpus: 2 },
+      resources: { vcpus: VCPUS },
       networkPolicy: REGISTRIES,
     });
-    return machine;
+    return {
+      runCommand: (command) => machine.runCommand(command),
+      writeFiles: (files) => machine.writeFiles(files),
+      update: (changes) => machine.update(changes),
+      delete: async () => {
+        // The processor time is only reported for a machine that has stopped.
+        await machine.stop().catch(console.error);
+        const cpuMs = machine.activeCpuUsageMs;
+        await machine.delete();
+        return cpuMs;
+      },
+    };
   };
 
 /** Vercel offers machines for these languages only. Others get questions from reading the code. */
@@ -102,11 +127,9 @@ export async function createVercelSandbox(
           await machine.writeFiles([{ path: `${WORK}/${overlay.file}`, content: overlay.content }]);
         }
         const started = performance.now();
-        // `timeout` also ends the programs that the command started.
-        const seconds = String(timeoutMs / 1_000);
         const done = await machine.runCommand({
-          cmd: "timeout",
-          args: ["-s", "KILL", seconds, "sh", "-c", command],
+          cmd: "sh",
+          args: ["-c", RUN_WITH_LIMIT, "sh", command, String(timeoutMs / 1_000)],
           cwd: WORK,
           env: { ...env, VIVA_FILE: overlay?.file ?? "" },
           timeoutMs: timeoutMs + 10_000,

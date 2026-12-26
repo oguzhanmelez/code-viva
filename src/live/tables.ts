@@ -48,6 +48,13 @@ export const spending = pgTable("spending", {
   costUsd: doublePrecision("cost_usd").notNull(),
 });
 
+/** One row for every virtual machine that was opened for an exam. */
+export const machineTime = pgTable("machine_time", {
+  id: uuid().primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  minutes: doublePrecision().notNull(),
+});
+
 /** Keep in step with the tables above. Safe to run on every start. */
 export const LIVE_SETUP_SQL = [
   ...SETUP_SQL,
@@ -74,6 +81,11 @@ export const LIVE_SETUP_SQL = [
     person text NOT NULL,
     day date NOT NULL,
     cost_usd double precision NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS machine_time (
+    id uuid PRIMARY KEY,
+    started_at timestamptz NOT NULL,
+    minutes double precision NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS spending_day ON spending (day, person)",
 ];

@@ -2,7 +2,8 @@
 # Render asks for every value marked "sync: false"; none of them belongs in this file.
 services:
   - type: web
-    name: code-viva
+    # The address: https://kod-sozlusu.onrender.com
+    name: kod-sozlusu
     runtime: docker
     plan: free
     region: frankfurt

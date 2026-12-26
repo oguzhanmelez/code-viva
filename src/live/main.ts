@@ -9,6 +9,7 @@ import { PACKAGE_ROOT } from "../connector/settings.ts";
 import { createDockerSandbox } from "../core/docker-sandbox.ts";
 import { createVercelSandbox, vercelMachines } from "../core/vercel-sandbox.ts";
 import { createLiveApp } from "./app.ts";
+import { limitMachineTime } from "./machine-time.ts";
 import { openLiveDatabase } from "./tables.ts";
 
 const amount = (fallback: number) => z.coerce.number().positive().default(fallback);
@@ -29,6 +30,8 @@ const environment = z.object({
   VIVA_DAY_USD: amount(0.5),
   VIVA_TOTAL_USD: amount(5),
   VIVA_EXAM_USD: amount(0.05),
+  /** Processor minutes in 30 days. The free plan has 300 for the whole Vercel account. */
+  VIVA_MACHINE_MINUTES: amount(200),
   PORT: z.coerce.number().int().default(10_000),
 });
 
@@ -53,18 +56,20 @@ if (!existsSync(join(dist, "index.html"))) {
   process.exit(1);
 }
 
+const { db, close } = await openLiveDatabase(env.DATABASE_URL);
+
 function chooseSandbox(): OpenSandbox {
   if (env.VIVA_SANDBOX === "docker") return createDockerSandbox;
   const { VERCEL_TOKEN: token, VERCEL_TEAM_ID: teamId, VERCEL_PROJECT_ID: projectId } = env;
   if (token && teamId && projectId) {
-    const open = vercelMachines({ token, teamId, projectId });
+    const machines = vercelMachines({ token, teamId, projectId });
+    const open = limitMachineTime(db, machines, env.VIVA_MACHINE_MINUTES);
     return (root, config) => createVercelSandbox(open, root, config);
   }
   console.warn("Kapalı ortam ayarlı değil: sorular yalnız kod okunarak hazırlanacak.");
   return () => Promise.reject(new Error("No sandbox is configured."));
 }
 
-const { db, close } = await openLiveDatabase(env.DATABASE_URL);
 const app = createLiveApp(db, {
   github: {
     clientId: env.GITHUB_CLIENT_ID,

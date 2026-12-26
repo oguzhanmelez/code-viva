@@ -48,6 +48,7 @@ async function open(image: string): Promise<Machine> {
     },
     async delete() {
       docker(["rm", "-f", container]);
+      return undefined;
     },
   };
 }

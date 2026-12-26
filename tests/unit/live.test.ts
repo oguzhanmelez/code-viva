@@ -11,8 +11,15 @@ import type { Database } from "../../src/db/database.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
 import type { Preparation, Session } from "../../src/exam/types.ts";
 import { createLiveApp } from "../../src/live/app.ts";
+import { limitMachineTime } from "../../src/live/machine-time.ts";
 import { createSpending } from "../../src/live/spending.ts";
-import { LIVE_SETUP_SQL, projects, sessions, spending } from "../../src/live/tables.ts";
+import {
+  LIVE_SETUP_SQL,
+  machineTime,
+  projects,
+  sessions,
+  spending,
+} from "../../src/live/tables.ts";
 
 const SITE = "https://viva.example";
 const github = { clientId: "client", clientSecret: "not-a-real-one", publicUrl: SITE };
@@ -257,4 +264,36 @@ test("an answer without a price keeps the full amount set aside", async () => {
   const money = createSpending(db, limits);
   await money.settle(await money.reserve("ada"), trace(0.01, 0));
   expect((await db.select().from(spending))[0]?.costUsd).toBe(0.05);
+});
+
+test("virtual machines stay below the monthly limit", async () => {
+  const used: (number | undefined)[] = [4 * 60_000, undefined];
+  const open = limitMachineTime(
+    db,
+    async (image) => {
+      if (image === "broken") throw new Error("no machine");
+      return {
+        runCommand: () => Promise.reject(new Error("not used")),
+        writeFiles: async () => undefined,
+        update: async () => undefined,
+        delete: async () => used.shift(),
+      };
+    },
+    70,
+  );
+  // Each machine may take 30 minutes, so two fit at the same time.
+  const results = await Promise.allSettled([open("a"), open("b"), open("c")]);
+  const machines = results.flatMap((one) => (one.status === "fulfilled" ? [one.value] : []));
+  expect(machines).toHaveLength(2);
+  for (const machine of machines) await machine.delete();
+  const minutes = (await db.select().from(machineTime)).map((row) => row.minutes);
+  expect(Math.max(...minutes)).toBe(4);
+  expect(Math.min(...minutes)).toBeLessThan(1);
+  await expect(open("broken")).rejects.toThrow("no machine");
+  await open("d");
+  await open("e");
+  await expect(open("f")).rejects.toThrow("used up");
+  // What is older than 30 days no longer counts.
+  await db.update(machineTime).set({ startedAt: new Date(Date.now() - 31 * 86_400_000) });
+  await open("g");
 });
