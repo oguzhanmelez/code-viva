@@ -143,6 +143,8 @@ export interface GivenTelling {
   correct: boolean;
   rationale: string;
   selfRating: SelfRating | null;
+  /** How many points of a "tell" answer were mentioned. Absent when nobody counted. */
+  pointsSaid?: number;
 }
 
 export type GivenAnswer = GivenTelling & { answer: Answer };

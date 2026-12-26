@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { gradeOf } from "../exam/grade.ts";
 import { ANSWERS, type Confidence, type ExamView, type SelfRating } from "../exam/types.ts";
 import { examUrl, isPreparation, type LocalApi, pause } from "./client.ts";
 import { VivaError } from "./errors.ts";
@@ -31,6 +32,7 @@ function nextQuestion({ questions }: ExamView) {
     const right = (some: typeof questions) => some.filter(({ given }) => given?.correct).length;
     return {
       status: "finished",
+      grade: gradeOf(questions),
       correct: right(predictions),
       total: predictions.length,
       ...(told.length > 0 && { fully_explained: right(told), to_explain: told.length }),
@@ -179,13 +181,19 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
         exam_id: z.string(),
         question_id: z.string(),
         mentioned: z.enum(["all", "some", "none"]),
+        points_mentioned: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("How many of the points. Give it with 'some': the grade counts that share"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
-    ({ exam_id, question_id, mentioned }) =>
+    ({ exam_id, question_id, mentioned, points_mentioned }) =>
       reply(async () => {
         const ratings: Record<typeof mentioned, SelfRating> = { all: 3, some: 2, none: 1 };
-        await api.rate(exam_id, question_id, ratings[mentioned]);
+        await api.rate(exam_id, question_id, ratings[mentioned], points_mentioned);
         return { saved: true };
       }),
   );

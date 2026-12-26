@@ -76,9 +76,10 @@ export const localApi = {
       `${examPath(id)}/answers/${encodeURIComponent(question)}`,
       answer,
     ),
-  rate: (id: string, question: string, selfRating: SelfRating) =>
+  rate: (id: string, question: string, selfRating: SelfRating, pointsSaid?: number) =>
     request<void>("PATCH", `${examPath(id)}/answers/${encodeURIComponent(question)}`, {
       selfRating,
+      pointsSaid,
     }),
   analysis: () => request<Analysis>("GET", "/analysis"),
 };

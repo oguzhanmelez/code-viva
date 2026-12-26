@@ -20,8 +20,8 @@ Sınanacak dosyalar (boşsa hepsi): $ARGUMENTS
    - **Test sorusu** (`edit` döner): soruyu, `edit` içeriğini diff bloğu olarak ve üç şıkkı aynen göster, seçtiğini `answer` olarak gönder.
    - **Anlat sorusu** (`answer_with` döner): yalnız soruyu sor, kendi cümlesiyle anlatmasını iste.
 6. Ne kadar emin olduğunu da sor (tahmin, sanırım, eminim), sonra `submit_answer` çağır. Sözlerini düzeltmeden, aynen gönder.
-7. Gerçek sonucu ve açıklamayı göster. Anlat sorusunda koddaki satırları ve `points` maddelerini de göster, hangilerini söylediğini sor ve `rate_explanation` çağır. `finished` gelene kadar 4. adıma dön.
-8. Sonunda puanı, yanıldığı konuyu ve analiz adresini iki üç cümleyle söyle.
+7. Gerçek sonucu ve açıklamayı göster. Anlat sorusunda koddaki satırları ve `points` maddelerini de göster, hangilerini söylediğini sor ve `rate_explanation` çağır; söylediği madde sayısını `points_mentioned` olarak gönder. `finished` gelene kadar 4. adıma dön.
+8. Sonunda notu (`grade`), yanıldığı konuyu ve analiz adresini iki üç cümleyle söyle.
 
 ## Kurallar
 

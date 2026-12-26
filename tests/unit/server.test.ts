@@ -130,7 +130,7 @@ const telling: Telling = {
   evidence: [{ file: "upload.ts", lines: [{ kind: "quoted", number: 1, text: "MAX = 10" }] }],
 };
 
-test("shows how something works only after the developer told it, and does not grade it", async () => {
+test("shows how something works only after the developer told it, and keeps it out of the analysis score", async () => {
   const workspaceId = crypto.randomUUID();
   const own = createApp(db, { workspaceId });
   const id = await createExam(db, {
@@ -160,7 +160,15 @@ test("shows how something works only after the developer told it, and does not g
   const analysis = async () => (await (await call("GET", "/analysis")).json()) as Analysis;
   // Not judged yet, so it counts nowhere.
   expect(await analysis()).toMatchObject({ answers: 0, untold: [] });
-  await call("PATCH", path, { selfRating: 2 });
+  // More points than the answer has cannot lift the grade.
+  await call("PATCH", path, { selfRating: 2, pointsSaid: 9 });
+  const given = async () => {
+    const exam = (await (await call("GET", `/exams/${id}`)).json()) as ExamView;
+    return exam.questions[0]?.given;
+  };
+  expect(await given()).toMatchObject({ selfRating: 2, pointsSaid: 2, correct: false });
+  await call("PATCH", path, { selfRating: 2, pointsSaid: 1 });
+  expect(await given()).toMatchObject({ pointsSaid: 1 });
   const { told: aspects, untold, trend, answers: graded } = await analysis();
   expect(aspects[0]).toEqual({ aspect: "limit", total: 1, full: 0, recent: [2] });
   expect(untold).toHaveLength(1);

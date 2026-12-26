@@ -24,7 +24,7 @@ const tellReveal = {
   points: ["Parça boyutu 5 MB"],
   evidence: [{ file: "upload.ts", lines: [{ kind: "quoted" as const, number: 7, text: "x" }] }],
 };
-const ratings: number[] = [];
+const ratings: unknown[] = [];
 const shared = { id: "e1", title: "cart", kind: "own" as const, details: {}, hasBrief: false };
 
 let exam: ExamView | Preparation;
@@ -61,7 +61,7 @@ const api: LocalApi = {
     };
     return { given, reveal: { outcome, failingTests, explanation } };
   },
-  rate: async (_id, _question, rating) => {
+  rate: async (_id, _question, ...rating) => {
     ratings.push(rating);
   },
   analysis: async () => analyse(sampleRecords()),
@@ -119,6 +119,7 @@ test("hides the outcome until the developer's answer is locked", async () => {
   });
   expect(JSON.parse((await call("next_question", { exam_id: "e1" })).text)).toMatchObject({
     status: "finished",
+    grade: 100,
     correct: 1,
     total: 1,
   });
@@ -134,8 +135,9 @@ test("lets the developer tell and judge an answer in their own words", async () 
   const input = { exam_id: "e1", question_id: open.id, confidence: 2, rationale: "parça parça" };
   const after = JSON.parse((await call("submit_answer", input)).text);
   expect(after).toMatchObject({ points: tellReveal.points, evidence: [{ lines: "7| x" }] });
-  await call("rate_explanation", { exam_id: "e1", question_id: open.id, mentioned: "some" });
-  expect(ratings).toEqual([2]);
+  const place = { exam_id: "e1", question_id: open.id };
+  await call("rate_explanation", { ...place, mentioned: "some", points_mentioned: 1 });
+  expect(ratings).toEqual([[2, 1]]);
 });
 
 test("numbers the options of a question from one, as people do", async () => {

@@ -36,6 +36,10 @@ const QUESTIONS_PER_EXAM = 5;
 const TELLS_PER_EXAM = 2;
 const uuid = z.uuid();
 const rating = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const newRating = z.object({
+  selfRating: rating,
+  pointsSaid: z.number().int().min(0).optional(),
+});
 const newExam = z.union([
   z.object({ example: z.string().max(100) }),
   z.object({ review: z.literal(true) }),
@@ -174,13 +178,21 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
   });
 
   app.patch("/api/exams/:id/answers/:question", async (c) => {
-    const input = z.object({ selfRating: rating }).safeParse(await body(c));
+    const input = newRating.safeParse(await body(c));
     if (!input.success) return invalid(c);
     const workspaceId = workspaceOf(c);
     const id = uuid.safeParse(c.req.param("id"));
     if (!workspaceId || !id.success) return missing(c);
-    const value = input.data.selfRating as SelfRating;
-    const done = await rateExplanation(db, workspaceId, id.data, c.req.param("question"), value);
+    const { selfRating, pointsSaid } = input.data;
+    const question = c.req.param("question");
+    const done = await rateExplanation(
+      db,
+      workspaceId,
+      id.data,
+      question,
+      selfRating as SelfRating,
+      pointsSaid,
+    );
     return done ? c.body(null, 204) : missing(c);
   });
 

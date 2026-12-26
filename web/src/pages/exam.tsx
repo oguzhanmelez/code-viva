@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { gradeOf } from "../../../src/exam/grade.ts";
 import type {
   Answer,
   Confidence,
@@ -25,19 +26,14 @@ import {
 import {
   type CardProps,
   ConfidenceScale,
+  fraction,
   isDone,
   isHalf,
   type Question,
   StageTitle,
+  toldLabel,
 } from "../exam-parts.tsx";
-import {
-  ANSWER_LABELS,
-  CONFIDENCE_LABELS,
-  count,
-  percent,
-  RATING_LABELS,
-  TOLD_LABELS,
-} from "../labels.ts";
+import { ANSWER_LABELS, CONFIDENCE_LABELS, count, RATING_LABELS } from "../labels.ts";
 import { say } from "../language.ts";
 import { transition } from "../motion.ts";
 import { Grade, Mark } from "../pen.tsx";
@@ -323,9 +319,8 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
   const explained = tells.filter((question) => question.given?.correct).length;
   const certain = predictions.filter((q) => q.given?.confidence === 3 && !q.given.correct).length;
   const gaps = questions.filter((q) => q.type === undefined && q.reveal?.proof).length;
-  const grade = percent(correct, predictions.length);
-  const good = grade >= 80 || predictions.length === 0;
-  const passed = good && explained === tells.length;
+  const grade = gradeOf(questions);
+  const passed = grade >= 80 && explained === tells.length;
   return (
     <Board className="stage result-page" label={say("Sonuç", "Result")}>
       <div className="wall">
@@ -342,7 +337,7 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
               )
             : passed
               ? say("Bu kodu anlatabilecek durumdasın.", "You are ready to explain this code.")
-              : good
+              : correct === predictions.length
                 ? say(
                     "Ne olacağını biliyorsun ama tam anlatamadın. Yarın tekrar soracağız.",
                     "You know what happens but could not fully explain it. We will ask again tomorrow.",
@@ -391,7 +386,7 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
                 )}
             </p>
           </div>
-          {predictions.length > 0 && <Grade value={grade} />}
+          <Grade value={grade} />
         </div>
         <ol className="answers">
           {questions.map((question, index) => (
@@ -399,7 +394,7 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
               <button type="button" onClick={() => onOpen(index)}>
                 {isHalf(question) ? (
                   <b className="half" aria-hidden="true">
-                    ½
+                    {fraction(question)}
                   </b>
                 ) : (
                   <Mark correct={question.given?.correct ?? false} />
@@ -414,7 +409,7 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
                   </span>
                   <Prose text={question.question} />
                   {question.type === "tell" && question.given?.selfRating && (
-                    <span className="muted">{TOLD_LABELS[question.given.selfRating]}.</span>
+                    <span className="muted">{toldLabel(question)}.</span>
                   )}
                   {question.type !== "tell" && question.reveal && question.given && (
                     <span className="muted">

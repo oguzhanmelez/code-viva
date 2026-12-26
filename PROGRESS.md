@@ -203,7 +203,8 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Alıntı dosyada bire bir ve tek yerde bulunmalı, en az biri değişikliğin içinde olmalı | Model var olmayan satıra dayanamasın |
 | Cevaptaki her sayı alıntıda ya da çalıştırma çıktısında geçmeli | "Sınır 10 MB" gibi uydurma sayılar en kolay inanılan yanlışlar |
 | Geliştirici, cevabın 2-4 maddesinden hangilerini söylediğini işaretler | AI puan vermiyor. Tek bir "doğru muydu?" sorusundan daha dürüst |
-| Sözlü notuna katılmaz, analizde ayrı bölümü var | Kendi değerlendirmesi ile çalışan kodun hükmü karışmasın |
+| Sözlü notuna katılır: kısmen anlatılan soru, söylenen madde oranında puan alır. 2 maddenin 1'i söylenen tek soru üç soruluk sözlüde 1/2 ÷ 3 × 100 = 17 eder | Önce nota katılmıyordu; kısmen anlatana 0 vermek haksız bulundu (27 Aralık 2026). Madde sayısı kaydedilmeden önceki kısmi cevaplar yarım sayılır |
+| Analizde ayrı bölümü var | Kendi değerlendirmesi ile çalışan kodun hükmü karışmasın. **Bedeli:** sözlü notunda artık ikisi birlikte |
 | Beş sorunun üçü, küçük değişiklikte üç sorunun biri "Anlat" | Geliştiriciye en çok ürünün nasıl yapıldığı soruluyor. Bedeli: çalıştırılarak kanıtlanan soru beşte üçten ikiye indi |
 | "Anlat" sorularının en az yarısı "Nasıl yaptık?" ve sözlü bunlarla başlar | İlk gerçek sözlüde soruların hepsi teknik ayrıntı çıktı; model kendiliğinden ürünü sormuyor |
 | "Nasıl yaptık?" sorusunda kod adı geçemez, iki yol birden söylenir; bunu kod denetler | Soru, kodu görmeyen birinin de soracağı gibi olsun |

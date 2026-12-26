@@ -9,8 +9,7 @@ import type {
 import { api } from "../api.ts";
 import { Board } from "../board.tsx";
 import { Diff, Prose } from "../components.tsx";
-import { type CardProps, ConfidenceScale, StageTitle } from "../exam-parts.tsx";
-import { TOLD_LABELS } from "../labels.ts";
+import { type CardProps, ConfidenceScale, StageTitle, toldLabel } from "../exam-parts.tsx";
 import { say } from "../language.ts";
 
 /** A few words cannot explain anything. */
@@ -151,8 +150,9 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
     setSaving(true);
     setError(undefined);
     try {
-      await api.rate(exam.id, question.id, selfRating);
-      onChange({ ...question, given: { ...given, selfRating, correct: selfRating === 3 } });
+      await api.rate(exam.id, question.id, selfRating, said.length);
+      const judged = { selfRating, pointsSaid: said.length, correct: selfRating === 3 };
+      onChange({ ...question, given: { ...given, ...judged } });
       onNext();
     } catch (cause) {
       setError((cause as Error).message);
@@ -224,7 +224,7 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
       ) : (
         <>
           <div>
-            <h3>{TOLD_LABELS[rated]}</h3>
+            <h3>{toldLabel(question)}</h3>
             <ul className="red-pen">
               {points.map((point) => (
                 <li key={point}>

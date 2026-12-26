@@ -1,5 +1,6 @@
-import type { Confidence, ExamView, PublicQuestion } from "../../src/exam/types.ts";
-import { ASPECT_LABELS, CONFIDENCE_LABELS, TOPIC_LABELS } from "./labels.ts";
+import { credit } from "../../src/exam/grade.ts";
+import type { Confidence, ExamView, PublicQuestion, TellingView } from "../../src/exam/types.ts";
+import { ASPECT_LABELS, CONFIDENCE_LABELS, TOLD_LABELS, TOPIC_LABELS } from "./labels.ts";
 import { say } from "./language.ts";
 import { Mark } from "./pen.tsx";
 
@@ -22,6 +23,30 @@ export const isDone = ({ type, given }: Question) =>
 
 /** Some of the points were mentioned: neither right nor wrong. */
 export const isHalf = ({ type, given }: Question) => type === "tell" && given?.selfRating === 2;
+
+const FRACTIONS: [number, string][] = [
+  [1 / 4, "¼"],
+  [1 / 3, "⅓"],
+  [1 / 2, "½"],
+  [2 / 3, "⅔"],
+  [3 / 4, "¾"],
+];
+
+/** What a partly explained question earned, as a teacher writes it. Answers have 2 to 4 points. */
+export const fraction = (question: Question) =>
+  FRACTIONS.find(([value]) => Math.abs(value - credit(question)) < 0.01)?.[1] ?? "½";
+
+/** How well something was explained, with the number of points when they were counted. */
+export function toldLabel({ given, reveal }: TellingView): string {
+  if (!given?.selfRating) return "";
+  const { selfRating, pointsSaid } = given;
+  if (selfRating !== 2 || !pointsSaid || !reveal) return TOLD_LABELS[selfRating];
+  const total = reveal.points.length;
+  return say(
+    `${total} maddeden ${pointsSaid} tanesini anlattın`,
+    `You explained ${pointsSaid} of ${total} points`,
+  );
+}
 
 export function StageTitle(props: {
   exam: ExamView;
@@ -73,7 +98,13 @@ function Boxes(props: { exam: ExamView; index: number; onOpen: (index: number) =
             disabled={!done && position !== firstOpen}
             onClick={() => position !== index && onOpen(position)}
           >
-            {half ? "½" : done && given ? <Mark correct={given.correct} /> : position + 1}
+            {half ? (
+              fraction(question)
+            ) : done && given ? (
+              <Mark correct={given.correct} />
+            ) : (
+              position + 1
+            )}
           </button>
         );
       })}

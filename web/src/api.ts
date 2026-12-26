@@ -88,8 +88,8 @@ export const api = {
   /** Which points the AI found in the explanation. Empty when it could not read it. */
   marks: (exam: string, question: string) =>
     request<{ marks?: PointMark[] }>("POST", `/exams/${exam}/answers/${question}/marks`, {}),
-  rate: (exam: string, question: string, selfRating: SelfRating) =>
-    request<void>("PATCH", `/exams/${exam}/answers/${question}`, { selfRating }),
+  rate: (exam: string, question: string, selfRating: SelfRating, pointsSaid?: number) =>
+    request<void>("PATCH", `/exams/${exam}/answers/${question}`, { selfRating, pointsSaid }),
   analysis: (sample: boolean) => request<Analysis>("GET", `/analysis${sample ? "/sample" : ""}`),
   deleteData: () => request<void>("DELETE", "/workspace"),
 };

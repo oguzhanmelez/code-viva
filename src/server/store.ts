@@ -103,6 +103,7 @@ const toGiven = (row: AnswerRow): AnyGiven => ({
   correct: row.correct,
   rationale: row.rationale,
   selfRating: row.selfRating as SelfRating | null,
+  ...(row.pointsSaid !== null && { pointsSaid: row.pointsSaid }),
 });
 
 const isOutcome = (answer: StoredAnswer): answer is Answer =>
@@ -166,13 +167,19 @@ export async function rateExplanation(
   examId: string,
   questionId: string,
   selfRating: SelfRating,
+  pointsSaid?: number,
 ): Promise<boolean> {
   const exam = await findExam(db, workspaceId, examId);
   const question = exam?.questions.find((candidate) => candidate.id === questionId);
   if (!question) return false;
+  const told = question.type === "tell" && {
+    correct: selfRating === 3,
+    // More points than the answer has would lift the grade above full marks.
+    pointsSaid: pointsSaid === undefined ? null : Math.min(pointsSaid, question.points.length),
+  };
   const updated = await db
     .update(answers)
-    .set({ selfRating, ...(question.type === "tell" && { correct: selfRating === 3 }) })
+    .set({ selfRating, ...told })
     .where(answerKey(examId, questionId))
     .returning({ id: answers.questionId });
   return updated.length > 0;
