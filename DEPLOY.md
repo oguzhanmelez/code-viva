@@ -21,13 +21,16 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
    ```
 
 6. **Render:** New → Blueprint, depoyu seç. `render.yaml` okunur, yukarıdaki değerler sorulur.
-7. Render farklı bir adres verdiyse GitHub'daki dönüş adresini düzelt.
+7. **Otomatik yayın:** [Render'ın GitHub uygulamasını](https://github.com/apps/render) kur, "Only select repositories" ile yalnız bu depoyu seç. Kurulmazsa Render yeni kodu fark etmez, her sürümü elle çıkarman gerekir.
+8. Render farklı bir adres verdiyse GitHub'daki dönüş adresini düzelt.
 
 3. adım atlanırsa site yine çalışır, ama sorular yalnız kod okunarak hazırlanır: "Ne olur?" ve test soruları sorulmaz.
 
 ## Yeni sürüm çıkarma
 
-Depoya yüklemek siteyi kendiliğinden yenilemiyor. GitHub'da CI yeşil olunca Render'da servisin sayfasından **Manual Deploy → Deploy latest commit** seç. Yaklaşık bir dakika sürer.
+`main`'e gönder. GitHub'da CI yeşil olunca Render yeni sürümü kendiliğinden yayına alır (`render.yaml` içinde `autoDeployTrigger: checksPass`).
+
+Almazsa Render'da servisin sayfasından **Manual Deploy → Deploy latest commit** seç. Yaklaşık bir dakika sürer. "Deploy a specific commit" otomatik yayını kapatır.
 
 ## Yayından sonra dene
 
