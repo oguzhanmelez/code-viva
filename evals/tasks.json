@@ -1,0 +1,67 @@
+[
+  {
+    "name": "p-limit",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/p-limit",
+    "commit": "a8a6fbec4e0e866d6d779b10889bb4f5567e70eb",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "npm install --ignore-scripts --no-audit --no-fund",
+      "check": "node --check \"{file}\"",
+      "test": "npx ava"
+    }
+  },
+  {
+    "name": "quick-lru",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/quick-lru",
+    "commit": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "true",
+      "check": "node --check \"{file}\"",
+      "test": "node --test test.js"
+    }
+  },
+  {
+    "name": "python-slugify",
+    "language": "Python",
+    "repo": "https://github.com/un33k/python-slugify",
+    "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+    "files": ["slugify/slugify.py"],
+    "config": {
+      "image": "python:3.14-slim",
+      "install": "pip install --user --no-cache-dir pytest -e .",
+      "check": "python -m py_compile \"{file}\"",
+      "test": "python -m pytest -q -p no:cacheprovider"
+    }
+  },
+  {
+    "name": "humanize",
+    "language": "Python",
+    "repo": "https://github.com/python-humanize/humanize",
+    "commit": "5455ef847853c62582bcb03092e85b042ab45ad8",
+    "files": ["src/humanize/number.py"],
+    "config": {
+      "image": "python:3.14-slim",
+      "install": "SETUPTOOLS_SCM_PRETEND_VERSION=1.0 pip install --user --no-cache-dir pytest freezegun -e .",
+      "check": "python -m py_compile \"{file}\"",
+      "test": "python -m pytest -q -p no:cacheprovider tests/test_number.py"
+    }
+  },
+  {
+    "name": "golang-lru",
+    "language": "Go",
+    "repo": "https://github.com/hashicorp/golang-lru",
+    "commit": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "files": ["simplelru/lru.go"],
+    "config": {
+      "image": "golang:1-alpine",
+      "install": "go test -run '^$' ./simplelru/",
+      "check": "go build ./simplelru/",
+      "test": "go test ./simplelru/"
+    }
+  }
+]

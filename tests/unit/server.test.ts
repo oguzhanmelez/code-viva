@@ -1,0 +1,251 @@
+import { eq } from "drizzle-orm";
+import type { Hono } from "hono";
+import { beforeAll, expect, test } from "vitest";
+import { answers, type Database } from "../../src/db/database.ts";
+import { openLocalDatabase } from "../../src/db/local.ts";
+import type { Analysis } from "../../src/exam/analysis.ts";
+import type { ExamView, ProjectRecord, Scenario, Telling } from "../../src/exam/types.ts";
+import { createApp } from "../../src/server/app.ts";
+import { exampleQuestions } from "../../src/server/examples.ts";
+import { createExam, readProjectRecord } from "../../src/server/store.ts";
+
+let app: Hono;
+let db: Database;
+beforeAll(async () => {
+  db = await openLocalDatabase();
+  app = createApp(db);
+});
+
+/** A visitor with their own cookie. */
+function visitor() {
+  let cookie = "";
+  return async (method: string, path: string, body?: unknown) => {
+    const response = await app.request(path, {
+      method,
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    cookie = response.headers.get("Set-Cookie")?.split(";")[0] ?? cookie;
+    return response;
+  };
+}
+const start = async (call: ReturnType<typeof visitor>) => {
+  const response = await call("POST", "/api/exams", { example: "quick-lru" });
+  const { id } = (await response.json()) as { id: string };
+  const exam = (await (await call("GET", `/api/exams/${id}`)).json()) as ExamView;
+  return { id, exam, first: exam.questions[0]?.id ?? "" };
+};
+const truth = (id: string) => {
+  const question = exampleQuestions("quick-lru")?.find((q) => q.id === id);
+  return question?.type === undefined ? question : undefined;
+};
+
+test("keeps the answer on the server until the developer has answered", async () => {
+  const call = visitor();
+  const { id, exam, first } = await start(call);
+  expect(exam.questions).toHaveLength(5);
+  const before = JSON.stringify(exam);
+  for (const secret of ["outcome", "explanation", "failingTests", "proof"]) {
+    expect(before).not.toContain(`"${secret}"`);
+  }
+  const path = `/api/exams/${id}/answers/${first}`;
+  const outcome = truth(first)?.outcome;
+  const wrong = outcome === "caught" ? "survived" : "caught";
+  const response = await call("POST", path, { answer: wrong, confidence: 3, rationale: "çünkü" });
+  expect(await response.json()).toMatchObject({
+    given: { correct: false, rationale: "çünkü" },
+    reveal: { outcome },
+  });
+  // Changing the answer after seeing the result must not count.
+  const again = await call("POST", path, { answer: outcome, confidence: 3 });
+  expect(await again.json()).toMatchObject({ given: { answer: wrong, correct: false } });
+
+  expect((await call("PATCH", path, { selfRating: 2 })).status).toBe(204);
+  const analysis = (await (await call("GET", "/api/analysis")).json()) as Analysis;
+  expect(analysis).toMatchObject({ answers: 1, correct: 0, explained: { total: 1 } });
+  expect(analysis.certainButWrong).toHaveLength(1);
+});
+
+const telling: Telling = {
+  id: "t1",
+  type: "tell",
+  aspect: "limit",
+  project: "files",
+  topic: "boundary",
+  file: "upload.ts",
+  question: "Excel yüklerken bir sınır var mı?",
+  explanation: "En fazla 10 MB; aşan dosya reddedilir.",
+  points: ["Sınır 10 MB", "Aşan dosya reddedilir"],
+  evidence: [{ file: "upload.ts", lines: [{ kind: "quoted", number: 1, text: "MAX = 10" }] }],
+};
+
+test("shows how something works only after the developer told it, and does not grade it", async () => {
+  const workspaceId = crypto.randomUUID();
+  const own = createApp(db, { workspaceId });
+  const id = await createExam(db, {
+    workspaceId,
+    kind: "own",
+    title: "files",
+    questions: [telling],
+  });
+  const call = async (method: string, path: string, body?: unknown) =>
+    own.request(`/api${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+  const before = await (await call("GET", `/exams/${id}`)).text();
+  for (const secret of ["explanation", "points", "evidence", "reveal"]) {
+    expect(before).not.toContain(`"${secret}"`);
+  }
+  const path = `/exams/${id}/answers/t1`;
+  // A guess from three choices is no explanation.
+  expect((await call("POST", path, { answer: "caught", confidence: 3 })).status).toBe(400);
+  const told = await call("POST", path, { confidence: 3, rationale: "10 MB, fazlası olmaz" });
+  expect(await told.json()).toMatchObject({
+    given: { rationale: "10 MB, fazlası olmaz", correct: false },
+    reveal: { points: telling.points },
+  });
+  const analysis = async () => (await (await call("GET", "/analysis")).json()) as Analysis;
+  // Not judged yet, so it counts nowhere.
+  expect(await analysis()).toMatchObject({ answers: 0, untold: [] });
+  await call("PATCH", path, { selfRating: 2 });
+  const { told: aspects, untold, trend, answers: graded } = await analysis();
+  expect(aspects[0]).toEqual({ aspect: "limit", total: 1, full: 0, recent: [2] });
+  expect(untold).toHaveLength(1);
+  expect([trend.length, graded]).toEqual([0, 0]);
+  await call("PATCH", path, { selfRating: 3 });
+  expect((await analysis()).untold).toEqual([]);
+});
+
+const scenario: Scenario = {
+  id: "r1",
+  type: "run",
+  project: "files",
+  topic: "boundary",
+  file: "upload.ts",
+  question: "Sınırdan büyük dosya yüklenirse ne olur?",
+  options: ["Yüklenir", "Reddedilir", "Yarım kalır"],
+  correctOption: 1,
+  program: "console.log(1)",
+  output: "RangeError",
+  explanation: "Boyut önce kontrol edilir.",
+  evidence: telling.evidence,
+};
+
+test("opens the reference sheet only after the last answer", async () => {
+  const workspaceId = crypto.randomUUID();
+  const own = createApp(db, { workspaceId });
+  const answer = "Dosya önce ölçülür, sonra kaydedilir.";
+  const entry = { aspect: "how" as const, question: "Nasıl?", answer, evidence: [] };
+  const id = await createExam(db, {
+    workspaceId,
+    kind: "own",
+    title: "files",
+    questions: [scenario, telling],
+    details: { brief: [entry], projectId: "p1", change: "PR 7" },
+  });
+  const send = (question: string, body: object) =>
+    own.request(`/api/exams/${id}/answers/${question}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confidence: 2, ...body }),
+    });
+  const read = async () => (await own.request(`/api/exams/${id}`)).text();
+  const record = (): Promise<ProjectRecord> => readProjectRecord(db, workspaceId, "p1");
+
+  const before = await read();
+  for (const secret of ["correctOption", "output", "program", "brief"]) {
+    expect(before).not.toContain(`"${secret}"`);
+  }
+  expect((await record()).sheets).toEqual([]);
+  expect((await send("r1", { answer: "caught" })).status).toBe(400);
+  expect((await send("r1", { option: 7 })).status).toBe(400);
+  const wrong = await (await send("r1", { option: 0 })).json();
+  expect(wrong).toMatchObject({
+    given: { option: 0, correct: false },
+    reveal: { correctOption: 1 },
+  });
+  expect(await read()).not.toContain(answer);
+  await send("t1", { rationale: "Kaydedilir, sınırı bilmiyorum" });
+  expect(await read()).toContain(answer);
+
+  const { sheets, unclear, exams } = await record();
+  expect(sheets).toMatchObject([{ change: "PR 7", entries: [{ answer }] }]);
+  expect(unclear.map(({ question }) => question)).toContain(scenario.question);
+  expect(exams).toMatchObject([{ questions: 2, answered: 2, known: 0 }]);
+  expect((await readProjectRecord(db, crypto.randomUUID(), "p1")).exams).toEqual([]);
+});
+
+test("a question answered right later is no longer one to study", async () => {
+  const workspaceId = crypto.randomUUID();
+  const own = createApp(db, { workspaceId });
+  for (const option of [0, 1]) {
+    const id = await createExam(db, {
+      workspaceId,
+      kind: "own",
+      title: "files",
+      questions: [scenario],
+      details: { projectId: "p1" },
+    });
+    await own.request(`/api/exams/${id}/answers/r1`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confidence: 2, option }),
+    });
+    const { unclear } = await readProjectRecord(db, workspaceId, "p1");
+    expect(unclear).toHaveLength(option === 0 ? 1 : 0);
+  }
+});
+
+test("separates visitors from each other", async () => {
+  const owner = visitor();
+  const { id, first } = await start(owner);
+  const stranger = visitor();
+  await start(stranger);
+  const answer = { answer: "caught", confidence: 1 };
+  expect((await stranger("GET", `/api/exams/${id}`)).status).toBe(404);
+  expect((await stranger("POST", `/api/exams/${id}/answers/${first}`, answer)).status).toBe(404);
+  await owner("POST", `/api/exams/${id}/answers/${first}`, answer);
+  const rating = await stranger("PATCH", `/api/exams/${id}/answers/${first}`, { selfRating: 1 });
+  expect(rating.status).toBe(404);
+});
+
+test("asks a wrong answer again the next day", async () => {
+  const call = visitor();
+  const { id, first } = await start(call);
+  const wrong = truth(first)?.outcome === "caught" ? "survived" : "caught";
+  await call("POST", `/api/exams/${id}/answers/${first}`, { answer: wrong, confidence: 2 });
+  expect((await call("POST", "/api/exams", { review: true })).status).toBe(404);
+
+  const yesterday = new Date(Date.now() - 25 * 3_600_000);
+  await db.update(answers).set({ answeredAt: yesterday }).where(eq(answers.examId, id));
+  const review = (await (await call("POST", "/api/exams", { review: true })).json()) as {
+    id: string;
+  };
+  const exam = (await (await call("GET", `/api/exams/${review.id}`)).json()) as ExamView;
+  expect(exam.kind).toBe("review");
+  expect(exam.questions.map((question) => question.id)).toEqual([first]);
+  expect(exam.questions[0]).not.toHaveProperty("reveal");
+});
+
+test("deletes everything on request", async () => {
+  const call = visitor();
+  const { id } = await start(call);
+  expect((await call("DELETE", "/api/workspace")).status).toBe(204);
+  expect((await call("GET", `/api/exams/${id}`)).status).toBe(404);
+});
+
+test("rejects bad input", async () => {
+  const call = visitor();
+  const { id, first } = await start(call);
+  const path = `/api/exams/${id}/answers/${first}`;
+  expect((await call("POST", path, { answer: "maybe", confidence: 1 })).status).toBe(400);
+  expect((await call("POST", path, { answer: "caught", confidence: 9 })).status).toBe(400);
+  expect((await call("POST", "/api/exams", { example: "nope" })).status).toBe(404);
+  expect((await call("POST", "/api/exams", { review: true })).status).toBe(404); // Nothing due.
+  expect((await call("GET", "/api/exams/not-an-id")).status).toBe(404);
+  expect((await call("POST", "/api/exams", { example: "x".repeat(20_000) })).status).toBe(413);
+  const form = await app.request("/api/exams", { method: "POST", body: "example=quick-lru" });
+  expect(form.status).toBe(415);
+});

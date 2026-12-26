@@ -1,0 +1,6 @@
+{
+  "name": "code-viva",
+  "version": "0.1.0",
+  "description": "Göndermeden önce AI'ın yazdığı kodu anlatabildiğini sınayan kısa sözlü",
+  "author": { "name": "Kod Sözlüsü" }
+}

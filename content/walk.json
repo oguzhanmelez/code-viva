@@ -1,0 +1,87 @@
+{
+  "project": "quick-lru",
+  "repo": "https://github.com/sindresorhus/quick-lru",
+  "commit": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+  "license": "MIT",
+  "file": "index.js",
+  "lines": [
+    {
+      "number": 73,
+      "text": "\t#set(key, item) {"
+    },
+    {
+      "number": 74,
+      "text": "\t\tthis.#cache.set(key, item);"
+    },
+    {
+      "number": 75,
+      "text": ""
+    },
+    {
+      "number": 76,
+      "text": "\t\tif (this.#cache.size < this.#maxSize) {"
+    },
+    {
+      "number": 77,
+      "text": "\t\t\treturn;"
+    },
+    {
+      "number": 78,
+      "text": "\t\t}"
+    },
+    {
+      "number": 79,
+      "text": ""
+    },
+    {
+      "number": 80,
+      "text": "\t\tconst oldCache = this.#oldCache;"
+    },
+    {
+      "number": 81,
+      "text": "\t\tthis.#oldCache = this.#cache;"
+    },
+    {
+      "number": 82,
+      "text": "\t\tthis.#cache = new Map();"
+    },
+    {
+      "number": 83,
+      "text": "\t\t// Emit after the swap, so a throwing callback cannot leave the caches out of sync."
+    },
+    {
+      "number": 84,
+      "text": "\t\tthis.#emitEvictions(oldCache);"
+    },
+    {
+      "number": 85,
+      "text": "\t}"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "tell",
+      "rows": [7, 9],
+      "question": "Önbellek dolunca ne oluyor?",
+      "answer": "En eski grup atılıyor. Dolan grup eski sayılıyor, yerine boş bir grup geçiyor."
+    },
+    {
+      "kind": "run",
+      "rows": [3, 3],
+      "question": "`maxSize: 2` verip üç öğe yazdık. Bellekte kaç öğe duruyor?",
+      "answer": "Üç. Kod çalıştırılınca `duran öğe 3`, `size 2` yazdı: `maxSize` kesin bir sınır değil."
+    },
+    {
+      "kind": "edit",
+      "rows": [3, 3],
+      "question": "`<` yerine `<=` yazılsa testler fark eder mi?",
+      "answer": "Eder: `.set() - limit` testi kırılıyor. Etmeseydi testlerin görmediği bir yer bulmuş olurduk."
+    },
+    {
+      "kind": "brief",
+      "rows": [0, 12],
+      "question": "Biri sorunca cevabın hazır.",
+      "answer": "Sözlü bitince bütün cevaplar sende kalır, her biri dayandığı satırlarla birlikte."
+    }
+  ]
+}

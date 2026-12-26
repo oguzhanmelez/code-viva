@@ -1,0 +1,60 @@
+{
+  "name": "code-viva",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An oral exam for the code your AI wrote. Answers come from running the code, not from the model.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node src/connector/main.ts serve",
+    "start:live": "node --env-file-if-exists=.env src/live/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "eval:questions": "node --env-file=.env evals/questions.ts",
+    "prepare": "vite build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/gabarito": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@fontsource-variable/shantell-sans": "^6.0.0",
+    "@hono/node-server": "^2.2.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "@vercel/sandbox": "^5.4.1",
+    "ai": "^7.1.20",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.5",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "viva": "src/connector/main.ts"
+  }
+}

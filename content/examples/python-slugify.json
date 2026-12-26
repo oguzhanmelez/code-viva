@@ -1,0 +1,1157 @@
+{
+  "slug": "python-slugify",
+  "name": "python-slugify",
+  "language": "Python",
+  "description": "Metinleri adres çubuğuna uygun hâle getiren araç",
+  "repo": "https://github.com/un33k/python-slugify",
+  "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+  "license": "MIT",
+  "questions": [
+    {
+      "id": "python-slugify-1",
+      "topic": "error-handling",
+      "file": "slugify/slugify.py",
+      "question": "`_numeric_reference` içindeki aralık kontrolü `0xD800 <= value <= 0xDFFF` yerine `0xD800 <= value < 0xDFFF` yapılırsa, modern `slugify` testleri çalıştırıldığında ne gözlenir?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 28,
+          "text": "# Devanagari, Tamil, Bengali, Thai, Arabic, Hebrew, etc. words apart."
+        },
+        {
+          "kind": "same",
+          "number": 29,
+          "text": "COMBINING_MARK_CATEGORIES = frozenset(('Mn', 'Mc'))"
+        },
+        {
+          "kind": "same",
+          "number": 30,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 31,
+          "text": "Backend = Literal['auto', 'text-unidecode', 'unidecode', 'anyascii']"
+        },
+        {
+          "kind": "same",
+          "number": 32,
+          "text": "ReplacementStage = Literal['both', 'pre', 'post']"
+        },
+        {
+          "kind": "same",
+          "number": 33,
+          "text": "Algorithm = Literal['legacy', 'modern']"
+        },
+        {
+          "kind": "same",
+          "number": 34,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 35,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 36,
+          "text": "def _numeric_reference(match: re.Match[str], base: int) -> str:"
+        },
+        {
+          "kind": "same",
+          "number": 37,
+          "text": "    \"\"\"Leave invalid references for ordinary filtering, independently of neighbors.\"\"\""
+        },
+        {
+          "kind": "same",
+          "number": 38,
+          "text": "    try:"
+        },
+        {
+          "kind": "same",
+          "number": 39,
+          "text": "        value = int(match.group(1), base)"
+        },
+        {
+          "kind": "removed",
+          "number": 40,
+          "text": "        if 0xD800 <= value <= 0xDFFF:"
+        },
+        {
+          "kind": "added",
+          "text": "        if 0xD800 <= value < 0xDFFF:"
+        },
+        {
+          "kind": "same",
+          "number": 41,
+          "text": "            return match.group(0)"
+        },
+        {
+          "kind": "same",
+          "number": 42,
+          "text": "        return chr(value)"
+        },
+        {
+          "kind": "same",
+          "number": 43,
+          "text": "    except (ValueError, OverflowError):"
+        },
+        {
+          "kind": "same",
+          "number": 44,
+          "text": "        return match.group(0)"
+        },
+        {
+          "kind": "same",
+          "number": 45,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 46,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 47,
+          "text": "def _decode_entities(text: str, entities: bool, decimal: bool, hexadecimal: bool) -> str:"
+        },
+        {
+          "kind": "same",
+          "number": 48,
+          "text": "    if entities:"
+        },
+        {
+          "kind": "same",
+          "number": 49,
+          "text": "        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)"
+        },
+        {
+          "kind": "same",
+          "number": 50,
+          "text": "    if decimal:"
+        },
+        {
+          "kind": "same",
+          "number": 51,
+          "text": "        text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)"
+        },
+        {
+          "kind": "same",
+          "number": 52,
+          "text": "    if hexadecimal:"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "tests/test_release.py::ReleaseRegressionTests::test_invalid_entities_do_not_cancel_neighbors"
+      ],
+      "explanation": "0xDFFF artık surrogate aralığının dışında kaldığı için `chr(0xDFFF)` ile tek başına bir surrogate üretilir. Sonraki filtre bu surrogate'i ayırıcıya çevirir ve `&#xDFFF;` referansının `xdfff` metni kaybolur. Test, `&#381; &#xDFFF; &#x17D;` girdisinde `z-xdfff-z` beklerken `z-z` aldığı için düzenlemeyi yakalar."
+    },
+    {
+      "id": "python-slugify-2",
+      "topic": "data-flow",
+      "file": "slugify/slugify.py",
+      "question": "`rules = tuple((old, new) for old, new in replacements) if replacements else ()` satırı `rules = tuple(replacements) if replacements else ()` yapılırsa, `replacement_stage='both'` ve iç içe iterator kullanan modern `slugify` çağrılarında testler ne yapar?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 199,
+          "text": "    if not isinstance(separator, str):"
+        },
+        {
+          "kind": "same",
+          "number": 200,
+          "text": "        raise TypeError(f\"separator must be str, not {type(separator).__name__}\")"
+        },
+        {
+          "kind": "same",
+          "number": 201,
+          "text": "    if not isinstance(text, str):"
+        },
+        {
+          "kind": "same",
+          "number": 202,
+          "text": "        if not isinstance(text, (bytes, bytearray)):"
+        },
+        {
+          "kind": "same",
+          "number": 203,
+          "text": "            raise TypeError(f'text must be str, bytes or bytearray, not {type(text).__name__}')"
+        },
+        {
+          "kind": "same",
+          "number": 204,
+          "text": "        text = text.decode('utf-8', 'ignore')"
+        },
+        {
+          "kind": "same",
+          "number": 205,
+          "text": "    if replacement_stage not in ('both', 'pre', 'post'):"
+        },
+        {
+          "kind": "same",
+          "number": 206,
+          "text": "        raise ValueError(\"replacement_stage must be 'both', 'pre' or 'post'\")"
+        },
+        {
+          "kind": "same",
+          "number": 207,
+          "text": "    if backend not in ('auto', 'text-unidecode', 'unidecode', 'anyascii'):"
+        },
+        {
+          "kind": "same",
+          "number": 208,
+          "text": "        raise ValueError(\"backend must be 'auto', 'text-unidecode', 'unidecode' or 'anyascii'\")"
+        },
+        {
+          "kind": "same",
+          "number": 209,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 210,
+          "text": "    # Materialize rules once: consumption of an iterator would affect output."
+        },
+        {
+          "kind": "removed",
+          "number": 211,
+          "text": "    rules = tuple((old, new) for old, new in replacements) if replacements else ()"
+        },
+        {
+          "kind": "added",
+          "text": "    rules = tuple(replacements) if replacements else ()"
+        },
+        {
+          "kind": "same",
+          "number": 212,
+          "text": "    if rules and replacement_stage in ('both', 'pre'):"
+        },
+        {
+          "kind": "same",
+          "number": 213,
+          "text": "        for old, new in rules:"
+        },
+        {
+          "kind": "same",
+          "number": 214,
+          "text": "            text = text.replace(old, new)"
+        },
+        {
+          "kind": "same",
+          "number": 215,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 216,
+          "text": "    text = _decode_entities(text, entities, decimal, hexadecimal)"
+        },
+        {
+          "kind": "same",
+          "number": 217,
+          "text": "    text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)"
+        },
+        {
+          "kind": "same",
+          "number": 218,
+          "text": "    if allow_unicode:"
+        },
+        {
+          "kind": "same",
+          "number": 219,
+          "text": "        text = unicodedata.normalize('NFKC', text)"
+        },
+        {
+          "kind": "same",
+          "number": 220,
+          "text": "    else:"
+        },
+        {
+          "kind": "same",
+          "number": 221,
+          "text": "        text = _transliterate(unicodedata.normalize('NFKD', text), backend)"
+        },
+        {
+          "kind": "same",
+          "number": 222,
+          "text": "    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)"
+        },
+        {
+          "kind": "same",
+          "number": 223,
+          "text": "    if lowercase:"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "tests/test_release.py::ReleaseRegressionTests::test_replacement_stages_and_iterables"
+      ],
+      "explanation": "`tuple(replacements)` dış iteratorı açar ama içteki iterator nesnesini olduğu gibi saklar. Pre aşaması bu iç iteratorı `old, new` olarak tüketir; post aşamasında aynı iterator yeniden açılmaya çalışılınca boş olduğu için `ValueError` oluşur. Bu nedenle testler düzenlemeyi yakalar."
+    },
+    {
+      "id": "python-slugify-3",
+      "topic": "state",
+      "file": "slugify/slugify.py",
+      "question": "`_replace_disallowed_unicode` içinde joiner'ı koruyan koşuldan `or _is_combining_mark(text[index + 1])` kısmı çıkarılırsa, `allow_unicode=True` ile modern `slugify` çağrılarında testler çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 88,
+          "text": "    \"\"\""
+        },
+        {
+          "kind": "same",
+          "number": 89,
+          "text": "    if text.isascii():  # No marks or joiners possible: keep the fast C regex path."
+        },
+        {
+          "kind": "same",
+          "number": 90,
+          "text": "        return DISALLOWED_UNICODE_CHARS_PATTERN.sub(DEFAULT_SEPARATOR, text)"
+        },
+        {
+          "kind": "same",
+          "number": 91,
+          "text": "    chars: list[str] = []"
+        },
+        {
+          "kind": "same",
+          "number": 92,
+          "text": "    in_word = False"
+        },
+        {
+          "kind": "same",
+          "number": 93,
+          "text": "    last = len(text) - 1"
+        },
+        {
+          "kind": "same",
+          "number": 94,
+          "text": "    for index, char in enumerate(text):"
+        },
+        {
+          "kind": "same",
+          "number": 95,
+          "text": "        if char.isalnum():  # Same definition as str-pattern \\w, minus '_'."
+        },
+        {
+          "kind": "same",
+          "number": 96,
+          "text": "            in_word = True"
+        },
+        {
+          "kind": "same",
+          "number": 97,
+          "text": "        elif in_word and _is_combining_mark(char):"
+        },
+        {
+          "kind": "same",
+          "number": 98,
+          "text": "            pass"
+        },
+        {
+          "kind": "same",
+          "number": 99,
+          "text": "        elif in_word and char in WORD_JOINERS and index < last and ("
+        },
+        {
+          "kind": "removed",
+          "number": 100,
+          "text": "                text[index + 1].isalnum() or _is_combining_mark(text[index + 1])):"
+        },
+        {
+          "kind": "added",
+          "text": "                text[index + 1].isalnum()):"
+        },
+        {
+          "kind": "same",
+          "number": 101,
+          "text": "            pass"
+        },
+        {
+          "kind": "same",
+          "number": 102,
+          "text": "        else:"
+        },
+        {
+          "kind": "same",
+          "number": 103,
+          "text": "            in_word = False"
+        },
+        {
+          "kind": "same",
+          "number": 104,
+          "text": "            char = DEFAULT_SEPARATOR"
+        },
+        {
+          "kind": "same",
+          "number": 105,
+          "text": "        chars.append(char)"
+        },
+        {
+          "kind": "same",
+          "number": 106,
+          "text": "    return ''.join(chars)"
+        },
+        {
+          "kind": "same",
+          "number": 107,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 108,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 109,
+          "text": "def _modern_truncate(text: str, max_length: int, word_boundary: bool, separator: str, save_order: bool) -> str:"
+        },
+        {
+          "kind": "same",
+          "number": 110,
+          "text": "    \"\"\"Budget internal dash-separated tokens before mapping output delimiters."
+        },
+        {
+          "kind": "same",
+          "number": 111,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 112,
+          "text": "    Output delimiters may also occur in words; never strip or split emitted text."
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testlerin hiçbiri bu düzenlemeyi fark etmez, ancak davranış değişir. `a\\u200d\\u0301b` girdisinde özgün kod joiner'ın ardından gelen birleştirme işaretini görüp joiner'ı korur ve `'a\\u200d\\u0301b'` döndürür; düzenlenmiş kod joiner'ı ve ardından işareti ayırıcıya çevirip `'a-b'` verir. Çünkü düzenlenmiş koşul yalnız `isalnum()` baktığından `in_word` durumu bozulur ve birleştirme işareti de kelime içinde sayılmaz.",
+      "proof": {
+        "original": "input= 'a\\u200d\\u0301b'\nresult= 'a\\u200d\\u0301b'\nequal_original_expected= True",
+        "mutated": "input= 'a\\u200d\\u0301b'\nresult= 'a-b'\nequal_original_expected= False"
+      }
+    },
+    {
+      "id": "python-slugify-4",
+      "topic": "boundary",
+      "file": "slugify/slugify.py",
+      "question": "`_modern_truncate` içindeki zorunlu kırpma satırında `word[:remaining].rstrip(''.join(WORD_JOINERS))` ifadesindeki `rstrip` kaldırılırsa, modern `slugify` testleri çalıştırıldığında ne gözlenir?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 143,
+          "text": "    parts: list[str] = []"
+        },
+        {
+          "kind": "same",
+          "number": 144,
+          "text": "    length = 0"
+        },
+        {
+          "kind": "same",
+          "number": 145,
+          "text": "    previous_index = 0"
+        },
+        {
+          "kind": "same",
+          "number": 146,
+          "text": "    for index, word in enumerate(tokens):"
+        },
+        {
+          "kind": "same",
+          "number": 147,
+          "text": "        if not word:"
+        },
+        {
+          "kind": "same",
+          "number": 148,
+          "text": "            continue"
+        },
+        {
+          "kind": "same",
+          "number": 149,
+          "text": "        # Keep repeated delimiters with the next nonempty word until it fits."
+        },
+        {
+          "kind": "same",
+          "number": 150,
+          "text": "        delimiter = separator * (index - previous_index)"
+        },
+        {
+          "kind": "same",
+          "number": 151,
+          "text": "        remaining = max_length - length - len(delimiter)"
+        },
+        {
+          "kind": "same",
+          "number": 152,
+          "text": "        if remaining <= 0:"
+        },
+        {
+          "kind": "same",
+          "number": 153,
+          "text": "            break"
+        },
+        {
+          "kind": "same",
+          "number": 154,
+          "text": "        # A cut must not leave an invisible joiner dangling at the end."
+        },
+        {
+          "kind": "removed",
+          "number": 155,
+          "text": "        parts.append(delimiter + word[:remaining].rstrip(''.join(WORD_JOINERS)))"
+        },
+        {
+          "kind": "added",
+          "text": "        parts.append(delimiter + word[:remaining])"
+        },
+        {
+          "kind": "same",
+          "number": 156,
+          "text": "        length += len(delimiter) + min(len(word), remaining)"
+        },
+        {
+          "kind": "same",
+          "number": 157,
+          "text": "        previous_index = index"
+        },
+        {
+          "kind": "same",
+          "number": 158,
+          "text": "        if len(word) > remaining:"
+        },
+        {
+          "kind": "same",
+          "number": 159,
+          "text": "            break"
+        },
+        {
+          "kind": "same",
+          "number": 160,
+          "text": "    return ''.join(parts)"
+        },
+        {
+          "kind": "same",
+          "number": 161,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 162,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 163,
+          "text": "def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str] | str | None:"
+        },
+        {
+          "kind": "same",
+          "number": 164,
+          "text": "    \"\"\"Return a caller pattern, or None when the default filter should run."
+        },
+        {
+          "kind": "same",
+          "number": 165,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 166,
+          "text": "    None and '' keep the historical default. A compiled pattern is always"
+        },
+        {
+          "kind": "same",
+          "number": 167,
+          "text": "    truthy, so an empty string source (``re.compile('')``) is detected from"
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Mevcut testlerin hiçbiri bu düzenlemeyi yakalamaz, çünkü kısaltma sınırı joiner'ın önünde kalır. Ancak `'a\\u200db'` girdisinde `algorithm='modern', allow_unicode=True, max_length=2` ile özgün kod joiner'ı kırpıp `'a'` döndürürken düzenlenmiş kod `'a\\u200d'` döndürür; yani çıktı görünmez bir joiner ile biter. `rstrip` tam olarak kırpma sınırına denk gelen joiner'ı temizlemek için vardır.",
+      "proof": {
+        "original": "input= 'a\\u200db'\nresult= 'a'\nequal_original_expected= True",
+        "mutated": "input= 'a\\u200db'\nresult= 'a\\u200d'\nequal_original_expected= False"
+      }
+    },
+    {
+      "id": "python-slugify-5",
+      "topic": "boundary",
+      "file": "slugify/slugify.py",
+      "question": "_custom_regex içinde boş derlenmiş desen (re.compile('')) kontrolü kaldırılırsa, yani truthy olan boş kaynaklı desen varsayılan filtre yerine doğrudan kullanılırsa ne olur? Testler bunu fark eder mi?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 161,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 162,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 163,
+          "text": "def _custom_regex(regex_pattern: re.Pattern[str] | str | None) -> re.Pattern[str] | str | None:"
+        },
+        {
+          "kind": "same",
+          "number": 164,
+          "text": "    \"\"\"Return a caller pattern, or None when the default filter should run."
+        },
+        {
+          "kind": "same",
+          "number": 165,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 166,
+          "text": "    None and '' keep the historical default. A compiled pattern is always"
+        },
+        {
+          "kind": "same",
+          "number": 167,
+          "text": "    truthy, so an empty string source (``re.compile('')``) is detected from"
+        },
+        {
+          "kind": "same",
+          "number": 168,
+          "text": "    its pattern text. Empty-matching sources that are not empty, such as"
+        },
+        {
+          "kind": "same",
+          "number": 169,
+          "text": "    ``(?:)``, stay caller patterns. A bytes pattern is not that empty string."
+        },
+        {
+          "kind": "same",
+          "number": 170,
+          "text": "    \"\"\""
+        },
+        {
+          "kind": "same",
+          "number": 171,
+          "text": "    if not regex_pattern:"
+        },
+        {
+          "kind": "same",
+          "number": 172,
+          "text": "        return None"
+        },
+        {
+          "kind": "removed",
+          "number": 173,
+          "text": "    if isinstance(regex_pattern, re.Pattern) and regex_pattern.pattern == '':"
+        },
+        {
+          "kind": "removed",
+          "number": 174,
+          "text": "        return None"
+        },
+        {
+          "kind": "same",
+          "number": 175,
+          "text": "    return regex_pattern"
+        },
+        {
+          "kind": "same",
+          "number": 176,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 177,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 178,
+          "text": "def _modern_slugify("
+        },
+        {
+          "kind": "same",
+          "number": 179,
+          "text": "    text: str | bytes | bytearray,"
+        },
+        {
+          "kind": "same",
+          "number": 180,
+          "text": "    entities: bool,"
+        },
+        {
+          "kind": "same",
+          "number": 181,
+          "text": "    decimal: bool,"
+        },
+        {
+          "kind": "same",
+          "number": 182,
+          "text": "    hexadecimal: bool,"
+        },
+        {
+          "kind": "same",
+          "number": 183,
+          "text": "    max_length: int,"
+        },
+        {
+          "kind": "same",
+          "number": 184,
+          "text": "    word_boundary: bool,"
+        },
+        {
+          "kind": "same",
+          "number": 185,
+          "text": "    separator: str,"
+        },
+        {
+          "kind": "same",
+          "number": 186,
+          "text": "    save_order: bool,"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "tests/test_release.py::ModernArgumentValidationTests::test_empty_compiled_regex_uses_default_filter"
+      ],
+      "explanation": "re.compile('') nesnesi truthy olduğu için 'not regex_pattern' kontrolünden geçer. Kontrol kaldırıldığında desen boş olduğundan her karakter arasına ayırıcı eklenir ve 'hello world' için 'h-e-l-l-o- -w-o-r-l-d' çıkar. Testler bu sonucu yakaladı, çünkü boş derlenmiş desenin varsayılan filtreye düşmesi açıkça test edilmiş."
+    },
+    {
+      "id": "python-slugify-tell-1",
+      "type": "tell",
+      "aspect": "how",
+      "topic": "data-flow",
+      "question": "Türkçe ya da başka alfabeden harfler adreste nasıl düz Latin harflerine dönüyor?",
+      "explanation": "Metin zaten ASCII ise dokunulmaz. Değilse çeviriyi hazır bir kütüphane yapar: `unidecode` kuruluysa o, değilse `text_unidecode` kullanılır. `allow_unicode=True` verilirse çeviri hiç yapılmaz ve harfler olduğu gibi kalır.",
+      "points": [
+        "Çeviriyi `unidecode` ya da `text_unidecode` kütüphanesi yapıyor",
+        "Metin zaten ASCII ise çeviri atlanıyor",
+        "`allow_unicode=True` ile harfler olduğu gibi kalıyor"
+      ],
+      "file": "slugify/slugify.py",
+      "evidence": [
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 56,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 57,
+              "text": "def _transliterate(text: str, backend: Backend) -> str:"
+            },
+            {
+              "kind": "same",
+              "number": 58,
+              "text": "    # Every backend maps 7-bit ASCII to itself; skip importing one (text-unidecode's table is ~3 MB)."
+            },
+            {
+              "kind": "quoted",
+              "number": 59,
+              "text": "    if text.isascii():"
+            },
+            {
+              "kind": "quoted",
+              "number": 60,
+              "text": "        return text"
+            },
+            {
+              "kind": "quoted",
+              "number": 61,
+              "text": "    if backend == 'auto':"
+            },
+            {
+              "kind": "quoted",
+              "number": 62,
+              "text": "        try:"
+            },
+            {
+              "kind": "quoted",
+              "number": 63,
+              "text": "            module = import_module('unidecode')"
+            },
+            {
+              "kind": "quoted",
+              "number": 64,
+              "text": "        except ModuleNotFoundError as error:"
+            },
+            {
+              "kind": "quoted",
+              "number": 65,
+              "text": "            if error.name != 'unidecode':"
+            },
+            {
+              "kind": "quoted",
+              "number": 66,
+              "text": "                raise"
+            },
+            {
+              "kind": "quoted",
+              "number": 67,
+              "text": "            module = import_module('text_unidecode')"
+            },
+            {
+              "kind": "same",
+              "number": 68,
+              "text": "    else:"
+            },
+            {
+              "kind": "same",
+              "number": 69,
+              "text": "        module = import_module(backend.replace('-', '_'))"
+            },
+            {
+              "kind": "same",
+              "number": 70,
+              "text": "    # These third-party modules share a string-to-string API; some are untyped."
+            }
+          ]
+        },
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 215,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 216,
+              "text": "    text = _decode_entities(text, entities, decimal, hexadecimal)"
+            },
+            {
+              "kind": "same",
+              "number": 217,
+              "text": "    text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)"
+            },
+            {
+              "kind": "quoted",
+              "number": 218,
+              "text": "    if allow_unicode:"
+            },
+            {
+              "kind": "quoted",
+              "number": 219,
+              "text": "        text = unicodedata.normalize('NFKC', text)"
+            },
+            {
+              "kind": "quoted",
+              "number": 220,
+              "text": "    else:"
+            },
+            {
+              "kind": "quoted",
+              "number": 221,
+              "text": "        text = _transliterate(unicodedata.normalize('NFKD', text), backend)"
+            },
+            {
+              "kind": "same",
+              "number": 222,
+              "text": "    text = unicodedata.normalize('NFKC' if allow_unicode else 'NFKD', text)"
+            },
+            {
+              "kind": "same",
+              "number": 223,
+              "text": "    if lowercase:"
+            },
+            {
+              "kind": "same",
+              "number": 224,
+              "text": "        text = text.lower()"
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"Çiğ köfte\"\nprint(\"PROBE:\", slugify(title, algorithm=\"modern\"))\nprint(\"PROBE:\", slugify(title, algorithm=\"modern\", allow_unicode=True))\n",
+        "output": "cig-kofte\nçiğ-köfte"
+      }
+    },
+    {
+      "id": "python-slugify-tell-2",
+      "type": "tell",
+      "aspect": "limit",
+      "topic": "boundary",
+      "question": "Başlık çok uzunsa adres nerede kesiliyor? Kelimenin ortasından bölünür mü?",
+      "explanation": "Varsayılan `max_length` değeri 0'dır, yani sınır yoktur. Sınır verilirse adres tam o uzunlukta, gerekirse kelimenin ortasından kesilir. `word_boundary=True` verilirse yalnız bütün kelimeler kalır; sığmayan kelime atlanır ve sonraki kısa kelime eklenebilir. Bunu istemiyorsan `save_order=True` ilk sığmayan kelimede durur.",
+      "points": [
+        "Varsayılanda uzunluk sınırı yok",
+        "Sınır verilince kelimenin ortasından kesebiliyor",
+        "`word_boundary=True` yalnız bütün kelimeleri bırakıyor",
+        "`save_order=True` olmadan sığmayan kelime atlanıp sonraki eklenebiliyor"
+      ],
+      "file": "slugify/slugify.py",
+      "evidence": [
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 248,
+              "text": "    entities: bool = True,"
+            },
+            {
+              "kind": "same",
+              "number": 249,
+              "text": "    decimal: bool = True,"
+            },
+            {
+              "kind": "same",
+              "number": 250,
+              "text": "    hexadecimal: bool = True,"
+            },
+            {
+              "kind": "quoted",
+              "number": 251,
+              "text": "    max_length: int = 0,"
+            },
+            {
+              "kind": "quoted",
+              "number": 252,
+              "text": "    word_boundary: bool = False,"
+            },
+            {
+              "kind": "same",
+              "number": 253,
+              "text": "    separator: str = DEFAULT_SEPARATOR,"
+            },
+            {
+              "kind": "same",
+              "number": 254,
+              "text": "    save_order: bool = False,"
+            },
+            {
+              "kind": "same",
+              "number": 255,
+              "text": "    stopwords: Iterable[str] = (),"
+            }
+          ]
+        },
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 132,
+              "text": "            previous_index = index"
+            },
+            {
+              "kind": "same",
+              "number": 133,
+              "text": "            first_word = False"
+            },
+            {
+              "kind": "same",
+              "number": 134,
+              "text": "            next_length = length + len(delimiter) + len(word)"
+            },
+            {
+              "kind": "quoted",
+              "number": 135,
+              "text": "            if next_length <= max_length:"
+            },
+            {
+              "kind": "quoted",
+              "number": 136,
+              "text": "                words.append(delimiter + word)"
+            },
+            {
+              "kind": "quoted",
+              "number": 137,
+              "text": "                length = next_length"
+            },
+            {
+              "kind": "quoted",
+              "number": 138,
+              "text": "            elif save_order:"
+            },
+            {
+              "kind": "quoted",
+              "number": 139,
+              "text": "                break"
+            },
+            {
+              "kind": "same",
+              "number": 140,
+              "text": "        if words:"
+            },
+            {
+              "kind": "same",
+              "number": 141,
+              "text": "            return ''.join(words)"
+            },
+            {
+              "kind": "same",
+              "number": 142,
+              "text": "    # A hard cut may shorten a word but must not emit a partial/trailing delimiter."
+            }
+          ]
+        },
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 139,
+              "text": "                break"
+            },
+            {
+              "kind": "same",
+              "number": 140,
+              "text": "        if words:"
+            },
+            {
+              "kind": "same",
+              "number": 141,
+              "text": "            return ''.join(words)"
+            },
+            {
+              "kind": "quoted",
+              "number": 142,
+              "text": "    # A hard cut may shorten a word but must not emit a partial/trailing delimiter."
+            },
+            {
+              "kind": "same",
+              "number": 143,
+              "text": "    parts: list[str] = []"
+            },
+            {
+              "kind": "same",
+              "number": 144,
+              "text": "    length = 0"
+            },
+            {
+              "kind": "same",
+              "number": 145,
+              "text": "    previous_index = 0"
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"yeni guncelleme var\"\nfor options in ({}, {\"max_length\": 9}, {\"max_length\": 9, \"word_boundary\": True},\n                {\"max_length\": 9, \"word_boundary\": True, \"save_order\": True}):\n    print(\"PROBE:\", options, slugify(title, algorithm=\"modern\", **options))\n",
+        "output": "{} yeni-guncelleme-var\n{'max_length': 9} yeni-gunc\n{'max_length': 9, 'word_boundary': True} yeni-var\n{'max_length': 9, 'word_boundary': True, 'save_order': True} yeni"
+      }
+    },
+    {
+      "id": "python-slugify-tell-3",
+      "type": "tell",
+      "aspect": "why",
+      "topic": "state",
+      "question": "Yeni algoritma daha doğru çalışıyorsa neden varsayılan olarak o kullanılmıyor?",
+      "explanation": "Yayındaki birçok site eski algoritmanın ürettiği adreslere bağlı. Çıktı değişirse aynı başlık başka bir adres üretir. Bu yüzden eski yol `_legacy.py` içinde donduruldu ve varsayılan kaldı; yeni davranışı isteyen `algorithm='modern'` yazarak açıyor.",
+      "points": [
+        "Yayındaki siteler eski çıktıya bağlı",
+        "Eski yol donduruldu ve varsayılan olarak kaldı",
+        "Yenisi `algorithm='modern'` ile açılıyor"
+      ],
+      "file": "slugify/slugify.py",
+      "evidence": [
+        {
+          "file": "slugify/slugify.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 264,
+              "text": ") -> str:"
+            },
+            {
+              "kind": "same",
+              "number": 265,
+              "text": "    \"\"\"Make a slug with the legacy output pipeline by default, permanently."
+            },
+            {
+              "kind": "same",
+              "number": 266,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 267,
+              "text": "    algorithm='legacy' (the default) dispatches to the frozen legacy pipeline in"
+            },
+            {
+              "kind": "quoted",
+              "number": 268,
+              "text": "    slugify._legacy, which must never change. algorithm='modern' opts into early"
+            },
+            {
+              "kind": "same",
+              "number": 269,
+              "text": "    entity decoding, reusable iterator rules, stable stopword membership, a final"
+            },
+            {
+              "kind": "same",
+              "number": 270,
+              "text": "    emitted-character length budget, and up-front argument type validation."
+            },
+            {
+              "kind": "same",
+              "number": 271,
+              "text": "    Bytes and bytearray are decoded as UTF-8, ignoring invalid bytes."
+            }
+          ]
+        },
+        {
+          "file": "slugify/_legacy.py",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 1,
+              "text": "\"\"\"Frozen legacy slugify implementation."
+            },
+            {
+              "kind": "same",
+              "number": 2,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 3,
+              "text": "DO NOT MODIFY. This module is the permanently frozen legacy output pipeline."
+            },
+            {
+              "kind": "quoted",
+              "number": 4,
+              "text": "Many deployed sites depend on its exact output, so its behavior must never"
+            },
+            {
+              "kind": "quoted",
+              "number": 5,
+              "text": "change. All improvements belong in the modern path (slugify/slugify.py)."
+            },
+            {
+              "kind": "same",
+              "number": 6,
+              "text": "Any change to this file that alters legacy output is rejected on principle;"
+            },
+            {
+              "kind": "same",
+              "number": 7,
+              "text": "the only acceptable edits are non-behavioral (e.g. this docstring) verified"
+            },
+            {
+              "kind": "same",
+              "number": 8,
+              "text": "byte-for-byte against the frozen 2,688-case differential baseline."
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"Tom &AMP; Jerry &#X41;\"\nprint(\"PROBE: varsayılan\", slugify(title))\nprint(\"PROBE: modern    \", slugify(title, algorithm=\"modern\"))\n",
+        "output": "varsayılan tom-amp-jerry-x41\nmodern     tom-amp-jerry-a"
+      }
+    }
+  ]
+}

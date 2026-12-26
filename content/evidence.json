@@ -1,0 +1,59 @@
+{
+  "project": "quick-lru",
+  "file": "index.js",
+  "model": "Claude Haiku 5.5",
+  "predicted": "survived",
+  "outcome": "caught",
+  "failingTests": ["set(maxAge): a value of 0 or less expires the item immediately"],
+  "diff": [
+    {
+      "kind": "same",
+      "number": 51,
+      "text": "\t\t}"
+    },
+    {
+      "kind": "same",
+      "number": 52,
+      "text": "\t}"
+    },
+    {
+      "kind": "same",
+      "number": 53,
+      "text": ""
+    },
+    {
+      "kind": "same",
+      "number": 54,
+      "text": "\t#deleteIfExpired(key, item) {"
+    },
+    {
+      "kind": "removed",
+      "number": 55,
+      "text": "\t\tif (hasExpiry(item) && item.expiry <= Date.now()) {"
+    },
+    {
+      "kind": "added",
+      "text": "\t\tif (hasExpiry(item) && item.expiry < Date.now()) {"
+    },
+    {
+      "kind": "same",
+      "number": 56,
+      "text": "\t\t\t// Remove before notifying, so a callback that reads the cache does not see the expired item."
+    },
+    {
+      "kind": "same",
+      "number": 57,
+      "text": "\t\t\tconst deleted = this.delete(key);"
+    },
+    {
+      "kind": "same",
+      "number": 58,
+      "text": "\t\t\tif (deleted && typeof this.#onEviction === 'function') {"
+    },
+    {
+      "kind": "same",
+      "number": 59,
+      "text": "\t\t\t\tthis.#onEviction(key, item.value);"
+    }
+  ]
+}

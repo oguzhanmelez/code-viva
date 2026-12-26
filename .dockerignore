@@ -1,0 +1,10 @@
+# Only what the site needs. Anything new, such as a file with keys, stays out by itself.
+*
+!package.json
+!package-lock.json
+!vite.config.ts
+!tsconfig.json
+!src
+!web
+!content
+!LICENSE

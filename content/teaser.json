@@ -1,0 +1,148 @@
+{
+  "project": "quick-lru",
+  "repo": "https://github.com/sindresorhus/quick-lru",
+  "commit": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+  "license": "MIT",
+  "id": "quick-lru-3",
+  "topic": "error-handling",
+  "file": "index.js",
+  "question": "`resize()` içindeki `if (removeCount > 0)` koşulu `if (removeCount > 1)` yapılırsa, projenin testleri çalıştırıldığında ne gözlenir?",
+  "diff": [
+    {
+      "kind": "same",
+      "number": 234,
+      "text": "\t\tconst items = [...this.#walk(MODE_ITEMS)];"
+    },
+    {
+      "kind": "same",
+      "number": 235,
+      "text": "\t\tconst removeCount = items.length - newSize;"
+    },
+    {
+      "kind": "same",
+      "number": 236,
+      "text": "\t\tif (removeCount < 0) {"
+    },
+    {
+      "kind": "same",
+      "number": 237,
+      "text": "\t\t\tthis.#cache = new Map(items);"
+    },
+    {
+      "kind": "same",
+      "number": 238,
+      "text": "\t\t\tthis.#oldCache = new Map();"
+    },
+    {
+      "kind": "same",
+      "number": 239,
+      "text": "\t\t} else {"
+    },
+    {
+      "kind": "same",
+      "number": 240,
+      "text": "\t\t\tthis.#oldCache = new Map(items.slice(removeCount));"
+    },
+    {
+      "kind": "same",
+      "number": 241,
+      "text": "\t\t\tthis.#cache = new Map();"
+    },
+    {
+      "kind": "same",
+      "number": 242,
+      "text": "\t\t}"
+    },
+    {
+      "kind": "same",
+      "number": 243,
+      "text": ""
+    },
+    {
+      "kind": "same",
+      "number": 244,
+      "text": "\t\tthis.#maxSize = newSize;"
+    },
+    {
+      "kind": "same",
+      "number": 245,
+      "text": ""
+    },
+    {
+      "kind": "removed",
+      "number": 246,
+      "text": "\t\tif (removeCount > 0) {"
+    },
+    {
+      "kind": "added",
+      "text": "\t\tif (removeCount > 1) {"
+    },
+    {
+      "kind": "same",
+      "number": 247,
+      "text": "\t\t\t// Emit after the rebuild, so a callback that throws or writes cannot undo it."
+    },
+    {
+      "kind": "same",
+      "number": 248,
+      "text": "\t\t\tthis.#emitEvictions(items.slice(0, removeCount));"
+    },
+    {
+      "kind": "same",
+      "number": 249,
+      "text": "\t\t}"
+    },
+    {
+      "kind": "same",
+      "number": 250,
+      "text": "\t}"
+    },
+    {
+      "kind": "same",
+      "number": 251,
+      "text": ""
+    },
+    {
+      "kind": "same",
+      "number": 252,
+      "text": "\tevict(count = 1) {"
+    },
+    {
+      "kind": "same",
+      "number": 253,
+      "text": "\t\tconst requested = Number(count);"
+    },
+    {
+      "kind": "same",
+      "number": 254,
+      "text": "\t\tif (!requested || requested <= 0) {"
+    },
+    {
+      "kind": "same",
+      "number": 255,
+      "text": "\t\t\treturn;"
+    },
+    {
+      "kind": "same",
+      "number": 256,
+      "text": "\t\t}"
+    },
+    {
+      "kind": "same",
+      "number": 257,
+      "text": ""
+    },
+    {
+      "kind": "same",
+      "number": 258,
+      "text": "\t\t// Delete the oldest items where they live. Rebuilding the caches would empty the recent cache, which counts toward the rotation, and repeated calls would then keep deferring the rotation, so the cache would grow without limit."
+    }
+  ],
+  "outcome": "survived",
+  "failingTests": [],
+  "explanation": "Testlerde tam bir öğe atan `resize()` çağrısı için `onEviction` bildirimi kontrol edilmediğinden tüm testler geçer. `maxSize: 3` ile `a`, `b`, `c` yazıp `resize(2)` çağırdığımızda `removeCount` 1 olur: özgün kodda `onEviction` `'a'` ile bir kez çağrılır, öğeler `['b','c']` ve `size` 2 kalır. Değiştirilmiş kodda önbellekler aynı şekilde `['b','c']` olur ama `removeCount > 1` yanlış olduğu için `onEviction` hiç çağrılmaz ve bildirilenler listesi boş kalır.",
+  "proof": {
+    "original": "evicted=[\"a\"] keys=[\"b\",\"c\"] size=2",
+    "mutated": "evicted=[] keys=[\"b\",\"c\"] size=2"
+  }
+}

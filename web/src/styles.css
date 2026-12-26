@@ -1,0 +1,2568 @@
+:root {
+  color-scheme: light dark;
+  /* The room */
+  --board: light-dark(#14513f, #0e3b2f);
+  --board-deep: light-dark(#0f4234, #0a2e25);
+  --chalk: #f2f7f3;
+  --chalk-dim: #a9c6ba;
+  --yellow: #ffd95a;
+  --wall: light-dark(#eef2f0, #111816);
+  /* The exam sheet */
+  --paper: light-dark(#fdfefe, #1a212c);
+  --grid: light-dark(#e6eef7, #222b39);
+  --ink: light-dark(#1b2430, #e8edf5);
+  --muted: light-dark(#5a6675, #9ba8ba);
+  --line: light-dark(#cdd7e2, #36435a);
+  /* Blue is the developer's pen, red is the examiner's. */
+  --blue: light-dark(#1d43c4, #93b1ff);
+  --on-blue: light-dark(#ffffff, #10182a);
+  --red: light-dark(#d3233a, #ff7583);
+
+  --text: "Gabarito Variable", system-ui, sans-serif;
+  --hand: "Shantell Sans Variable", cursive;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --square: 1.5rem;
+  --side: max(1.25rem, (100% - 82rem) / 2);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--wall);
+  color: var(--ink);
+  font: 1.0625rem / var(--square) var(--text);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2 {
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.75rem, 6.5vw, 5.25rem);
+}
+h2 {
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+}
+h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+code {
+  /* Code must look exactly as typed: no combined glyph for <= or !==. */
+  font-variant-ligatures: none;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.board :focus-visible,
+.site-header :focus-visible {
+  outline-color: var(--yellow);
+}
+.sheet :focus-visible {
+  outline-color: var(--blue);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.95rem;
+}
+.lead {
+  max-width: 34ch;
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  line-height: 1.35;
+}
+.pen {
+  color: var(--blue);
+  font-family: var(--hand);
+  font-weight: 500;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[role="alert"] {
+  color: var(--red);
+}
+
+/* The board */
+/* Text that slides in from the side must not widen the page on a phone. */
+main {
+  overflow-x: clip;
+}
+.board,
+main > .message {
+  padding-inline: var(--side);
+  background:
+    radial-gradient(120% 60rem at 30% 0, rgb(255 255 255 / 0.11), transparent 70%),
+    var(--board) url("/board.svg") top center / 100rem auto;
+  color: var(--chalk);
+}
+.site-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  padding-inline: var(--side);
+  color: var(--chalk);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+.brand {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  gap: 1.75rem;
+}
+nav a {
+  padding-block: 0.4rem;
+  text-decoration: none;
+}
+nav a:hover,
+nav a[aria-current],
+nav .account:hover {
+  box-shadow: inset 0 -3px var(--yellow);
+}
+nav .account {
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 30rem) {
+  nav {
+    gap: 1rem;
+    font-size: 0.95rem;
+  }
+}
+.board {
+  position: relative;
+  padding-block: 7rem 4.5rem;
+}
+/* A board to write on: the surface holds the content, the rail holds the chalk. */
+.room {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.surface {
+  flex: 1;
+  padding: 7rem var(--side) 4.5rem;
+}
+.surface .sheet {
+  z-index: 2;
+}
+.drawings {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dust {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.holding .surface {
+  cursor:
+    url("/chalk-cursor.svg") 3 29,
+    crosshair;
+  touch-action: none;
+}
+.holding.sponge .surface {
+  cursor:
+    url("/sponge-cursor.svg") 32 32,
+    cell;
+}
+.holding .surface .sheet {
+  cursor: auto;
+  touch-action: auto;
+}
+.drawing .surface {
+  user-select: none;
+}
+.tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-inline: var(--side);
+  border-top: 2px solid light-dark(#f4f7f5, #55665f);
+  background: linear-gradient(light-dark(#d3dcd7, #43534d), light-dark(#aebbb4, #2b3833));
+  box-shadow: 0 -10px 18px -8px rgb(0 0 0 / 0.35);
+}
+.rail {
+  display: flex;
+  align-items: end;
+  gap: 1.1rem;
+  height: 1.6rem;
+  color: light-dark(#1b2430, #e8edf5);
+}
+.rail > button:not(.link) {
+  position: relative;
+  width: 4.75rem;
+  height: 0.85rem;
+  margin-bottom: 0.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 5px 5px 3px;
+  background: linear-gradient(rgb(255 255 255 / 0.5), transparent 35%, rgb(0 0 0 / 0.22))
+    var(--stick);
+  box-shadow: 0 3px 3px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: translate 0.2s ease-out;
+}
+/* The stick is thin; the area that can be hit is not. */
+.rail > button:not(.link)::after {
+  content: "";
+  position: absolute;
+  inset: -0.9rem -0.4rem -0.8rem;
+}
+.rail .white {
+  --stick: #f2f7f3;
+}
+.rail > button.yellow {
+  --stick: #ffd95a;
+  width: 3.4rem;
+}
+.rail > button.pink {
+  --stick: #f5a9b4;
+  width: 2.4rem;
+}
+.rail > button.sponge {
+  width: 4rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  background: linear-gradient(#f0c75e 55%, #3f6fb5 55%);
+}
+.rail > button:not(.link):hover {
+  translate: 0 -0.35rem;
+}
+.rail > button[aria-pressed="true"]:not(.link) {
+  translate: 0 -0.8rem;
+}
+.rail .hint,
+.rail .link {
+  align-self: center;
+  margin-left: 0.5rem;
+  font-size: 1rem;
+}
+.rail .hint {
+  font-family: var(--hand);
+}
+
+/* Titles in chalk. The text itself stays in place under the drawing. */
+.chalked {
+  position: relative;
+}
+.chalked canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.chalked:not(.plain) {
+  color: transparent;
+}
+.board h1:not(.chalked),
+.main-figure dd:nth-of-type(1) {
+  mask: url("/grain.svg") 0 0 / 15rem;
+}
+@media (forced-colors: active) {
+  .chalked:not(.plain) {
+    color: CanvasText;
+  }
+  .chalked canvas {
+    display: none;
+  }
+}
+
+main:has(> .room),
+main:has(> .message) {
+  display: grid;
+  min-height: 100vh;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(22rem, 1fr);
+  gap: 3.5rem;
+  align-items: start;
+}
+.wall {
+  min-width: 0;
+}
+.stage > .wall {
+  position: sticky;
+  top: 1.5rem;
+}
+.surface.stage {
+  padding-top: 5.5rem;
+  padding-bottom: 3rem;
+}
+.stage-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.stage-title h1 {
+  flex-basis: 100%;
+  font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+}
+.stage-title p {
+  color: var(--chalk-dim);
+}
+/* Long code scrolls inside the board, with the changed line in the middle. */
+.wall .diff pre {
+  max-height: max(16rem, 100vh - 18.5rem);
+  padding-block: 1.25rem;
+  mask: linear-gradient(transparent, #000 1.75rem calc(100% - 1.75rem), transparent);
+}
+main > .message {
+  display: grid;
+  gap: 1.5rem;
+  align-content: center;
+  justify-items: start;
+  padding-block: 7rem 4rem;
+}
+.message [role="alert"],
+.board .message {
+  color: inherit;
+}
+
+.surface.hero {
+  padding-bottom: 5rem;
+}
+.hero h1 {
+  margin-left: -0.01em;
+  font-size: clamp(4rem, 15.5vw, 14rem);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+.hero .lead {
+  max-width: 44ch;
+  margin-block: 1.75rem 3.5rem;
+}
+.closing {
+  display: grid;
+  gap: 3rem;
+  align-content: center;
+  justify-items: start;
+  min-height: 80vh;
+}
+.closing h2 {
+  font-size: clamp(3.75rem, 15vw, 14rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+/* Code in chalk */
+.diff {
+  min-width: 0;
+}
+.stage > .diff {
+  position: sticky;
+  top: 1.5rem;
+}
+.diff figcaption {
+  margin-bottom: 1rem;
+  color: var(--chalk-dim);
+}
+.diff pre {
+  margin: 0;
+  position: relative;
+  overflow: auto;
+  font: 0.95rem / 1.8 var(--mono);
+  tab-size: 2;
+  scrollbar-color: var(--chalk-dim) transparent;
+}
+.line {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 1.5rem;
+}
+.line code {
+  font-size: 1em;
+  white-space: pre;
+}
+.number {
+  flex: 0 0 2.75rem;
+  color: var(--chalk-dim);
+  user-select: none;
+}
+.sign {
+  flex: 0 0 1.5rem;
+  user-select: none;
+}
+.token-comment {
+  color: var(--chalk-dim);
+}
+.token-keyword {
+  color: #a8d8f5;
+}
+.token-string {
+  color: #f9bcc5;
+}
+.line.removed code {
+  color: var(--chalk-dim);
+}
+/* Changed lines wrap, so the edit itself is never out of sight. */
+.line.removed,
+.line.added {
+  position: sticky;
+  left: 0;
+  width: 100%;
+}
+.line.removed code,
+.line.added code {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.indent {
+  white-space: pre;
+}
+.edit {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.line.removed .edit > span {
+  background: linear-gradient(var(--chalk), var(--chalk)) 0 52% / 100% 2px no-repeat;
+}
+.line.added,
+.only-removed .line.removed {
+  background: var(--yellow);
+  color: #1b2430;
+  font-weight: 600;
+}
+.line.added .number,
+.only-removed .removed .number,
+.only-removed .line.removed code {
+  color: inherit;
+}
+.only-removed .line.removed .edit > span {
+  background-image: linear-gradient(currentColor, currentColor);
+}
+/* Lines that back an answer: marked with the yellow chalk, not changed by it. */
+.line.quoted {
+  background: rgb(255 217 90 / 0.16);
+}
+.line.quoted .number {
+  color: var(--yellow);
+  font-weight: 700;
+}
+.wall:has(.asked) figcaption {
+  margin-bottom: 0;
+}
+.wall .diff + .diff {
+  margin-top: 1.5rem;
+}
+.wall:has(.asked) .diff pre {
+  max-height: 24rem;
+}
+.asked {
+  max-width: 24ch;
+  margin-block: 2.5rem;
+  font: 700 clamp(1.9rem, 3.4vw, 3rem) / 1.25 var(--hand);
+  text-wrap: balance;
+}
+.asked.answered {
+  max-width: 48ch;
+  margin-block: 0 1.75rem;
+  color: var(--chalk-dim);
+  font-size: 1.375rem;
+}
+.board-note {
+  position: sticky;
+  left: 4.25rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  width: fit-content;
+  padding-block: 0.15rem;
+  color: #ffb3bf;
+  font: 700 1.5rem / 1.8rem var(--hand);
+  animation: write 0.6s 0.5s both steps(16);
+}
+.board-note svg {
+  width: 2.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The examiner changes a line in front of you, after the title is written. */
+.write .removed .edit > span {
+  animation: strike 0.35s 1.9s both ease-out;
+}
+.write .added {
+  animation: write 0.9s 2.3s both steps(24);
+}
+@keyframes strike {
+  from {
+    background-size: 0 2px;
+  }
+}
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The exam sheet: squared paper, text sits on the squares */
+.sheet {
+  position: relative;
+  display: grid;
+  gap: var(--square);
+  align-content: start;
+  min-width: 0;
+  padding: calc(var(--square) * 2) var(--square) var(--square);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: var(--square) var(--square);
+  color: var(--ink);
+  box-shadow:
+    0 2px 0 var(--board-deep),
+    0 18px 30px -12px rgb(0 0 0 / 0.45);
+}
+/* Magnets holding the sheet */
+.sheet::before,
+.sheet::after {
+  content: "";
+  position: absolute;
+  top: -0.6rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: light-dark(#2b3645, #98a5b6);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.25),
+    0 2px 4px rgb(0 0 0 / 0.4);
+}
+.sheet::before {
+  left: 1.5rem;
+}
+.sheet::after {
+  right: 1.5rem;
+}
+.sheet form,
+.result,
+.verdict {
+  display: grid;
+  gap: var(--square);
+  justify-items: start;
+}
+.result:focus {
+  outline: none;
+}
+.ask {
+  font-size: 1.3125rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+
+fieldset {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+}
+legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  padding: 0.375rem 1rem 0.375rem 0;
+  font-size: 1.1875rem;
+  cursor: pointer;
+}
+.choice input,
+.scale input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.letter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-weight: 800;
+}
+.circle,
+.mark,
+.grade svg {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.circle {
+  position: absolute;
+  inset: -0.2rem;
+  stroke: var(--blue);
+  stroke-width: 3;
+}
+.circle path,
+.mark path,
+.grade path {
+  stroke-dasharray: 1;
+}
+.circle path {
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.choice:hover .circle path {
+  stroke-dashoffset: 0;
+  opacity: 0.25;
+}
+.choice:has(:checked) .circle path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 0.3s ease-out;
+}
+.choice:has(:checked) {
+  color: var(--blue);
+  font-weight: 600;
+}
+.choice:has(:focus-visible),
+.scale label:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.scale label {
+  padding: 0.375rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.scale label:hover {
+  border-color: var(--blue);
+}
+.scale label:has(:checked) {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--on-blue);
+}
+.rationale {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  font-weight: 700;
+}
+textarea {
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 1.125rem;
+  line-height: 2.25rem;
+  field-sizing: content;
+  resize: none;
+}
+.tell textarea {
+  min-height: calc(5 * 2.25rem + 4px);
+}
+textarea::placeholder {
+  color: var(--muted);
+}
+.points {
+  display: grid;
+  gap: 0.5rem;
+}
+.points label {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  cursor: pointer;
+}
+.points input {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--blue);
+}
+.points label:has(:checked) {
+  color: var(--blue);
+}
+.lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+kbd {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  font: 0.8rem var(--mono);
+}
+@media (hover: none), (max-width: 56rem) {
+  .keys {
+    display: none;
+  }
+}
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blue);
+  color: var(--on-blue);
+  font: 700 1.0625rem / 1.2 var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:hover {
+  background: color-mix(in oklab, var(--blue) 82%, var(--ink));
+}
+.wall .button,
+main > .message .button {
+  background: var(--yellow);
+  color: #1b2430;
+}
+.wall .button:hover,
+main > .message .button:hover {
+  background: var(--chalk);
+}
+.button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+/* Waiting for questions about the developer's own code */
+.preparing h1 {
+  margin-bottom: 2rem;
+}
+.progress {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+  color: var(--chalk-dim);
+  font-size: 1.25rem;
+}
+.progress li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+}
+.progress li::before {
+  content: "·";
+}
+.progress .done::before {
+  content: "✓";
+}
+.progress .current {
+  color: var(--yellow);
+}
+.progress .current::before {
+  content: "→";
+}
+.terms {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+}
+.terms dt {
+  color: var(--muted);
+}
+.file-list {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.sheet details pre {
+  max-height: 24rem;
+  margin-top: 0.75rem;
+  overflow: auto;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+/* The red pen */
+.mark {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  stroke: var(--red);
+  stroke-width: 5;
+}
+.ruling {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.ruling h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.875rem;
+}
+.ruling .mark {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.ruling .mark path,
+.grade path {
+  animation: draw 0.35s 0.1s both ease-out;
+}
+.ruling .mark .second {
+  animation-delay: 0.45s;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+    /* A round cap would show as a dot before the stroke starts. */
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+}
+.evidence {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding-left: 1rem;
+  border-left: 4px solid var(--red);
+}
+.evidence:has(.pen) {
+  border-color: var(--blue);
+}
+.evidence .pen {
+  font-size: 1.125rem;
+}
+.evidence dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+}
+.evidence dt {
+  color: var(--muted);
+}
+.evidence dd {
+  white-space: pre-wrap;
+}
+.boxes {
+  display: flex;
+  gap: 0;
+}
+.boxes button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: -2px;
+  padding: 0;
+  border: 2px solid var(--chalk-dim);
+  background: none;
+  color: var(--chalk-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.boxes button:disabled {
+  cursor: default;
+}
+.boxes button:hover:enabled {
+  background: rgb(255 255 255 / 0.12);
+}
+.boxes [aria-current] {
+  position: relative;
+  border-color: var(--yellow);
+  color: var(--yellow);
+  font-weight: 800;
+}
+.boxes .mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: var(--chalk);
+}
+
+/* The result */
+.result-page .wall {
+  position: sticky;
+  top: 2rem;
+  display: grid;
+  gap: 1.75rem;
+}
+.result-page h1 {
+  font-size: clamp(3.5rem, 8.5vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+}
+.result-page .wall p:not(.lead) {
+  max-width: 48ch;
+}
+.grade-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+}
+.grade-row h2 {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+}
+.grade {
+  position: relative;
+  padding: 1.75rem 2.25rem;
+  color: var(--red);
+  font: 700 4rem / 1 var(--hand);
+}
+.grade svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--red);
+  stroke-width: 4;
+}
+.grade path {
+  animation-duration: 0.7s;
+}
+.answers button {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0;
+  border: 0;
+  border-top: 2px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.answers button:hover {
+  background: var(--paper);
+}
+.answers .mark {
+  width: 2rem;
+  height: 2rem;
+}
+.answers .muted,
+.plain .muted {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* Home, below the board */
+.page {
+  padding: 6rem var(--side);
+}
+.section-title {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 3rem;
+}
+.section-title p {
+  max-width: 52ch;
+}
+.notebooks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 2rem;
+}
+/* A covered school notebook with its name label. Hovering lifts the cover. */
+.notebook {
+  --cover: #24479e;
+  position: relative;
+  display: grid;
+  min-height: 29rem;
+  perspective: 90rem;
+}
+.notebook:nth-child(2) {
+  --cover: #9c2f45;
+}
+.notebook:nth-child(3) {
+  --cover: #0d6e78;
+}
+.leaf {
+  position: absolute;
+  inset: 0.4rem 0 0.4rem 0.3rem;
+  padding: 2.1rem 1.5rem 0 5.5rem;
+  border-radius: 3px 12px 12px 3px;
+  background:
+    linear-gradient(90deg, transparent 4.5rem, #e58a96 4.5rem calc(4.5rem + 2px), transparent 0),
+    repeating-linear-gradient(transparent 0 calc(2rem - 1px), #bcd0ea 0 2rem) 0 1.5rem,
+    #fdfefe;
+  box-shadow:
+    3px 3px 0 -1px #e4e9ee,
+    4px 4px 0 -1px #aab6c2,
+    7px 7px 0 -2px #e4e9ee,
+    8px 8px 0 -2px #aab6c2,
+    0 24px 30px -16px rgb(0 0 0 / 0.5);
+  color: #1d43c4;
+  font: 600 1.5rem / 2rem var(--hand);
+}
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2.5rem 1.5rem 1.25rem 3rem;
+  border-radius: 3px 16px 16px 3px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.28) 1.4rem,
+      rgb(255 255 255 / 0.16) 1.4rem 1.5rem,
+      transparent 3rem
+    ),
+    var(--cover);
+  color: #fff;
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.notebook:hover .cover,
+.notebook:focus-within .cover {
+  transform: rotateY(-22deg);
+}
+.notebook.open .cover {
+  transform: rotateY(-89deg);
+}
+.notebook :focus-visible {
+  outline-color: var(--yellow);
+}
+.label {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: 6px;
+  background: #fdfefe;
+  color: #1b2430;
+  outline: 2px solid var(--cover);
+  outline-offset: -8px;
+}
+.label h3 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.label dt:not(:first-child) {
+  margin-top: 0.75rem;
+}
+.label dt {
+  color: #5a6675;
+}
+.label dd {
+  border-bottom: 1px dotted #8b97a6;
+  color: #1d43c4;
+  font-family: var(--hand);
+  font-weight: 500;
+}
+.label .button {
+  justify-self: start;
+  background: var(--cover);
+  color: #fff;
+}
+.label .button:hover {
+  background: #1b2430;
+}
+.cover > a {
+  align-self: end;
+}
+
+/* The whole section is an exam sheet, marked in red as you scroll. */
+.section-title h2 {
+  font-size: clamp(3rem, 8.5vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+}
+.small-board {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 1.75rem;
+  border: 0.7rem solid light-dark(#c9d3ce, #3b4a45);
+  background: var(--board) url("/board.svg") center / 60rem auto;
+  box-shadow: 0 24px 40px -20px rgb(0 0 0 / 0.55);
+  color: var(--chalk);
+}
+.cross-out {
+  position: absolute;
+  inset: -8% -3%;
+  width: 106%;
+  height: 116%;
+  fill: none;
+  stroke: #ff8c9c;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.underline {
+  display: block;
+  width: min(100%, 24rem);
+  height: 1.5rem;
+  margin-block: 0.25rem 1rem;
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.claim path,
+.truth path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.seen path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  animation: draw 0.4s 0.5s both ease-out;
+}
+.seen .second {
+  animation-delay: 0.9s;
+}
+/* Analysis: the board on top, a report card below */
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 2.5rem 4rem;
+  padding-block: 7rem 3.5rem;
+}
+.note {
+  padding: 0.75rem 1.1rem;
+  background: var(--yellow);
+  color: #1b2430;
+}
+.figures {
+  display: grid;
+  gap: 1.75rem;
+  align-content: start;
+}
+.figures dd:nth-of-type(1) {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.figures dt,
+.figures dd:nth-of-type(2) {
+  color: var(--chalk-dim);
+}
+.figures .main-figure dd:nth-of-type(1) {
+  margin-left: -0.04em;
+  font-size: clamp(5.5rem, 11vw, 9rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+/* The advice sheet hangs over the edge of the board. */
+.page:has(> .advice) {
+  padding-top: 0;
+}
+.overview {
+  padding-bottom: 8rem;
+}
+.advice {
+  z-index: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 4rem;
+  margin: -5rem 0 3.5rem;
+  padding: calc(var(--square) * 2) calc(var(--square) * 1.5) var(--square);
+}
+.sheet.advice {
+  box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.5);
+}
+.advice > div {
+  display: grid;
+  gap: var(--square);
+  align-content: start;
+  justify-items: start;
+}
+.advice h2 {
+  font-size: 1.75rem;
+}
+.red-pen {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--red);
+  font: 500 1.1875rem / var(--square) var(--hand);
+}
+.calendar {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+}
+.calendar ol {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+}
+.calendar li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 7.75rem;
+  color: var(--muted);
+}
+.calendar b {
+  color: var(--ink);
+}
+.calendar i {
+  width: min(100%, 1.5rem);
+  border-radius: 3px 3px 0 0;
+  background: var(--blue);
+}
+.calendar li > span:last-child {
+  width: 100%;
+  border-top: 2px solid var(--line);
+  text-align: center;
+}
+.calendar .today > span:last-child {
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: 800;
+}
+/* Rules drawn by the gaps keep the card in one piece at every width. */
+.report {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  border: 2px solid var(--line);
+  outline: 2px solid var(--line);
+  outline-offset: 4px;
+  background: var(--line);
+}
+.report + .report,
+.report + .actions {
+  margin-top: 3rem;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.report .cell {
+  padding: 2rem;
+  background: var(--paper);
+}
+.report .cell > p {
+  color: var(--muted);
+}
+.cell h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+.cell details {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+.cell summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+}
+.overview .muted,
+.overview .cell summary {
+  color: var(--chalk-dim);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  text-align: left;
+}
+.plain {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.chart {
+  position: relative;
+  margin-top: 0.75rem;
+}
+.chart.opens {
+  cursor: pointer;
+}
+.chart svg {
+  position: absolute;
+  inset: 0;
+}
+.chart text {
+  fill: var(--chalk-dim);
+  font: 0.95rem var(--text);
+}
+.chart text.strong {
+  fill: var(--chalk);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.grid {
+  stroke: rgb(255 255 255 / 0.16);
+}
+.column {
+  fill: rgb(255 255 255 / 0.09);
+}
+.tick,
+.cross {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cross {
+  stroke: var(--red);
+}
+.board .tick {
+  stroke: var(--chalk-dim);
+}
+.board .cross {
+  stroke: #f9bcc5;
+}
+.board .cross.sure {
+  stroke: #ff8a99;
+  stroke-width: 5;
+}
+.mark-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+  color: var(--chalk-dim);
+}
+.mark-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mark-key svg {
+  width: 1.1rem;
+}
+.dot {
+  fill: var(--yellow);
+  stroke: var(--board);
+  stroke-width: 2.5;
+}
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+}
+.overview .tooltip {
+  background: #fdfefe;
+  color: #1b2430;
+}
+.topics,
+.files {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.topics li,
+.files li {
+  display: grid;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-block: 0.7rem;
+}
+.topics li {
+  grid-template-columns: 8.5rem minmax(0, 1fr) 3.75rem;
+}
+.files li {
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+}
+.topics li + li,
+.files li + li {
+  border-top: 1px solid var(--line);
+}
+.topics .muted,
+.files .muted {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.files li > span:first-child {
+  overflow-wrap: anywhere;
+}
+.topics b {
+  font-size: 1.375rem;
+  text-align: right;
+}
+.form {
+  width: 100%;
+  max-width: 14rem;
+}
+.flow {
+  margin-top: 0.75rem;
+}
+.flow svg {
+  display: block;
+  overflow: visible;
+}
+.flow p {
+  margin-top: 1.25rem;
+}
+.flow text {
+  fill: var(--muted);
+}
+.flow .strong {
+  fill: var(--ink);
+  font-weight: 800;
+}
+.node {
+  fill: var(--ink);
+}
+
+/* Changing screens: a wet sponge crosses the board, the old sheet falls, a new one is hung. */
+.stage .sheet {
+  view-transition-name: sheet;
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  mask: linear-gradient(100deg, #000 47%, transparent 53%) 100% 0 / 260% 100% no-repeat;
+  animation: sponge 0.65s both ease-in-out;
+}
+::view-transition-old(sheet) {
+  animation: fall 0.45s both ease-in;
+}
+::view-transition-new(sheet) {
+  transform-origin: 50% 0;
+  animation: hang 0.75s 0.2s both ease-out;
+}
+@keyframes sponge {
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes fall {
+  to {
+    transform: translateY(70vh) rotate(9deg);
+    opacity: 0;
+  }
+}
+@keyframes hang {
+  from {
+    transform: translateY(-110%) rotate(-5deg);
+  }
+  55% {
+    transform: rotate(1.6deg);
+  }
+  78% {
+    transform: rotate(-0.7deg);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (max-width: 56rem) {
+  .board {
+    padding-block: 6rem 3.5rem;
+  }
+  .room {
+    padding: 0;
+  }
+  .surface {
+    padding-block: 6rem 3.5rem;
+  }
+  .wall .diff pre {
+    max-height: 42vh;
+  }
+  .tray {
+    position: static;
+  }
+  .rail > button.white {
+    width: 3.4rem;
+  }
+  .proof {
+    padding-block: 4rem;
+  }
+  .hero .lead {
+    margin-block: 1.25rem 2.25rem;
+  }
+  .stage,
+  .case,
+  .advice,
+  .overview,
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage {
+    gap: 2.5rem;
+  }
+  .stage > .diff,
+  .stage > .wall {
+    position: static;
+  }
+  .diff pre {
+    font-size: 0.85rem;
+  }
+  .page {
+    padding-block: 4rem;
+  }
+  .report .cell {
+    padding: 1.25rem;
+  }
+  .case {
+    gap: 2.5rem;
+  }
+  .small-board {
+    grid-column: auto;
+    padding: 1.25rem;
+  }
+  .topics li,
+  .files li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .topics .form {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .grade {
+    padding: 1.25rem 1.5rem;
+    font-size: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* biome-ignore-start lint/complexity/noImportantStyles: must win over every animation */
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: must win over every animation */
+}
+
+.moon circle {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+.moon.full circle,
+.moon.half path {
+  fill: var(--blue);
+}
+.moon.none circle {
+  stroke: var(--red);
+  stroke-dasharray: 3 2.5;
+}
+
+.half {
+  color: var(--red);
+  font: 700 1.6rem / 1 var(--hand);
+  text-align: center;
+}
+
+.cell .mark-key {
+  color: var(--muted);
+}
+
+/* The opening: a board the camera moves along while the page scrolls */
+.scene {
+  height: 420vh;
+  background: var(--board);
+  color: var(--chalk);
+}
+.scene-view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask: linear-gradient(#000 78%, transparent);
+}
+@media (hover: hover) {
+  .opening canvas {
+    cursor: none;
+  }
+}
+.opening-text {
+  position: absolute;
+  inset: auto var(--side) 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  pointer-events: none;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.opening-text .lead {
+  max-width: 40ch;
+}
+.opening-text a {
+  pointer-events: auto;
+}
+.opening-text.away {
+  opacity: 0;
+  visibility: hidden;
+}
+/* The scene fades out at its lower edge, and the next board simply continues. */
+.opening + .board {
+  margin-top: -1px;
+  background: var(--board);
+}
+#soru {
+  scroll-margin-top: 5rem;
+}
+
+/* The camera walks along real code; the words stand beside it */
+.walk {
+  height: 620vh;
+}
+.scene.walk canvas {
+  mask: linear-gradient(transparent, #000 14% 86%, transparent);
+}
+.walk h2 {
+  position: absolute;
+  inset: auto var(--side) 12vh;
+  max-width: 8ch;
+  font-size: clamp(3.5rem, 11vw, 10.5rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+}
+.walk h2,
+.walk li,
+.walk .answers-it {
+  transition:
+    opacity 0.45s,
+    translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.45s;
+}
+.walk h2.away {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 -3rem;
+}
+.scene.walk li {
+  position: absolute;
+  inset: 50% auto auto var(--side);
+  display: grid;
+  gap: 1.5rem;
+  width: min(35rem, 40vw);
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 calc(-50% + 3rem);
+}
+.scene.walk li.on {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 -50%;
+}
+/* The board is wiped where the words stand. */
+.scene.walk li::before {
+  content: "";
+  position: absolute;
+  inset: -5rem -4rem -5rem -12rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--board) 72%, transparent);
+}
+.walk h3 {
+  color: var(--yellow);
+  font: 700 clamp(3.25rem, 6.6vw, 6.25rem) / 1 var(--hand);
+}
+.walk .asks {
+  font: 600 clamp(1.5rem, 2.5vw, 2.4rem) / 1.3 var(--hand);
+  text-wrap: balance;
+}
+.walk .answers-it {
+  max-width: 34ch;
+  padding-left: 1.25rem;
+  border-left: 3px solid var(--yellow);
+  font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+  line-height: 1.5;
+}
+.scene.walk .answers-it {
+  opacity: 0;
+  translate: -1rem 0;
+}
+.scene.walk .told .answers-it {
+  opacity: 1;
+  translate: 0;
+}
+.walk.still {
+  padding: 6rem var(--side);
+  color: var(--chalk);
+}
+.walk.still h2 {
+  position: static;
+  max-width: none;
+  margin-bottom: 4rem;
+}
+.walk.still li {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 3rem;
+}
+
+/* The model's answer, struck out by what really happened */
+.home {
+  background: var(--board) url("/board.svg") top center / 100rem auto;
+  color: var(--chalk);
+}
+.home .board {
+  background: none;
+}
+.proof {
+  display: grid;
+  gap: 5rem;
+  padding: 8rem var(--side) 9rem;
+}
+.proof h2 {
+  max-width: 11ch;
+  font-size: clamp(3.25rem, 10vw, 9.5rem);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+.proof .diff {
+  font-size: 1.125rem;
+}
+.proof h3 {
+  color: var(--chalk-dim);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+.claim > p,
+.truth > p:nth-of-type(1) {
+  position: relative;
+  width: fit-content;
+  margin-top: 1rem;
+  font-size: clamp(3.25rem, 11.5vw, 11rem);
+  text-wrap: balance;
+}
+.claim > p {
+  max-width: 6.6em;
+  font-family: var(--hand);
+  font-weight: 600;
+  line-height: 1.02;
+}
+.truth {
+  justify-self: end;
+  text-align: right;
+}
+.truth > p:nth-of-type(1) {
+  margin-left: auto;
+  color: var(--yellow);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+.truth .underline {
+  width: min(100%, 46rem);
+  height: 2.5rem;
+  margin: 0.75rem 0 1.25rem auto;
+}
+.proof > .lead {
+  max-width: 46ch;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .claim > p,
+    .truth > p:nth-of-type(1) {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+    .truth > p:nth-of-type(1) {
+      --from: 14vw;
+    }
+  }
+}
+@keyframes arrive {
+  from {
+    translate: var(--from, -14vw) 0;
+    opacity: 0.1;
+  }
+}
+@media (max-width: 56rem) {
+  .scene.walk li {
+    inset: auto var(--side) 5vh;
+    width: auto;
+    gap: 0.9rem;
+    translate: 0 3rem;
+  }
+  .scene.walk li.on {
+    translate: 0;
+  }
+  .walk .answers-it {
+    font-size: 1.0625rem;
+  }
+}
+
+/* Connecting a project: the first thing the page asks for */
+.connect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  width: min(100%, 38rem);
+}
+.connect label {
+  display: contents;
+  font-weight: 700;
+}
+.connect label,
+.connect p {
+  text-align: left;
+}
+.connect input {
+  grid-column: 1;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0 1rem;
+  border: 2px solid var(--chalk-dim);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.28);
+  color: var(--chalk);
+  font: 500 1.0625rem var(--mono);
+}
+.connect input::placeholder {
+  color: var(--chalk-dim);
+}
+.connect .button {
+  height: 3.5rem;
+}
+.connect > a.button {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+}
+.connect p {
+  grid-column: 1 / -1;
+  color: var(--chalk-dim);
+  font-size: 1rem;
+}
+.connect p[role="alert"] {
+  color: #ffb3bf;
+  font-weight: 600;
+}
+.opening-text .connect {
+  pointer-events: auto;
+}
+.hero .connect {
+  margin-block: 1.75rem 2.5rem;
+}
+.closing .actions {
+  margin-top: 1.5rem;
+}
+
+/* A project drawn on the board */
+.map {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+}
+.map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask: linear-gradient(#000 82%, transparent);
+}
+.map-name {
+  position: absolute;
+  z-index: 1;
+  max-width: 24rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 4px;
+  background: var(--yellow);
+  color: #1b2430;
+  font: 500 0.95rem var(--mono);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  translate: 1rem -2.75rem;
+}
+.shelf,
+.desk {
+  min-height: 100svh;
+  padding: 7rem var(--side) 5rem;
+}
+.shelf h1,
+.desk h1 {
+  font-size: clamp(3.25rem, 7.5vw, 7.5rem);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.shelf .wall,
+.desk .wall {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.shelf .wall > *,
+.desk .wall > * {
+  pointer-events: auto;
+}
+.shelf .wall {
+  display: grid;
+  gap: 2.5rem;
+  align-content: center;
+  justify-items: start;
+  width: min(42%, 38rem);
+  min-height: calc(100svh - 12rem);
+}
+.own-projects {
+  display: grid;
+  width: 100%;
+}
+.own-projects a {
+  display: block;
+  padding-block: 0.6rem;
+  color: var(--chalk-dim);
+  font: 700 clamp(2rem, 3.6vw, 3.5rem) / 1.1 var(--hand);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    color 0.2s,
+    translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.own-projects a.shown {
+  color: var(--yellow);
+  translate: 0.75rem 0;
+}
+.own-projects span {
+  display: block;
+  color: var(--chalk-dim);
+  font: 400 1rem / 1.5 var(--text);
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(22rem, 1fr);
+  gap: 3.5rem;
+  align-items: start;
+}
+.desk .lead {
+  margin-top: 1.25rem;
+}
+.desk .picker {
+  z-index: 1;
+  grid-column: 2;
+}
+@media (max-width: 56rem) {
+  .shelf,
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    min-height: 0;
+  }
+  .map {
+    position: relative;
+    inset: auto;
+    height: 62svh;
+    margin-inline: calc(-1 * max(1.25rem, (100vw - 82rem) / 2));
+  }
+  .map canvas {
+    mask: linear-gradient(transparent, #000 8% 88%, transparent);
+  }
+  .shelf .map {
+    order: 1;
+  }
+  .shelf .wall {
+    width: auto;
+    min-height: 0;
+  }
+  .desk .picker {
+    grid-column: 1;
+  }
+}
+
+/* Choosing what to be asked about */
+.picker .scale legend {
+  float: left;
+  width: 100%;
+}
+.scopes {
+  display: grid;
+  max-height: 22rem;
+  overflow-y: auto;
+  border-block: 2px solid var(--line);
+}
+.scopes label {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.65rem 0.25rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.scopes label + label {
+  border-top: 1px solid var(--line);
+}
+.scopes label:hover {
+  background: var(--paper);
+}
+.scopes label:has(:checked) {
+  color: var(--blue);
+  font-weight: 600;
+}
+.scopes label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.scopes input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--blue);
+}
+.scopes .muted {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.scopes p {
+  padding-block: 1rem;
+}
+.field {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  font-weight: 700;
+}
+.field input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+.field input.pen {
+  color: var(--blue);
+}
+.field input::placeholder {
+  color: var(--muted);
+}
+
+/* The answers people look up later: questions on the board, the answer pinned beside them */
+.sheets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem 4rem;
+}
+.faq {
+  display: grid;
+  gap: 2.5rem;
+  align-content: start;
+}
+.faq .field {
+  max-width: 30rem;
+}
+.faq h3 {
+  margin-bottom: 0.5rem;
+  color: var(--chalk-dim);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.faq button {
+  width: 100%;
+  padding-block: 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--chalk-dim);
+  font: 600 clamp(1.5rem, 2.5vw, 2.375rem) / 1.2 var(--hand);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    translate 0.3s var(--out, ease-out);
+}
+.faq button:hover {
+  color: var(--chalk);
+}
+.faq button[aria-expanded="true"] {
+  color: var(--yellow);
+  translate: 0.75rem 0;
+}
+.faq .answer {
+  margin-block: 1rem 1.5rem;
+}
+.sheet.answer {
+  box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.5);
+}
+.answer .pen {
+  color: var(--blue);
+  font: 500 1.375rem / 1.45 var(--hand);
+}
+.answer .small-board {
+  padding: 1rem;
+  border-width: 0.4rem;
+  box-shadow: none;
+}
+@media (min-width: 56rem) {
+  .sheets {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+  .answer-side {
+    position: sticky;
+    top: 2rem;
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.answer {
+    transform-origin: 50% 0;
+    animation: hang 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+@keyframes hang {
+  from {
+    opacity: 0;
+    rotate: -3deg;
+    translate: 0 -1.25rem;
+  }
+}
+
+/* What to work on, as papers on the board */
+.pinned {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 3rem;
+  align-items: start;
+}
+.pinned .sheet {
+  box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.5);
+}
+.pinned .sheet:nth-child(odd) {
+  rotate: -0.7deg;
+}
+.pinned .sheet:nth-child(even) {
+  rotate: 0.6deg;
+}
+.study li + li {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.study h3 {
+  margin-bottom: 0.35rem;
+}
+.study .correction {
+  color: var(--red);
+  font: 500 1.1875rem / 1.45 var(--hand);
+}
+
+/* Earlier exams, one chalk mark per question */
+.held a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 2rem;
+  align-items: center;
+  padding-block: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.22);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.held-name {
+  font: 600 clamp(1.5rem, 3vw, 2.75rem) / 1.15 var(--hand);
+  overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+.held a:hover .held-name {
+  color: var(--yellow);
+}
+.held-marks {
+  display: flex;
+  grid-row: span 2;
+  gap: 0.35rem;
+}
+.held-marks svg {
+  width: clamp(1.75rem, 3.2vw, 3rem);
+}
+.held-marks .tick {
+  stroke: var(--chalk);
+}
+.held-marks .cross {
+  stroke: #f5a9b4;
+}
+@media (max-width: 56rem) {
+  .opening-text .lead {
+    font-size: 1.125rem;
+  }
+}
+@media (max-width: 34rem) {
+  .connect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below the map the board simply continues */
+.home .page .muted:not(.sheet *),
+.home .section-title p {
+  color: var(--chalk-dim);
+}
+.home .page .field input {
+  border-color: var(--chalk-dim);
+  background: rgb(0 0 0 / 0.28);
+  color: var(--chalk);
+}
+.home :focus-visible {
+  outline-color: var(--yellow);
+}
+.home .sheet :focus-visible {
+  outline-color: var(--blue);
+}
+
+/* Every answer a chalk mark */
+.analysis .overview {
+  display: block;
+  padding-block: 7rem 4rem;
+}
+.analysis .note {
+  width: fit-content;
+  margin-bottom: 2rem;
+}
+.analysis .figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 2rem 5rem;
+}
+.analysis .main-figure {
+  flex: 1 1 26rem;
+}
+.analysis .figures .main-figure dd:nth-of-type(1) {
+  mask: none;
+}
+.analysis .main-figure h2 {
+  font-size: clamp(8rem, 24vw, 22rem);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+}
+.analysis .main-figure dd:nth-of-type(2) {
+  margin-top: 1.5rem;
+  color: var(--chalk);
+  font-size: 1.375rem;
+}
+.analysis .figures > div:not(.main-figure) dd:nth-of-type(1) {
+  font: 700 clamp(3.5rem, 7vw, 6rem) / 1 var(--hand);
+}
+.answer-board {
+  margin-top: 6rem;
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.25rem;
+}
+.views label {
+  padding-block: 0.4rem;
+  color: var(--chalk-dim);
+  font: 600 1.5rem / 1.3 var(--hand);
+  cursor: pointer;
+}
+.views label:hover {
+  color: var(--chalk);
+}
+.views label:has(:checked) {
+  box-shadow: inset 0 -4px var(--yellow);
+  color: var(--chalk);
+}
+.views label:has(:focus-visible) {
+  outline: 3px solid var(--yellow);
+  outline-offset: 4px;
+}
+.views input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.answer-board h2 {
+  max-width: 19ch;
+  min-height: 2.3em;
+  padding-block: 0.16em;
+  margin-block: 2.5rem 3rem;
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.marks {
+  position: relative;
+  height: clamp(26rem, 64vh, 38rem);
+}
+.marks.opens {
+  cursor: pointer;
+}
+.marks canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.marks > span {
+  position: absolute;
+  translate: 0 -50%;
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+.marks > .middle {
+  translate: -50% -50%;
+}
+.marks > .end {
+  translate: -100% -50%;
+}
+.marks > .strong {
+  color: var(--yellow);
+  font: 700 1.875rem / 1 var(--hand);
+}
+.marks > span:has(small) {
+  font: 600 1.375rem / 1.2 var(--hand);
+}
+.marks small {
+  display: block;
+  font-family: var(--text);
+  font-weight: 400;
+  color: var(--chalk-dim);
+  font-size: 0.95rem;
+}
+.marks .ring {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.marks .tooltip {
+  z-index: 3;
+  width: 18rem;
+  background: #fdfefe;
+  color: #1b2430;
+  transform: translate(-50%, calc(-100% - 28px));
+}
+.marks .tooltip.below {
+  transform: translate(-50%, 28px);
+}
+.marks-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 2.5rem;
+  margin-top: 1.5rem;
+}
+.marks-foot p {
+  max-width: 60ch;
+}
+.marks-foot,
+.marks-foot .mark-key {
+  color: var(--chalk-dim);
+}
+.marks-foot .mark-key {
+  margin: 0;
+}
+.marks-foot details {
+  flex-basis: 100%;
+}
+.analysis .marks-foot .tick {
+  stroke: var(--chalk);
+}
+.analysis .marks-foot .cross {
+  stroke: #f5a9b4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .answer-board h2 {
+    animation: write 0.8s both steps(28);
+  }
+  .marks > span {
+    animation: appear 0.4s 0.6s both;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 56rem) {
+  .answer-board {
+    margin-top: 4rem;
+  }
+  .marks {
+    height: 30rem;
+  }
+  .marks > .strong {
+    font-size: 1.375rem;
+  }
+}
+
+/* Under the marks the board goes on, with one sheet pinned to it */
+.analysis .overview {
+  padding-bottom: 5rem;
+}
+.analysis .page {
+  padding-block: 0 7rem;
+}
+.analysis .advice {
+  margin: 0 0 6rem;
+}
+.analysis .report,
+.analysis .report + .report {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 4rem 5rem;
+  margin: 0 0 6rem;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.analysis .report .cell {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+}
+.analysis .cell h2 {
+  margin-bottom: 1rem;
+  font-size: clamp(2.25rem, 4.6vw, 4rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.analysis .topics li + li,
+.analysis .plain li {
+  border-color: rgb(255 255 255 / 0.22);
+}
+.analysis .topics b {
+  color: var(--yellow);
+  font: 700 1.75rem / 1 var(--hand);
+}
+.analysis .moon circle {
+  stroke: var(--chalk);
+}
+.analysis .moon.full circle,
+.analysis .moon path {
+  fill: var(--chalk);
+}
+.analysis .moon.none circle {
+  stroke: #f5a9b4;
+}
+.analysis .plain li {
+  font-size: 1.1875rem;
+}

@@ -1,0 +1,1381 @@
+{
+  "slug": "golang-lru",
+  "name": "golang-lru",
+  "language": "Go",
+  "description": "Boyutu sınırlı, sıralı bir önbellek",
+  "repo": "https://github.com/hashicorp/golang-lru",
+  "commit": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+  "license": "MPL-2.0",
+  "questions": [
+    {
+      "id": "golang-lru-1",
+      "topic": "boundary",
+      "file": "simplelru/lru.go",
+      "question": "`NewLRU` içindeki `if size <= 0` kontrolü `if size < 0` olarak değiştiriliyor. Bu haliyle proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 13,
+          "text": "type EvictCallback[K comparable, V any] func(key K, value V)"
+        },
+        {
+          "kind": "same",
+          "number": 14,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 15,
+          "text": "// LRU implements a non-thread safe fixed size LRU cache"
+        },
+        {
+          "kind": "same",
+          "number": 16,
+          "text": "type LRU[K comparable, V any] struct {"
+        },
+        {
+          "kind": "same",
+          "number": 17,
+          "text": "\tsize      int"
+        },
+        {
+          "kind": "same",
+          "number": 18,
+          "text": "\tevictList *internal.LruList[K, V]"
+        },
+        {
+          "kind": "same",
+          "number": 19,
+          "text": "\titems     map[K]*internal.Entry[K, V]"
+        },
+        {
+          "kind": "same",
+          "number": 20,
+          "text": "\tonEvict   EvictCallback[K, V]"
+        },
+        {
+          "kind": "same",
+          "number": 21,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 22,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 23,
+          "text": "// NewLRU constructs an LRU of the given size"
+        },
+        {
+          "kind": "same",
+          "number": 24,
+          "text": "func NewLRU[K comparable, V any](size int, onEvict EvictCallback[K, V]) (*LRU[K, V], error) {"
+        },
+        {
+          "kind": "removed",
+          "number": 25,
+          "text": "\tif size <= 0 {"
+        },
+        {
+          "kind": "added",
+          "text": "\tif size < 0 {"
+        },
+        {
+          "kind": "same",
+          "number": 26,
+          "text": "\t\treturn nil, errors.New(\"must provide a positive size\")"
+        },
+        {
+          "kind": "same",
+          "number": 27,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 28,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 29,
+          "text": "\tc := &LRU[K, V]{"
+        },
+        {
+          "kind": "same",
+          "number": 30,
+          "text": "\t\tsize:      size,"
+        },
+        {
+          "kind": "same",
+          "number": 31,
+          "text": "\t\tevictList: internal.NewList[K, V](),"
+        },
+        {
+          "kind": "same",
+          "number": 32,
+          "text": "\t\titems:     make(map[K]*internal.Entry[K, V]),"
+        },
+        {
+          "kind": "same",
+          "number": 33,
+          "text": "\t\tonEvict:   onEvict,"
+        },
+        {
+          "kind": "same",
+          "number": 34,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 35,
+          "text": "\treturn c, nil"
+        },
+        {
+          "kind": "same",
+          "number": 36,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 37,
+          "text": ""
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testlerde sıfır boyutlu bir `NewLRU` çağrısı bulunmadığı için tüm testler geçer. Oysa `NewLRU(0, nil)` orijinalde \"must provide a positive size\" hatası verirken değişiklikten sonra `cap=0` olan bir önbellek döndürür. Hemen ardından çağrılan `Add(1, 10)` ise `evicted=true` ve `len=0` sonucunu verir; yani sıfır boyut kabul edilmiş ve eklenen öğe anında dışarı atılmış olur.",
+      "proof": {
+        "original": "error: must provide a positive size",
+        "mutated": "constructed=true cap=0\nadd evicted=true len=0"
+      }
+    },
+    {
+      "id": "golang-lru-2",
+      "topic": "data-flow",
+      "file": "simplelru/lru.go",
+      "question": "`Add` içinde mevcut bir anahtar bulunduğunda çalışan `ent.Value = value` satırı kaldırılıyor. Bu değişiklikle proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 42,
+          "text": "\t\t\tc.onEvict(k, v.Value)"
+        },
+        {
+          "kind": "same",
+          "number": 43,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 44,
+          "text": "\t\tdelete(c.items, k)"
+        },
+        {
+          "kind": "same",
+          "number": 45,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 46,
+          "text": "\tc.evictList.Init()"
+        },
+        {
+          "kind": "same",
+          "number": 47,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 48,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 49,
+          "text": "// Add adds a value to the cache.  Returns true if an eviction occurred."
+        },
+        {
+          "kind": "same",
+          "number": 50,
+          "text": "func (c *LRU[K, V]) Add(key K, value V) (evicted bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 51,
+          "text": "\t// Check for existing item"
+        },
+        {
+          "kind": "same",
+          "number": 52,
+          "text": "\tif ent, ok := c.items[key]; ok {"
+        },
+        {
+          "kind": "same",
+          "number": 53,
+          "text": "\t\tc.evictList.MoveToFront(ent)"
+        },
+        {
+          "kind": "removed",
+          "number": 54,
+          "text": "\t\tent.Value = value"
+        },
+        {
+          "kind": "same",
+          "number": 55,
+          "text": "\t\treturn false"
+        },
+        {
+          "kind": "same",
+          "number": 56,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 57,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 58,
+          "text": "\t// Add new item"
+        },
+        {
+          "kind": "same",
+          "number": 59,
+          "text": "\tent := c.evictList.PushFront(key, value)"
+        },
+        {
+          "kind": "same",
+          "number": 60,
+          "text": "\tc.items[key] = ent"
+        },
+        {
+          "kind": "same",
+          "number": 61,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 62,
+          "text": "\tevict := c.evictList.Length() > c.size"
+        },
+        {
+          "kind": "same",
+          "number": 63,
+          "text": "\t// Verify size not exceeded"
+        },
+        {
+          "kind": "same",
+          "number": 64,
+          "text": "\tif evict {"
+        },
+        {
+          "kind": "same",
+          "number": 65,
+          "text": "\t\tc.removeOldest()"
+        },
+        {
+          "kind": "same",
+          "number": 66,
+          "text": "\t}"
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testlerde aynı anahtar farklı bir değerle güncellenmediği için testler geçer. Oysa `Add(\"k\", \"old\")` ardından `Add(\"k\", \"new\")` yapıldığında değer güncellenmediğinden `Peek(\"k\")` orijinalde `\"new\"` dönerken değişiklikten sonra eski `\"old\"` değerini döndürür. `Add` yine `evicted=false` ve `ok=true` sonucunu verir; var olan girişin değeri sessizce eski kalır.",
+      "proof": {
+        "original": "evicted=false value=\"new\" ok=true",
+        "mutated": "evicted=false value=\"old\" ok=true"
+      }
+    },
+    {
+      "id": "golang-lru-3",
+      "topic": "state",
+      "file": "simplelru/lru.go",
+      "question": "`Purge` döngüsündeki `onEvict` callback çağrısı kaldırılıyor; girişler yine `delete(c.items, k)` ile silinmeye ve liste sıfırlanmaya devam ediyor. Bu haliyle proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 29,
+          "text": "\tc := &LRU[K, V]{"
+        },
+        {
+          "kind": "same",
+          "number": 30,
+          "text": "\t\tsize:      size,"
+        },
+        {
+          "kind": "same",
+          "number": 31,
+          "text": "\t\tevictList: internal.NewList[K, V](),"
+        },
+        {
+          "kind": "same",
+          "number": 32,
+          "text": "\t\titems:     make(map[K]*internal.Entry[K, V]),"
+        },
+        {
+          "kind": "same",
+          "number": 33,
+          "text": "\t\tonEvict:   onEvict,"
+        },
+        {
+          "kind": "same",
+          "number": 34,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 35,
+          "text": "\treturn c, nil"
+        },
+        {
+          "kind": "same",
+          "number": 36,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 37,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 38,
+          "text": "// Purge is used to completely clear the cache."
+        },
+        {
+          "kind": "same",
+          "number": 39,
+          "text": "func (c *LRU[K, V]) Purge() {"
+        },
+        {
+          "kind": "same",
+          "number": 40,
+          "text": "\tfor k, v := range c.items {"
+        },
+        {
+          "kind": "removed",
+          "number": 41,
+          "text": "\t\tif c.onEvict != nil {"
+        },
+        {
+          "kind": "removed",
+          "number": 42,
+          "text": "\t\t\tc.onEvict(k, v.Value)"
+        },
+        {
+          "kind": "removed",
+          "number": 43,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "removed",
+          "number": 44,
+          "text": "\t\tdelete(c.items, k)"
+        },
+        {
+          "kind": "added",
+          "text": "\t\tdelete(c.items, k)"
+        },
+        {
+          "kind": "added",
+          "text": "\t\t_ = v"
+        },
+        {
+          "kind": "same",
+          "number": 45,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 46,
+          "text": "\tc.evictList.Init()"
+        },
+        {
+          "kind": "same",
+          "number": 47,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 48,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 49,
+          "text": "// Add adds a value to the cache.  Returns true if an eviction occurred."
+        },
+        {
+          "kind": "same",
+          "number": 50,
+          "text": "func (c *LRU[K, V]) Add(key K, value V) (evicted bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 51,
+          "text": "\t// Check for existing item"
+        },
+        {
+          "kind": "same",
+          "number": 52,
+          "text": "\tif ent, ok := c.items[key]; ok {"
+        },
+        {
+          "kind": "same",
+          "number": 53,
+          "text": "\t\tc.evictList.MoveToFront(ent)"
+        },
+        {
+          "kind": "same",
+          "number": 54,
+          "text": "\t\tent.Value = value"
+        },
+        {
+          "kind": "same",
+          "number": 55,
+          "text": "\t\treturn false"
+        },
+        {
+          "kind": "same",
+          "number": 56,
+          "text": "\t}"
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testler `Purge` sırasında callback sayısını denetlemediği için tüm testler geçer. İki giriş eklenip `Purge` çağrıldığında orijinal kod callback'i 2 kez çalıştırıp `len=0` bırakırken değişiklikten sonra callback 0 kez çalışır ve yine `len=0` olur. Yani önbellek temizlenir, ancak dışarıya verilmesi gereken çıkarma bildirimleri kaybolur.",
+      "proof": {
+        "original": "callbacks=2 len=0",
+        "mutated": "callbacks=0 len=0"
+      }
+    },
+    {
+      "id": "golang-lru-4",
+      "topic": "state",
+      "file": "simplelru/lru.go",
+      "question": "`Get` içindeki `c.evictList.MoveToFront(ent)` çağrısı kaldırılıyor. Bu haliyle proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 61,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 62,
+          "text": "\tevict := c.evictList.Length() > c.size"
+        },
+        {
+          "kind": "same",
+          "number": 63,
+          "text": "\t// Verify size not exceeded"
+        },
+        {
+          "kind": "same",
+          "number": 64,
+          "text": "\tif evict {"
+        },
+        {
+          "kind": "same",
+          "number": 65,
+          "text": "\t\tc.removeOldest()"
+        },
+        {
+          "kind": "same",
+          "number": 66,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 67,
+          "text": "\treturn evict"
+        },
+        {
+          "kind": "same",
+          "number": 68,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 69,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 70,
+          "text": "// Get looks up a key's value from the cache."
+        },
+        {
+          "kind": "same",
+          "number": 71,
+          "text": "func (c *LRU[K, V]) Get(key K) (value V, ok bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 72,
+          "text": "\tif ent, ok := c.items[key]; ok {"
+        },
+        {
+          "kind": "removed",
+          "number": 73,
+          "text": "\t\tc.evictList.MoveToFront(ent)"
+        },
+        {
+          "kind": "same",
+          "number": 74,
+          "text": "\t\treturn ent.Value, true"
+        },
+        {
+          "kind": "same",
+          "number": 75,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 76,
+          "text": "\treturn"
+        },
+        {
+          "kind": "same",
+          "number": 77,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 78,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 79,
+          "text": "// Contains checks if a key is in the cache, without updating the recent-ness"
+        },
+        {
+          "kind": "same",
+          "number": 80,
+          "text": "// or deleting it for being stale."
+        },
+        {
+          "kind": "same",
+          "number": 81,
+          "text": "func (c *LRU[K, V]) Contains(key K) (ok bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 82,
+          "text": "\t_, ok = c.items[key]"
+        },
+        {
+          "kind": "same",
+          "number": 83,
+          "text": "\treturn ok"
+        },
+        {
+          "kind": "same",
+          "number": 84,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 85,
+          "text": ""
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": ["TestLRU"],
+      "explanation": "`Get` değeri yine döndürür, ancak erişilen giriş listede en yeni konuma taşınmaz. 128..191 arası girişler kaldırıldıktan sonra kalan 192..255 sırasında yapılan `Get(192)` çağrısı orijinalde 192'yi en yeni yaparken değişiklikte en eski sırada bırakır. Bunun sonucunda `Keys()` sırası beklenenden farklı çıkar ve test \"out of order key: 192\" hatasıyla başarısız olur."
+    },
+    {
+      "id": "golang-lru-5",
+      "topic": "data-flow",
+      "file": "simplelru/lru.go",
+      "question": "`Contains` artık anahtara doğrudan `items` içinden bakmıyor, `Get` üzerinden bakıyor. Proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 70,
+          "text": "// Get looks up a key's value from the cache."
+        },
+        {
+          "kind": "same",
+          "number": 71,
+          "text": "func (c *LRU[K, V]) Get(key K) (value V, ok bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 72,
+          "text": "\tif ent, ok := c.items[key]; ok {"
+        },
+        {
+          "kind": "same",
+          "number": 73,
+          "text": "\t\tc.evictList.MoveToFront(ent)"
+        },
+        {
+          "kind": "same",
+          "number": 74,
+          "text": "\t\treturn ent.Value, true"
+        },
+        {
+          "kind": "same",
+          "number": 75,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 76,
+          "text": "\treturn"
+        },
+        {
+          "kind": "same",
+          "number": 77,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 78,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 79,
+          "text": "// Contains checks if a key is in the cache, without updating the recent-ness"
+        },
+        {
+          "kind": "same",
+          "number": 80,
+          "text": "// or deleting it for being stale."
+        },
+        {
+          "kind": "same",
+          "number": 81,
+          "text": "func (c *LRU[K, V]) Contains(key K) (ok bool) {"
+        },
+        {
+          "kind": "removed",
+          "number": 82,
+          "text": "\t_, ok = c.items[key]"
+        },
+        {
+          "kind": "added",
+          "text": "\t_, ok = c.Get(key)"
+        },
+        {
+          "kind": "same",
+          "number": 83,
+          "text": "\treturn ok"
+        },
+        {
+          "kind": "same",
+          "number": 84,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 85,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 86,
+          "text": "// Peek returns the key value (or undefined if not found) without updating"
+        },
+        {
+          "kind": "same",
+          "number": 87,
+          "text": "// the \"recently used\"-ness of the key."
+        },
+        {
+          "kind": "same",
+          "number": 88,
+          "text": "func (c *LRU[K, V]) Peek(key K) (value V, ok bool) {"
+        },
+        {
+          "kind": "same",
+          "number": 89,
+          "text": "\tvar ent *internal.Entry[K, V]"
+        },
+        {
+          "kind": "same",
+          "number": 90,
+          "text": "\tif ent, ok = c.items[key]; ok {"
+        },
+        {
+          "kind": "same",
+          "number": 91,
+          "text": "\t\treturn ent.Value, true"
+        },
+        {
+          "kind": "same",
+          "number": 92,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 93,
+          "text": "\treturn"
+        },
+        {
+          "kind": "same",
+          "number": 94,
+          "text": "}"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": ["TestLRU_Contains"],
+      "explanation": "`Contains` yine doğru cevabı verir ama `Get` aynı zamanda `MoveToFront` çağırır. Yani yalnızca \"var mı?\" diye sormak, anahtarı en yeni kullanılan yapar. `TestLRU_Contains` tam bunu denetler: sorulan 1 anahtarının sıradaki yeri değişmemeli ve yeni öğe gelince atılmalıydı."
+    },
+    {
+      "id": "golang-lru-6",
+      "topic": "boundary",
+      "file": "simplelru/lru.go",
+      "question": "`Resize` içindeki `if diff < 0 { diff = 0 }` bloğu kaldırılıyor. Proje testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 146,
+          "text": "func (c *LRU[K, V]) Len() int {"
+        },
+        {
+          "kind": "same",
+          "number": 147,
+          "text": "\treturn c.evictList.Length()"
+        },
+        {
+          "kind": "same",
+          "number": 148,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 149,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 150,
+          "text": "// Cap returns the capacity of the cache"
+        },
+        {
+          "kind": "same",
+          "number": 151,
+          "text": "func (c *LRU[K, V]) Cap() int {"
+        },
+        {
+          "kind": "same",
+          "number": 152,
+          "text": "\treturn c.size"
+        },
+        {
+          "kind": "same",
+          "number": 153,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 154,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 155,
+          "text": "// Resize changes the cache size."
+        },
+        {
+          "kind": "same",
+          "number": 156,
+          "text": "func (c *LRU[K, V]) Resize(size int) (evicted int) {"
+        },
+        {
+          "kind": "same",
+          "number": 157,
+          "text": "\tdiff := c.Len() - size"
+        },
+        {
+          "kind": "removed",
+          "number": 158,
+          "text": "\tif diff < 0 {"
+        },
+        {
+          "kind": "removed",
+          "number": 159,
+          "text": "\t\tdiff = 0"
+        },
+        {
+          "kind": "removed",
+          "number": 160,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 161,
+          "text": "\tfor i := 0; i < diff; i++ {"
+        },
+        {
+          "kind": "same",
+          "number": 162,
+          "text": "\t\tc.removeOldest()"
+        },
+        {
+          "kind": "same",
+          "number": 163,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 164,
+          "text": "\tc.size = size"
+        },
+        {
+          "kind": "same",
+          "number": 165,
+          "text": "\treturn diff"
+        },
+        {
+          "kind": "same",
+          "number": 166,
+          "text": "}"
+        },
+        {
+          "kind": "same",
+          "number": 167,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 168,
+          "text": "// removeOldest removes the oldest item from the cache."
+        },
+        {
+          "kind": "same",
+          "number": 169,
+          "text": "func (c *LRU[K, V]) removeOldest() {"
+        },
+        {
+          "kind": "same",
+          "number": 170,
+          "text": "\tif ent := c.evictList.Back(); ent != nil {"
+        },
+        {
+          "kind": "same",
+          "number": 171,
+          "text": "\t\tc.removeElement(ent)"
+        },
+        {
+          "kind": "same",
+          "number": 172,
+          "text": "\t}"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": ["TestLRU_Resize"],
+      "explanation": "Önbellek büyütülürken `c.Len() - size` negatif çıkar. Döngü negatif sayıda hiç dönmediği için öğeler yerinde kalır, ama fonksiyon atılan öğe sayısı olarak bu negatif değeri döndürür. Test büyütmede 0 beklerken -1 aldığı için kırılır."
+    },
+    {
+      "id": "golang-lru-tell-1",
+      "type": "tell",
+      "aspect": "how",
+      "topic": "data-flow",
+      "question": "Önbellek hangi öğenin en eski olduğunu nasıl biliyor? Her öğeye zaman mı yazıyor?",
+      "explanation": "Zaman yazmıyor. Öğeler bir `map` içinde aranır, kullanım sırası ise ayrı bir bağlı listede tutulur. Bir öğe okununca ya da yeniden yazılınca listenin başına taşınır. Yer gerektiğinde listenin sonundaki atılır, çünkü en uzun süredir kullanılmayan odur.",
+      "points": [
+        "Bulmak için `map`, sıra için bağlı liste kullanılıyor",
+        "Okunan ya da yeniden yazılan öğe başa taşınıyor",
+        "Atılan her zaman listenin sonundaki"
+      ],
+      "file": "simplelru/lru.go",
+      "evidence": [
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 15,
+              "text": "// LRU implements a non-thread safe fixed size LRU cache"
+            },
+            {
+              "kind": "same",
+              "number": 16,
+              "text": "type LRU[K comparable, V any] struct {"
+            },
+            {
+              "kind": "same",
+              "number": 17,
+              "text": "\tsize      int"
+            },
+            {
+              "kind": "quoted",
+              "number": 18,
+              "text": "\tevictList *internal.LruList[K, V]"
+            },
+            {
+              "kind": "quoted",
+              "number": 19,
+              "text": "\titems     map[K]*internal.Entry[K, V]"
+            },
+            {
+              "kind": "same",
+              "number": 20,
+              "text": "\tonEvict   EvictCallback[K, V]"
+            },
+            {
+              "kind": "same",
+              "number": 21,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 22,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 70,
+              "text": "// Get looks up a key's value from the cache."
+            },
+            {
+              "kind": "same",
+              "number": 71,
+              "text": "func (c *LRU[K, V]) Get(key K) (value V, ok bool) {"
+            },
+            {
+              "kind": "same",
+              "number": 72,
+              "text": "\tif ent, ok := c.items[key]; ok {"
+            },
+            {
+              "kind": "quoted",
+              "number": 73,
+              "text": "\t\tc.evictList.MoveToFront(ent)"
+            },
+            {
+              "kind": "quoted",
+              "number": 74,
+              "text": "\t\treturn ent.Value, true"
+            },
+            {
+              "kind": "same",
+              "number": 75,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 76,
+              "text": "\treturn"
+            },
+            {
+              "kind": "same",
+              "number": 77,
+              "text": "}"
+            }
+          ]
+        },
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 166,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 167,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 168,
+              "text": "// removeOldest removes the oldest item from the cache."
+            },
+            {
+              "kind": "quoted",
+              "number": 169,
+              "text": "func (c *LRU[K, V]) removeOldest() {"
+            },
+            {
+              "kind": "quoted",
+              "number": 170,
+              "text": "\tif ent := c.evictList.Back(); ent != nil {"
+            },
+            {
+              "kind": "quoted",
+              "number": 171,
+              "text": "\t\tc.removeElement(ent)"
+            },
+            {
+              "kind": "same",
+              "number": 172,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 173,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 174,
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/hashicorp/golang-lru/v2/simplelru\"\n)\n\nfunc main() {\n\tcache, _ := simplelru.NewLRU[string, int](2, nil)\n\tcache.Add(\"a\", 1)\n\tcache.Add(\"b\", 2)\n\tcache.Get(\"a\") // now b is the oldest\n\tcache.Add(\"c\", 3)\n\tfmt.Println(\"PROBE: kalanlar\", cache.Keys())\n}\n",
+        "output": "kalanlar [a c]"
+      }
+    },
+    {
+      "id": "golang-lru-tell-2",
+      "type": "tell",
+      "aspect": "limit",
+      "topic": "boundary",
+      "question": "Önbelleğin sınırı dolunca ne oluyor? Sınırı sonradan küçültürsek içindekiler kalır mı?",
+      "explanation": "Dolu önbelleğe yeni bir öğe eklenince en eski öğe atılır ve `Add` bunu `true` döndürerek bildirir. `Resize` ile sınır küçültülürse fazlalık hemen, en eskiden başlayarak atılır ve atılan sayı döner. Sıfır ya da eksi bir sınırla önbellek hiç kurulamaz, `NewLRU` hata verir.",
+      "points": [
+        "Dolunca en eski öğe atılıyor ve `Add` `true` dönüyor",
+        "`Resize` ile küçültünce fazlalar hemen atılıyor",
+        "Sıfır ya da eksi sınır hata veriyor"
+      ],
+      "file": "simplelru/lru.go",
+      "evidence": [
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 59,
+              "text": "\tent := c.evictList.PushFront(key, value)"
+            },
+            {
+              "kind": "same",
+              "number": 60,
+              "text": "\tc.items[key] = ent"
+            },
+            {
+              "kind": "same",
+              "number": 61,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 62,
+              "text": "\tevict := c.evictList.Length() > c.size"
+            },
+            {
+              "kind": "quoted",
+              "number": 63,
+              "text": "\t// Verify size not exceeded"
+            },
+            {
+              "kind": "quoted",
+              "number": 64,
+              "text": "\tif evict {"
+            },
+            {
+              "kind": "quoted",
+              "number": 65,
+              "text": "\t\tc.removeOldest()"
+            },
+            {
+              "kind": "quoted",
+              "number": 66,
+              "text": "\t}"
+            },
+            {
+              "kind": "quoted",
+              "number": 67,
+              "text": "\treturn evict"
+            },
+            {
+              "kind": "same",
+              "number": 68,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 69,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 70,
+              "text": "// Get looks up a key's value from the cache."
+            }
+          ]
+        },
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 158,
+              "text": "\tif diff < 0 {"
+            },
+            {
+              "kind": "same",
+              "number": 159,
+              "text": "\t\tdiff = 0"
+            },
+            {
+              "kind": "same",
+              "number": 160,
+              "text": "\t}"
+            },
+            {
+              "kind": "quoted",
+              "number": 161,
+              "text": "\tfor i := 0; i < diff; i++ {"
+            },
+            {
+              "kind": "quoted",
+              "number": 162,
+              "text": "\t\tc.removeOldest()"
+            },
+            {
+              "kind": "quoted",
+              "number": 163,
+              "text": "\t}"
+            },
+            {
+              "kind": "quoted",
+              "number": 164,
+              "text": "\tc.size = size"
+            },
+            {
+              "kind": "quoted",
+              "number": 165,
+              "text": "\treturn diff"
+            },
+            {
+              "kind": "same",
+              "number": 166,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 167,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 168,
+              "text": "// removeOldest removes the oldest item from the cache."
+            }
+          ]
+        },
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 22,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 23,
+              "text": "// NewLRU constructs an LRU of the given size"
+            },
+            {
+              "kind": "same",
+              "number": 24,
+              "text": "func NewLRU[K comparable, V any](size int, onEvict EvictCallback[K, V]) (*LRU[K, V], error) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 25,
+              "text": "\tif size <= 0 {"
+            },
+            {
+              "kind": "quoted",
+              "number": 26,
+              "text": "\t\treturn nil, errors.New(\"must provide a positive size\")"
+            },
+            {
+              "kind": "same",
+              "number": 27,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 28,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 29,
+              "text": "\tc := &LRU[K, V]{"
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/hashicorp/golang-lru/v2/simplelru\"\n)\n\nfunc main() {\n\tcache, _ := simplelru.NewLRU[string, int](2, nil)\n\tcache.Add(\"a\", 1)\n\tcache.Add(\"b\", 2)\n\tfmt.Println(\"PROBE: Add atti mi\", cache.Add(\"c\", 3), cache.Keys())\n\tfmt.Println(\"PROBE: Resize kac atti\", cache.Resize(1), cache.Keys())\n\t_, err := simplelru.NewLRU[string, int](0, nil)\n\tfmt.Println(\"PROBE: sifir sinir\", err)\n}\n",
+        "output": "Add atti mi true [b c]\nResize kac atti 1 [c]\nsifir sinir must provide a positive size"
+      }
+    },
+    {
+      "id": "golang-lru-tell-3",
+      "type": "tell",
+      "aspect": "why",
+      "topic": "concurrency",
+      "question": "Aynı anda birkaç goroutine yalnız okuma yapsa bile `simplelru` neden güvenli değil?",
+      "explanation": "`simplelru` içinde kilit yok ve `Get` yalnız okumaz: bulduğu öğeyi listenin başına taşır, yani listeyi değiştirir. İki goroutine bunu aynı anda yaparsa listenin bağları bozulabilir. Aynı anda kullanım için ana paketteki `Cache` var; o, `Get` çağrısını kilidin içinde yapıyor.",
+      "points": [
+        "Pakette kilit yok",
+        "`Get` sırayı değiştirdiği için aslında yazma da yapıyor",
+        "Aynı anda kullanım için kilitli `Cache` kullanılmalı"
+      ],
+      "file": "simplelru/lru.go",
+      "evidence": [
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 12,
+              "text": "// EvictCallback is used to get a callback when a cache entry is evicted"
+            },
+            {
+              "kind": "same",
+              "number": 13,
+              "text": "type EvictCallback[K comparable, V any] func(key K, value V)"
+            },
+            {
+              "kind": "same",
+              "number": 14,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 15,
+              "text": "// LRU implements a non-thread safe fixed size LRU cache"
+            },
+            {
+              "kind": "same",
+              "number": 16,
+              "text": "type LRU[K comparable, V any] struct {"
+            },
+            {
+              "kind": "same",
+              "number": 17,
+              "text": "\tsize      int"
+            },
+            {
+              "kind": "same",
+              "number": 18,
+              "text": "\tevictList *internal.LruList[K, V]"
+            }
+          ]
+        },
+        {
+          "file": "simplelru/lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 70,
+              "text": "// Get looks up a key's value from the cache."
+            },
+            {
+              "kind": "same",
+              "number": 71,
+              "text": "func (c *LRU[K, V]) Get(key K) (value V, ok bool) {"
+            },
+            {
+              "kind": "same",
+              "number": 72,
+              "text": "\tif ent, ok := c.items[key]; ok {"
+            },
+            {
+              "kind": "quoted",
+              "number": 73,
+              "text": "\t\tc.evictList.MoveToFront(ent)"
+            },
+            {
+              "kind": "quoted",
+              "number": 74,
+              "text": "\t\treturn ent.Value, true"
+            },
+            {
+              "kind": "same",
+              "number": 75,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 76,
+              "text": "\treturn"
+            },
+            {
+              "kind": "same",
+              "number": 77,
+              "text": "}"
+            }
+          ]
+        },
+        {
+          "file": "lru.go",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 93,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 94,
+              "text": "// Get looks up a key's value from the cache."
+            },
+            {
+              "kind": "same",
+              "number": 95,
+              "text": "func (c *Cache[K, V]) Get(key K) (value V, ok bool) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 96,
+              "text": "\tc.lock.Lock()"
+            },
+            {
+              "kind": "quoted",
+              "number": 97,
+              "text": "\tvalue, ok = c.lru.Get(key)"
+            },
+            {
+              "kind": "quoted",
+              "number": 98,
+              "text": "\tc.lock.Unlock()"
+            },
+            {
+              "kind": "same",
+              "number": 99,
+              "text": "\treturn value, ok"
+            },
+            {
+              "kind": "same",
+              "number": 100,
+              "text": "}"
+            },
+            {
+              "kind": "same",
+              "number": 101,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

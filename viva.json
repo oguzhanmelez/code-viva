@@ -1,0 +1,5 @@
+{
+  "image": "node:24",
+  "install": "npm ci --ignore-scripts --no-audit --no-fund",
+  "test": "npx vitest run --project unit --exclude tests/unit/server.test.ts --exclude tests/unit/local-app.test.ts"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "code-viva",
+  "description": "Kod Sözlüsü eklentisi",
+  "owner": {
+    "name": "Kod Sözlüsü"
+  },
+  "plugins": [
+    {
+      "name": "code-viva",
+      "source": "./plugin",
+      "description": "Göndermeden önce AI'ın yazdığı kodu anlatabildiğini sınayan kısa sözlü"
+    }
+  ]
+}

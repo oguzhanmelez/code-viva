@@ -1,0 +1,1084 @@
+{
+  "slug": "quick-lru",
+  "name": "quick-lru",
+  "language": "JavaScript",
+  "description": "En son kullanılanları tutan küçük bir önbellek",
+  "repo": "https://github.com/sindresorhus/quick-lru",
+  "commit": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+  "license": "MIT",
+  "questions": [
+    {
+      "id": "quick-lru-1",
+      "topic": "state",
+      "file": "index.js",
+      "question": "`resize()` içindeki `if (removeCount < 0)` koşulu `if (removeCount <= 0)` yapılırsa, projenin testleri çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 224,
+          "text": "\tclear() {"
+        },
+        {
+          "kind": "same",
+          "number": 225,
+          "text": "\t\tthis.#cache.clear();"
+        },
+        {
+          "kind": "same",
+          "number": 226,
+          "text": "\t\tthis.#oldCache.clear();"
+        },
+        {
+          "kind": "same",
+          "number": 227,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 228,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 229,
+          "text": "\tresize(newSize) {"
+        },
+        {
+          "kind": "same",
+          "number": 230,
+          "text": "\t\tif (!isValidMaxSize(newSize)) {"
+        },
+        {
+          "kind": "same",
+          "number": 231,
+          "text": "\t\t\tthrow new TypeError(INVALID_MAX_SIZE_MESSAGE);"
+        },
+        {
+          "kind": "same",
+          "number": 232,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 233,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 234,
+          "text": "\t\tconst items = [...this.#walk(MODE_ITEMS)];"
+        },
+        {
+          "kind": "same",
+          "number": 235,
+          "text": "\t\tconst removeCount = items.length - newSize;"
+        },
+        {
+          "kind": "removed",
+          "number": 236,
+          "text": "\t\tif (removeCount < 0) {"
+        },
+        {
+          "kind": "added",
+          "text": "\t\tif (removeCount <= 0) {"
+        },
+        {
+          "kind": "same",
+          "number": 237,
+          "text": "\t\t\tthis.#cache = new Map(items);"
+        },
+        {
+          "kind": "same",
+          "number": 238,
+          "text": "\t\t\tthis.#oldCache = new Map();"
+        },
+        {
+          "kind": "same",
+          "number": 239,
+          "text": "\t\t} else {"
+        },
+        {
+          "kind": "same",
+          "number": 240,
+          "text": "\t\t\tthis.#oldCache = new Map(items.slice(removeCount));"
+        },
+        {
+          "kind": "same",
+          "number": 241,
+          "text": "\t\t\tthis.#cache = new Map();"
+        },
+        {
+          "kind": "same",
+          "number": 242,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 243,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 244,
+          "text": "\t\tthis.#maxSize = newSize;"
+        },
+        {
+          "kind": "same",
+          "number": 245,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 246,
+          "text": "\t\tif (removeCount > 0) {"
+        },
+        {
+          "kind": "same",
+          "number": 247,
+          "text": "\t\t\t// Emit after the rebuild, so a callback that throws or writes cannot undo it."
+        },
+        {
+          "kind": "same",
+          "number": 248,
+          "text": "\t\t\tthis.#emitEvictions(items.slice(0, removeCount));"
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testlerde `resize()` çağrıldığında `removeCount` sıfır olan bir durumla karşılaşılmadığı için tüm testler geçer. Oysa `maxSize: 3` ile `a`, `b`, `c` yazıp `resize(3)` çağırdığımızda `removeCount` 0 olur: özgün kodda `else` dalı çalışır, `__oldCache` 3 öğeyi tutar ve `get('a')` onu recent cache'e taşıyarak sırayı `['b','c','a']` yapar. Değiştirilmiş kodda ise `<= 0` dalı çalışır, öğeler `#cache`'e konur, `__oldCache` boş kalır ve `get('a')` sırayı değiştirmeden `['a','b','c']` bırakır.",
+      "proof": {
+        "original": "oldSize=3 before=[\"a\",\"b\",\"c\"] afterGetA=[\"b\",\"c\",\"a\"]",
+        "mutated": "oldSize=0 before=[\"a\",\"b\",\"c\"] afterGetA=[\"a\",\"b\",\"c\"]"
+      }
+    },
+    {
+      "id": "quick-lru-2",
+      "topic": "data-flow",
+      "file": "index.js",
+      "question": "`getOrInsertComputed()` içindeki `if (item === undefined)` koşulu `if (item === undefined || item.value === undefined)` yapılırsa, testler çalıştırıldığında bu değişiklik nasıl sonuçlanır?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 169,
+          "text": "\t\t// One lookup, so a stored `undefined` does not pay for a second round, and an item that expires during the call is treated as missing."
+        },
+        {
+          "kind": "same",
+          "number": 170,
+          "text": "\t\tconst item = this.#getLiveItem(key);"
+        },
+        {
+          "kind": "same",
+          "number": 171,
+          "text": "\t\tif (item === undefined) {"
+        },
+        {
+          "kind": "same",
+          "number": 172,
+          "text": "\t\t\tthis.set(key, value);"
+        },
+        {
+          "kind": "same",
+          "number": 173,
+          "text": "\t\t\treturn value;"
+        },
+        {
+          "kind": "same",
+          "number": 174,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 175,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 176,
+          "text": "\t\treturn item.value;"
+        },
+        {
+          "kind": "same",
+          "number": 177,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 178,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 179,
+          "text": "\tgetOrInsertComputed(key, callback) {"
+        },
+        {
+          "kind": "same",
+          "number": 180,
+          "text": "\t\tconst item = this.#getLiveItem(key);"
+        },
+        {
+          "kind": "removed",
+          "number": 181,
+          "text": "\t\tif (item === undefined) {"
+        },
+        {
+          "kind": "added",
+          "text": "\t\tif (item === undefined || item.value === undefined) {"
+        },
+        {
+          "kind": "same",
+          "number": 182,
+          "text": "\t\t\t// Only called for a missing key, matching `Map`."
+        },
+        {
+          "kind": "same",
+          "number": 183,
+          "text": "\t\t\tconst value = callback(key);"
+        },
+        {
+          "kind": "same",
+          "number": 184,
+          "text": "\t\t\tthis.set(key, value);"
+        },
+        {
+          "kind": "same",
+          "number": 185,
+          "text": "\t\t\treturn value;"
+        },
+        {
+          "kind": "same",
+          "number": 186,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 187,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 188,
+          "text": "\t\treturn item.value;"
+        },
+        {
+          "kind": "same",
+          "number": 189,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 190,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 191,
+          "text": "\tset(key, value, {maxAge = this.#maxAge} = {}) {"
+        },
+        {
+          "kind": "same",
+          "number": 192,
+          "text": "\t\tconst expiry = typeof maxAge === 'number' && maxAge !== Infinity"
+        },
+        {
+          "kind": "same",
+          "number": 193,
+          "text": "\t\t\t? (Date.now() + maxAge)"
+        }
+      ],
+      "outcome": "survived",
+      "failingTests": [],
+      "explanation": "Testlerde mevcut bir anahtarın değeri olarak `undefined` saklanmışken `getOrInsertComputed()` çağrılan bir durum olmadığı için testler geçer. Halbuki `set('a', undefined)` yapıp `getOrInsertComputed('a', ...)` çağırdığımızda özgün kodda `item` bir nesne olduğu için koşul yanlış kalır; callback çalışmaz, sonuç `undefined` olur ve `calls` 0 kalır. Değiştirilmiş kodda `item.value === undefined` doğru olduğu için callback bir kez çalışır, `'computed'` değeri yazılır ve sonuç `'computed'` olur.",
+      "proof": {
+        "original": "result=undefined calls=0 has=true value=undefined size=1",
+        "mutated": "result=computed calls=1 has=true value=computed size=1"
+      }
+    },
+    {
+      "id": "quick-lru-4",
+      "topic": "boundary",
+      "file": "index.js",
+      "question": "`#set()` içindeki `if (this.#cache.size < this.#maxSize)` koşulu `if (this.#cache.size <= this.#maxSize)` yapılırsa, testler çalıştırıldığında ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 64,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 65,
+          "text": "\t\treturn false;"
+        },
+        {
+          "kind": "same",
+          "number": 66,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 67,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 68,
+          "text": "\t// Returns the value, or `undefined` once the item has been removed as expired."
+        },
+        {
+          "kind": "same",
+          "number": 69,
+          "text": "\t#getItemValue(key, item) {"
+        },
+        {
+          "kind": "same",
+          "number": 70,
+          "text": "\t\treturn this.#deleteIfExpired(key, item) === false ? item.value : undefined;"
+        },
+        {
+          "kind": "same",
+          "number": 71,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 72,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 73,
+          "text": "\t#set(key, item) {"
+        },
+        {
+          "kind": "same",
+          "number": 74,
+          "text": "\t\tthis.#cache.set(key, item);"
+        },
+        {
+          "kind": "same",
+          "number": 75,
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "number": 76,
+          "text": "\t\tif (this.#cache.size < this.#maxSize) {"
+        },
+        {
+          "kind": "added",
+          "text": "\t\tif (this.#cache.size <= this.#maxSize) {"
+        },
+        {
+          "kind": "same",
+          "number": 77,
+          "text": "\t\t\treturn;"
+        },
+        {
+          "kind": "same",
+          "number": 78,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 79,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 80,
+          "text": "\t\tconst oldCache = this.#oldCache;"
+        },
+        {
+          "kind": "same",
+          "number": 81,
+          "text": "\t\tthis.#oldCache = this.#cache;"
+        },
+        {
+          "kind": "same",
+          "number": 82,
+          "text": "\t\tthis.#cache = new Map();"
+        },
+        {
+          "kind": "same",
+          "number": 83,
+          "text": "\t\t// Emit after the swap, so a throwing callback cannot leave the caches out of sync."
+        },
+        {
+          "kind": "same",
+          "number": 84,
+          "text": "\t\tthis.#emitEvictions(oldCache);"
+        },
+        {
+          "kind": "same",
+          "number": 85,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 86,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 87,
+          "text": "\t#moveToRecent(key, item) {"
+        },
+        {
+          "kind": "same",
+          "number": 88,
+          "text": "\t\tthis.#oldCache.delete(key);"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "the read methods work for a key that is only in the old cache",
+        ".getOrInsert() marks an existing key as recently used",
+        ".set() - limit",
+        ".set() promotion with `maxSize` 1",
+        ".get() keeps a recent-cache hit in place, and promotes an old-cache hit",
+        ".set() updates a recent-cache key in place, and promotes an old-cache key",
+        ".peek()",
+        "iteration does not yield an item that was already evicted",
+        "maxAge: an expired old value of a duplicate does not remove the recent value",
+        "`size` does not count a key held in both caches twice",
+        "a key in both the recent and the old cache is counted and visited once",
+        "a rotation does not report the stale old copy of a key that was set again",
+        "a callback read does not report an overwritten old-cache value",
+        "rotating discards the whole old cache at once",
+        "the cache stores at most `2 * maxSize - 1` items",
+        "`onEviction` is not called for a key that is still cached",
+        "`onEviction` is called synchronously and its result is ignored",
+        "a throwing `onEviction` does not leave the cache inconsistent",
+        "`onEviction` is called after `maxSize` is exceeded",
+        "maxAge: calls onEviction for expired non-recent items",
+        "entriesAscending enumerates cache items oldest-first",
+        "entriesDescending enumerates cache items newest-first",
+        "entries enumerates cache items oldest-first",
+        "forEach calls the cb function for each cache item oldest-first",
+        ".evict() with accessed items changes order",
+        "a rotation reports the expired items in the old cache",
+        ".evict() concurrent with cache capacity triggers"
+      ],
+      "explanation": "`#set()` öğeyi ekledikten sonra `<=` ile dönünce recent cache tam `maxSize` öğeye ulaştığında rotasyon bir yazım gecikir; özgün kodda ise `size == maxSize` olduğunda dönüş yapılmaz ve eski önbellekle takas hemen olur. Bu yüzden kapasite, eviction sırası ve yineleme sırası bir yazım kayar; örneğin `maxSize: 2` ile üçüncü öğe yazıldığında beklenen eski öğelerin kaldırılması ve `size` değeri tutmaz. Testlerde bu koşul sınırını doğrulayan senaryolar olduğu için çok sayıda test başarısız olur."
+    },
+    {
+      "id": "quick-lru-5",
+      "topic": "error-handling",
+      "file": "index.js",
+      "question": "`hasExpiry` fonksiyonundaki `!Number.isNaN(item.expiry)` kontrolü kaldırılıp sadece `item.expiry !== undefined` bırakılsa ne olur? Bu, öğe için `NaN` maxAge verildiğinde ne olacağını etkiler.",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 1,
+          "text": "// `maxSize` is a count, so a fraction is never meaningful. `Infinity` is allowed as an unbounded cache."
+        },
+        {
+          "kind": "same",
+          "number": 2,
+          "text": "// A `maxSize` past `Number.MAX_SAFE_INTEGER` is a count the cache can never reach. It is accepted today, so the check stays `Number.isInteger` instead of narrowing the values `maxSize` accepts."
+        },
+        {
+          "kind": "same",
+          "number": 3,
+          "text": "const isValidMaxSize = value => typeof value === 'number'"
+        },
+        {
+          "kind": "same",
+          "number": 4,
+          "text": "\t&& value > 0"
+        },
+        {
+          "kind": "same",
+          "number": 5,
+          "text": "\t// eslint-disable-next-line unicorn/prefer-number-is-safe-integer"
+        },
+        {
+          "kind": "same",
+          "number": 6,
+          "text": "\t&& (Number.isInteger(value) || value === Infinity);"
+        },
+        {
+          "kind": "same",
+          "number": 7,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 8,
+          "text": "// A per-item `maxAge` of `NaN` stores a `NaN` expiry, which means no expiry. Zero is a real expiry, so this must not be a truthiness check."
+        },
+        {
+          "kind": "removed",
+          "number": 9,
+          "text": "const hasExpiry = item => item.expiry !== undefined && !Number.isNaN(item.expiry);"
+        },
+        {
+          "kind": "added",
+          "text": "const hasExpiry = item => item.expiry !== undefined;"
+        },
+        {
+          "kind": "same",
+          "number": 10,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 11,
+          "text": "// Modes for `#walk()`, by what it yields: a key, a value, a `[key, value]` pair, or the `[key, item]` pair that `evict()` and `resize()` need to act on the captured item."
+        },
+        {
+          "kind": "same",
+          "number": 12,
+          "text": "const MODE_KEYS = 0;"
+        },
+        {
+          "kind": "same",
+          "number": 13,
+          "text": "const MODE_VALUES = 1;"
+        },
+        {
+          "kind": "same",
+          "number": 14,
+          "text": "const MODE_ENTRIES = 2;"
+        },
+        {
+          "kind": "same",
+          "number": 15,
+          "text": "const MODE_ITEMS = 3;"
+        },
+        {
+          "kind": "same",
+          "number": 16,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 17,
+          "text": "const INVALID_MAX_SIZE_MESSAGE = '`maxSize` must be a whole number greater than 0 or `Infinity`';"
+        },
+        {
+          "kind": "same",
+          "number": 18,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 19,
+          "text": "export default class QuickLRU extends Map {"
+        },
+        {
+          "kind": "same",
+          "number": 20,
+          "text": "\t#cache = new Map();"
+        },
+        {
+          "kind": "same",
+          "number": 21,
+          "text": "\t#oldCache = new Map();"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "an expiry that is not a number means no expiration",
+        "set(maxAge): `NaN` never expires, like a non-numeric value"
+      ],
+      "explanation": "`set` içinde `NaN` maxAge, `NaN` expiry üretir. Kontrol olmayınca `hasExpiry` true döner ve `expiresIn` `Infinity` yerine `NaN` verir. Testler `NaN` değerinin süresiz anlamına geldiğini doğrudan kontrol ettiği için değişiklik yakalandı."
+    },
+    {
+      "id": "quick-lru-6",
+      "topic": "state",
+      "file": "index.js",
+      "question": "`#emitEvictions` içinde süzgeç yalnızca `!this.#cache.has(key)` olacak şekilde sadeleştirilirse, yani eski cache'te de olan anahtar kontrolü kaldırılırsa ne olur?",
+      "diff": [
+        {
+          "kind": "same",
+          "number": 36,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 37,
+          "text": "\t\tthis.#maxSize = options.maxSize;"
+        },
+        {
+          "kind": "same",
+          "number": 38,
+          "text": "\t\tthis.#maxAge = typeof options.maxAge === 'number' ? options.maxAge : Infinity;"
+        },
+        {
+          "kind": "same",
+          "number": 39,
+          "text": "\t\tthis.#onEviction = options.onEviction;"
+        },
+        {
+          "kind": "same",
+          "number": 40,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 41,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 42,
+          "text": "\t#emitEvictions(cache) {"
+        },
+        {
+          "kind": "same",
+          "number": 43,
+          "text": "\t\tif (typeof this.#onEviction !== 'function') {"
+        },
+        {
+          "kind": "same",
+          "number": 44,
+          "text": "\t\t\treturn;"
+        },
+        {
+          "kind": "same",
+          "number": 45,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 46,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 47,
+          "text": "\t\t// A stale copy of a key that was written again is not an eviction, since the key is still in the cache. Filter before notifying, since a callback read can expire the current copy."
+        },
+        {
+          "kind": "removed",
+          "number": 48,
+          "text": "\t\tconst evictions = [...cache].filter(([key]) => !this.#cache.has(key) && !this.#oldCache.has(key));"
+        },
+        {
+          "kind": "added",
+          "text": "\t\tconst evictions = [...cache].filter(([key]) => !this.#cache.has(key));"
+        },
+        {
+          "kind": "same",
+          "number": 49,
+          "text": "\t\tfor (const [key, item] of evictions) {"
+        },
+        {
+          "kind": "same",
+          "number": 50,
+          "text": "\t\t\tthis.#onEviction(key, item.value);"
+        },
+        {
+          "kind": "same",
+          "number": 51,
+          "text": "\t\t}"
+        },
+        {
+          "kind": "same",
+          "number": 52,
+          "text": "\t}"
+        },
+        {
+          "kind": "same",
+          "number": 53,
+          "text": ""
+        },
+        {
+          "kind": "same",
+          "number": 54,
+          "text": "\t#deleteIfExpired(key, item) {"
+        },
+        {
+          "kind": "same",
+          "number": 55,
+          "text": "\t\tif (hasExpiry(item) && item.expiry <= Date.now()) {"
+        },
+        {
+          "kind": "same",
+          "number": 56,
+          "text": "\t\t\t// Remove before notifying, so a callback that reads the cache does not see the expired item."
+        },
+        {
+          "kind": "same",
+          "number": 57,
+          "text": "\t\t\tconst deleted = this.delete(key);"
+        },
+        {
+          "kind": "same",
+          "number": 58,
+          "text": "\t\t\tif (deleted && typeof this.#onEviction === 'function') {"
+        },
+        {
+          "kind": "same",
+          "number": 59,
+          "text": "\t\t\t\tthis.#onEviction(key, item.value);"
+        },
+        {
+          "kind": "same",
+          "number": 60,
+          "text": "\t\t\t}"
+        }
+      ],
+      "outcome": "caught",
+      "failingTests": [
+        "a rotation does not report the stale old copy of a key that was set again",
+        "a callback read does not report an overwritten old-cache value",
+        "`onEviction` is not called for a key that is still cached"
+      ],
+      "explanation": "Aynı anahtar yeniden yazıldığında eski cache'te bayat bir kopya kalır, ama anahtar recent cache'te hâlâ vardır. Süzgeç bu bayat kopyayı eviction olarak bildirmemeli. Kontrol kaldırılınca bayat değer onEviction'a gider ve testler bunu, yani 'hâlâ cache'te olan anahtar için onEviction çağrılmaz' senaryosunu yakaladı."
+    },
+    {
+      "id": "quick-lru-tell-1",
+      "type": "tell",
+      "aspect": "how",
+      "topic": "data-flow",
+      "question": "Önbellek dolunca en uzun süredir kullanılmayanları nasıl ayırıyor? Her okumada sıralama mı yapıyor?",
+      "explanation": "Sıralama yok. Öğeler iki `Map` içinde durur: yeni yazılanlar `#cache`, bir önceki tur `#oldCache`. `#cache` sınıra ulaşınca eskisinin yerine geçer ve o sırada `#oldCache` içinde kalmış olanlar atılır. Eskide duran bir öğe okunursa yeniye taşınır, bu yüzden kullanılanlar kalır.",
+      "points": [
+        "Öğeler iki ayrı `Map` içinde tutuluyor",
+        "Yeni olan dolunca eskisinin yerine geçiyor, eskide kalanlar atılıyor",
+        "Okunan öğe eskiden yeniye taşındığı için kalıyor"
+      ],
+      "file": "index.js",
+      "evidence": [
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 77,
+              "text": "\t\t\treturn;"
+            },
+            {
+              "kind": "same",
+              "number": 78,
+              "text": "\t\t}"
+            },
+            {
+              "kind": "same",
+              "number": 79,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 80,
+              "text": "\t\tconst oldCache = this.#oldCache;"
+            },
+            {
+              "kind": "quoted",
+              "number": 81,
+              "text": "\t\tthis.#oldCache = this.#cache;"
+            },
+            {
+              "kind": "quoted",
+              "number": 82,
+              "text": "\t\tthis.#cache = new Map();"
+            },
+            {
+              "kind": "same",
+              "number": 83,
+              "text": "\t\t// Emit after the swap, so a throwing callback cannot leave the caches out of sync."
+            },
+            {
+              "kind": "same",
+              "number": 84,
+              "text": "\t\tthis.#emitEvictions(oldCache);"
+            },
+            {
+              "kind": "same",
+              "number": 85,
+              "text": "\t}"
+            }
+          ]
+        },
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 84,
+              "text": "\t\tthis.#emitEvictions(oldCache);"
+            },
+            {
+              "kind": "same",
+              "number": 85,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 86,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 87,
+              "text": "\t#moveToRecent(key, item) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 88,
+              "text": "\t\tthis.#oldCache.delete(key);"
+            },
+            {
+              "kind": "quoted",
+              "number": 89,
+              "text": "\t\tthis.#set(key, item);"
+            },
+            {
+              "kind": "same",
+              "number": 90,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 91,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 92,
+              "text": "\t// The current item for `key`, or `undefined` if it is gone or has expired. The recent cache wins, since an old cache copy of a key that is in both is stale. Not a generator, since this runs once per item during iteration."
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({ maxSize: 2 });\ncache.set(\"a\", 1).set(\"b\", 2).set(\"c\", 3);\ncache.get(\"a\"); // used again, so it should stay\nfor (const key of [\"a\", \"b\", \"c\"]) {\n  console.log(\"PROBE:\", key, cache.has(key) ? \"duruyor\" : \"atıldı\");\n}\n",
+        "output": "a duruyor\nb atıldı\nc duruyor"
+      }
+    },
+    {
+      "id": "quick-lru-tell-2",
+      "type": "tell",
+      "aspect": "limit",
+      "topic": "boundary",
+      "question": "Önbelleğe `maxSize: 2` verdik. Bellekte gerçekten en fazla kaç öğe durabilir?",
+      "explanation": "Verdiğin sayıdan fazlası durabilir. Yeni `Map` sınıra ulaşana kadar eskisi de bellekte kalır; `maxSize: 2` iken aynı anda 3 öğe bulunabilir, sınır büyüdükçe bu iki katına yaklaşır. `size` ise sonucu `maxSize` ile sınırladığı için bunu göstermez ve 2 der.",
+      "points": [
+        "`maxSize` kesin bir üst sınır değil",
+        "Yeni ve eski `Map` aynı anda bellekte duruyor, toplam iki katına yaklaşabiliyor",
+        "`size` fazlasını göstermiyor, `maxSize` değerinde kalıyor"
+      ],
+      "file": "index.js",
+      "evidence": [
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 71,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 72,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 73,
+              "text": "\t#set(key, item) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 74,
+              "text": "\t\tthis.#cache.set(key, item);"
+            },
+            {
+              "kind": "quoted",
+              "number": 75,
+              "text": ""
+            },
+            {
+              "kind": "quoted",
+              "number": 76,
+              "text": "\t\tif (this.#cache.size < this.#maxSize) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 77,
+              "text": "\t\t\treturn;"
+            },
+            {
+              "kind": "quoted",
+              "number": 78,
+              "text": "\t\t}"
+            },
+            {
+              "kind": "same",
+              "number": 79,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 80,
+              "text": "\t\tconst oldCache = this.#oldCache;"
+            },
+            {
+              "kind": "same",
+              "number": 81,
+              "text": "\t\tthis.#oldCache = this.#cache;"
+            }
+          ]
+        },
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 298,
+              "text": "\t\tconst recentSize = this.#cache.size;"
+            },
+            {
+              "kind": "same",
+              "number": 299,
+              "text": "\t\tconst olderSize = this.#oldCache.size;"
+            },
+            {
+              "kind": "same",
+              "number": 300,
+              "text": "\t\tif (recentSize === 0 || olderSize === 0) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 301,
+              "text": "\t\t\treturn Math.min(recentSize + olderSize, this.#maxSize);"
+            },
+            {
+              "kind": "same",
+              "number": 302,
+              "text": "\t\t}"
+            },
+            {
+              "kind": "same",
+              "number": 303,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 304,
+              "text": "\t\tlet walked = this.#cache;"
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({ maxSize: 2 });\ncache.set(\"a\", 1).set(\"b\", 2).set(\"c\", 3);\nconsole.log(\"PROBE: duran öğe\", [...cache.keys()].length);\nconsole.log(\"PROBE: size\", cache.size);\n",
+        "output": "duran öğe 3\nsize 2"
+      }
+    },
+    {
+      "id": "quick-lru-tell-3",
+      "type": "tell",
+      "aspect": "why",
+      "topic": "error-handling",
+      "question": "Bir öğe atılınca haber veren `onEviction`, neden önbellek yenilendikten sonra çağrılıyor?",
+      "explanation": "`onEviction` bizim yazmadığımız bir kod ve hata fırlatabilir. Önce iki `Map` yer değiştirir, sonra haber verilir. Böylece hata çıksa bile önbellek tutarlı kalır: yeni öğe içeridedir, atılan gitmiştir. Hata yine de `set` çağıran koda ulaşır.",
+      "points": [
+        "`onEviction` hata fırlatabilir",
+        "Yer değiştirme önce bittiği için önbellek yarım kalmıyor",
+        "Hata yutulmuyor, `set` çağırana ulaşıyor"
+      ],
+      "file": "index.js",
+      "evidence": [
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 80,
+              "text": "\t\tconst oldCache = this.#oldCache;"
+            },
+            {
+              "kind": "same",
+              "number": 81,
+              "text": "\t\tthis.#oldCache = this.#cache;"
+            },
+            {
+              "kind": "same",
+              "number": 82,
+              "text": "\t\tthis.#cache = new Map();"
+            },
+            {
+              "kind": "quoted",
+              "number": 83,
+              "text": "\t\t// Emit after the swap, so a throwing callback cannot leave the caches out of sync."
+            },
+            {
+              "kind": "quoted",
+              "number": 84,
+              "text": "\t\tthis.#emitEvictions(oldCache);"
+            },
+            {
+              "kind": "same",
+              "number": 85,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 86,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 87,
+              "text": "\t#moveToRecent(key, item) {"
+            }
+          ]
+        },
+        {
+          "file": "index.js",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 46,
+              "text": ""
+            },
+            {
+              "kind": "same",
+              "number": 47,
+              "text": "\t\t// A stale copy of a key that was written again is not an eviction, since the key is still in the cache. Filter before notifying, since a callback read can expire the current copy."
+            },
+            {
+              "kind": "same",
+              "number": 48,
+              "text": "\t\tconst evictions = [...cache].filter(([key]) => !this.#cache.has(key) && !this.#oldCache.has(key));"
+            },
+            {
+              "kind": "quoted",
+              "number": 49,
+              "text": "\t\tfor (const [key, item] of evictions) {"
+            },
+            {
+              "kind": "quoted",
+              "number": 50,
+              "text": "\t\t\tthis.#onEviction(key, item.value);"
+            },
+            {
+              "kind": "same",
+              "number": 51,
+              "text": "\t\t}"
+            },
+            {
+              "kind": "same",
+              "number": 52,
+              "text": "\t}"
+            },
+            {
+              "kind": "same",
+              "number": 53,
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({\n  maxSize: 1,\n  onEviction() {\n    throw new Error(\"dolu\");\n  },\n});\ncache.set(\"a\", 1);\ntry {\n  cache.set(\"b\", 2);\n} catch (error) {\n  console.log(\"PROBE: set hata verdi:\", error.message);\n}\nconsole.log(\"PROBE: a var mı\", cache.has(\"a\"));\nconsole.log(\"PROBE: b var mı\", cache.has(\"b\"));\n",
+        "output": "set hata verdi: dolu\na var mı false\nb var mı true"
+      }
+    }
+  ]
+}
