@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "../../src/exam/types.ts";
 import { api } from "./api.ts";
+import { say } from "./language.ts";
 
 let current: Session | undefined;
 const onLaptop: Session = { live: false };
@@ -26,7 +27,7 @@ export const useSession = () => useSyncExternalStore(subscribe, () => current);
 export function SignIn({ className, short }: { className: string; short?: boolean }) {
   return (
     <a className={className} href="/giris/github">
-      {short ? "Giriş yap" : "GitHub ile giriş yap"}
+      {short ? say("Giriş yap", "Sign in") : say("GitHub ile giriş yap", "Sign in with GitHub")}
     </a>
   );
 }
@@ -45,9 +46,9 @@ export function Account() {
       type="button"
       className="account"
       onClick={leave}
-      title={`${session.login} hesabından çık`}
+      title={say(`${session.login} hesabından çık`, `Sign out of ${session.login}`)}
     >
-      Çıkış yap
+      {say("Çıkış yap", "Sign out")}
     </button>
   );
 }

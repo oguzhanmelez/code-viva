@@ -10,6 +10,7 @@ import { Board } from "../board.tsx";
 import { Diff, Prose } from "../components.tsx";
 import { type CardProps, ConfidenceScale, StageTitle } from "../exam-parts.tsx";
 import { TOLD_LABELS } from "../labels.ts";
+import { say } from "../language.ts";
 
 /** A few words cannot explain anything. */
 const MIN_LENGTH = 15;
@@ -19,7 +20,7 @@ export function TellingCard(props: CardProps<TellingView>) {
   const { exam, question, index, onOpen } = props;
   const { given, reveal } = question;
   return (
-    <Board className="stage" label="Soru">
+    <Board className="stage" label={say("Soru", "Question")}>
       <div className="wall">
         <StageTitle exam={exam} question={question} index={index} onOpen={onOpen} />
         <p className={reveal ? "asked answered" : "asked"}>
@@ -43,10 +44,10 @@ function Tell({ exam, question, onChange }: CardProps<TellingView>) {
   const [error, setError] = useState<string>();
   const missing =
     words.trim().length < MIN_LENGTH
-      ? "Bir iki cümleyle anlat."
+      ? say("Bir iki cümleyle anlat.", "Explain it in a sentence or two.")
       : confidence
         ? undefined
-        : "Ne kadar emin olduğunu da seç.";
+        : say("Ne kadar emin olduğunu da seç.", "Also choose how certain you are.");
 
   const submit = async () => {
     if (missing || !confidence || saving) return;
@@ -72,12 +73,15 @@ function Tell({ exam, question, onChange }: CardProps<TellingView>) {
       }}
     >
       <label className="rationale tell">
-        Biri sana sordu. Ne dersin?
+        {say("Biri sana sordu. Ne dersin?", "Somebody asked you. What do you say?")}
         <textarea
           className="pen"
           rows={6}
           maxLength={2000}
-          placeholder="Koda bakmadan, kendi cümlelerinle"
+          placeholder={say(
+            "Koda bakmadan, kendi cümlelerinle",
+            "In your own words, without looking at the code",
+          )}
           value={words}
           onChange={(event) => setWords(event.target.value)}
         />
@@ -85,10 +89,11 @@ function Tell({ exam, question, onChange }: CardProps<TellingView>) {
       <ConfidenceScale value={confidence} onChange={setConfidence} />
       <div className="lock">
         <button type="submit" className="button" disabled={missing !== undefined || saving}>
-          {saving ? "Kaydediliyor…" : "Cevabı göster"}
+          {saving ? say("Kaydediliyor…", "Saving…") : say("Cevabı göster", "Show the answer")}
         </button>
         <p className="muted" aria-live="polite">
-          {missing ?? "Gösterdikten sonra değiştiremezsin."}
+          {missing ??
+            say("Gösterdikten sonra değiştiremezsin.", "You cannot change it after that.")}
         </p>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -128,29 +133,31 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
   return (
     <div ref={result} tabIndex={-1} className="result">
       <div className="evidence">
-        <h3>Sen ne dedin?</h3>
+        <h3>{say("Sen ne dedin?", "What did you say?")}</h3>
         <p className="pen">{given.rationale}</p>
       </div>
       <div>
-        <h2>Cevap</h2>
+        <h2>{say("Cevap", "Answer")}</h2>
         <p>
           <Prose text={explanation} />
         </p>
       </div>
       {check && (
         <details>
-          <summary>Bu, kod çalıştırılarak da denendi</summary>
+          <summary>
+            {say("Bu, kod çalıştırılarak da denendi", "This was also tried by running the code")}
+          </summary>
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: long programs scroll */}
           <pre tabIndex={0}>{check.program}</pre>
           <p>
-            Çıktısı: <code>{check.output}</code>
+            {say("Çıktısı:", "Output:")} <code>{check.output}</code>
           </p>
         </details>
       )}
       {rated === null ? (
         <>
           <fieldset className="points">
-            <legend>Hangilerini söyledin?</legend>
+            <legend>{say("Hangilerini söyledin?", "Which of these did you say?")}</legend>
             {points.map((point, index) => (
               <label key={point}>
                 <input
@@ -170,10 +177,13 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
           </fieldset>
           <div className="lock">
             <button type="button" className="button" disabled={saving} onClick={save}>
-              Kaydet ve devam et
+              {say("Kaydet ve devam et", "Save and continue")}
             </button>
             <p className="muted" aria-live="polite">
-              {points.length} maddeden {said.length} tanesi
+              {say(
+                `${points.length} maddeden ${said.length} tanesi`,
+                `${said.length} of ${points.length} points`,
+              )}
             </p>
           </div>
         </>
@@ -190,12 +200,15 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
             </ul>
           </div>
           <button type="button" className="button" onClick={onNext}>
-            {finished ? "Sonucu gör" : "Sonraki soru"}
+            {finished ? say("Sonucu gör", "See the result") : say("Sonraki soru", "Next question")}
           </button>
         </>
       )}
       <p className="muted small">
-        Cevabı AI yazdı. Tahtadaki satırların projende gerçekten bulunduğu kodla denetlendi.
+        {say(
+          "Cevabı AI yazdı. Tahtadaki satırların projende gerçekten bulunduğu kodla denetlendi.",
+          "The AI wrote the answer. Code checked that the lines on the board really are in your project.",
+        )}
       </p>
       {error && <p role="alert">{error}</p>}
     </div>

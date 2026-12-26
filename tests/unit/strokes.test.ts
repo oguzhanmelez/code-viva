@@ -8,8 +8,11 @@ test("follows lines and curves from start to end", () => {
   expect(length).toBeCloseTo(110);
 });
 
-test("writes the title within its box, one stroke after the other", () => {
-  const { strokes, height } = writeLines(["Tahtaya", "kalk."]);
+test.each([
+  ["Tahtaya", "kalk."],
+  ["Take the", "chalk."],
+])("writes %s %s within its box, one stroke after the other", (...title) => {
+  const { strokes, height } = writeLines(title);
   for (const { x, y } of strokes.flatMap(({ points }) => points)) {
     expect(Math.abs(x)).toBeLessThan(0.52);
     expect(Math.abs(y)).toBeLessThan(height / 2 + 0.03);

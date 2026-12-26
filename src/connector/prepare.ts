@@ -21,6 +21,7 @@ import {
 } from "../core/project.ts";
 import type { Sandbox } from "../core/sandbox.ts";
 import { verifyBaseline } from "../core/verify.ts";
+import { language, say } from "../exam/language.ts";
 import type {
   ExamDetails,
   ExamQuestion,
@@ -49,16 +50,29 @@ export function planExam(means: Means, small: boolean): Counts {
   return { ...plans[means], brief: true };
 }
 
-const TESTS_SKIPPED = {
-  none: "Projede çalıştırılacak test bulunamadı, bu yüzden test açığı sorusu yok.",
-  "tests-fail":
+const testsSkipped = () => ({
+  none: say(
+    "Projede çalıştırılacak test bulunamadı, bu yüzden test açığı sorusu yok.",
+    "The project has no tests to run, so there is no question about test gaps.",
+  ),
+  "tests-fail": say(
     "Projenin testleri kapalı ortamda geçmedi (internet yok, bellek 2 GB), bu yüzden test açığı sorusu yok.",
-  "tests-hang": "Projenin testleri iki dakikada bitmedi, bu yüzden test açığı sorusu yok.",
-  unstable:
+    "The project's tests did not pass in the closed sandbox (no internet, 2 GB of memory), so there is no question about test gaps.",
+  ),
+  "tests-hang": say(
+    "Projenin testleri iki dakikada bitmedi, bu yüzden test açığı sorusu yok.",
+    "The project's tests did not finish in two minutes, so there is no question about test gaps.",
+  ),
+  unstable: say(
     "Projenin testleri bir geçti bir kaldı. Sonucu değişen testle doğru cevap bulunamaz, bu yüzden test açığı sorusu yok.",
-};
-const NOT_RUNNABLE =
-  "Proje kapalı ortamda çalıştırılamadı. Sorular yalnızca koda dayanıyor, hiçbir cevap çalıştırılarak denenmedi. viva.json ekleyerek nasıl kurulacağını söyleyebilirsin.";
+    "The project's tests passed once and failed once. Tests that change their mind cannot settle an answer, so there is no question about test gaps.",
+  ),
+});
+const notRunnable = () =>
+  say(
+    "Proje kapalı ortamda çalıştırılamadı. Sorular yalnızca koda dayanıyor, hiçbir cevap çalıştırılarak denenmedi. viva.json ekleyerek nasıl kurulacağını söyleyebilirsin.",
+    "The project could not run in the closed sandbox. The questions rest on the code alone; no answer was tried by running it. You can add a viva.json that says how to install it.",
+  );
 
 export type OpenSandbox = (root: string, config: ProjectConfig) => Promise<Sandbox>;
 
@@ -96,7 +110,7 @@ export async function prepareQuestions(options: PrepareOptions): Promise<Prepare
   let sandbox: Sandbox | undefined;
   try {
     let means: Means = "reading";
-    let note: string | undefined = NOT_RUNNABLE;
+    let note: string | undefined = notRunnable();
     let baselineMs = 0;
     const config = await detectConfig(root).catch(() => undefined);
     if (config) sandbox = await openIfPossible(open, root, config);
@@ -105,7 +119,7 @@ export async function prepareQuestions(options: PrepareOptions): Promise<Prepare
       const tested = config.test !== "" && (await hasTests(root));
       const baseline = tested ? await verifyBaseline(sandbox, config) : undefined;
       means = baseline?.ok ? "tests" : "programs";
-      note = baseline?.ok ? undefined : TESTS_SKIPPED[baseline?.reason ?? "none"];
+      note = baseline?.ok ? undefined : testsSkipped()[baseline?.reason ?? "none"];
       if (baseline?.ok) baselineMs = baseline.durationMs;
     }
 
@@ -121,6 +135,7 @@ export async function prepareQuestions(options: PrepareOptions): Promise<Prepare
         counts: planExam(means, changedLines(change) < SMALL_CHANGE_LINES),
         weakTopics,
         wholePart,
+        language: language(),
         ...(focus && { focus }),
       },
       onTry,
@@ -131,8 +146,14 @@ export async function prepareQuestions(options: PrepareOptions): Promise<Prepare
     if (questions.length + runs.length + tells.length === 0) {
       throw new VivaError(
         error
-          ? "AI modeline ulaşılamadı ya da model yarıda kaldı."
-          : "Bu koddan kanıtlanmış bir soru çıkmadı.",
+          ? say(
+              "AI modeline ulaşılamadı ya da model yarıda kaldı.",
+              "The AI model could not be reached or stopped halfway.",
+            )
+          : say(
+              "Bu koddan kanıtlanmış bir soru çıkmadı.",
+              "No proven question came out of this code.",
+            ),
         error,
       );
     }
@@ -168,7 +189,13 @@ async function openIfPossible(
   } catch (cause) {
     const { message } = cause as Error;
     if (/docker daemon|Docker could not be started/i.test(message)) {
-      throw new VivaError("Docker çalışmıyor. Docker'ı açıp tekrar dene.", cause);
+      throw new VivaError(
+        say(
+          "Docker çalışmıyor. Docker'ı açıp tekrar dene.",
+          "Docker is not running. Start Docker and try again.",
+        ),
+        cause,
+      );
     }
     console.error(message);
     return undefined;

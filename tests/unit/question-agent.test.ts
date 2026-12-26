@@ -136,7 +136,7 @@ test("takes the outcome from the sandbox, not from the model's prediction", asyn
     {
       topic: text.topic,
       explanation: text.explanation,
-      question: `${text.edit} ${ASKED_ABOUT_TESTS}`,
+      question: `${text.edit} ${ASKED_ABOUT_TESTS.tr}`,
       mutation: { file: "cart.js", find: "b = 2", replace: "b = 9" },
       outcome: { kind: "caught", failingTests: ["adds up"] },
     },

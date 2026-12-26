@@ -24,6 +24,8 @@ const LETTERS: Record<string, { width: number; strokes: string[] }> = {
       "M82 -100 L82 -24 C82 0 94 4 106 -8",
     ],
   },
+  c: { width: 98, strokes: ["M80 -86 C62 -114 10 -106 8 -48 C6 6 56 12 82 -18"] },
+  e: { width: 106, strokes: ["M12 -54 L84 -60 C80 -112 14 -112 10 -48 C8 6 58 12 88 -18"] },
   h: { width: 113, strokes: ["M12 -170 L10 0", "M11 -46 C24 -108 80 -116 80 -58 L82 0"] },
   t: { width: 95, strokes: ["M36 -148 L35 -28 C35 2 56 6 74 -10", "M4 -98 L72 -104"] },
   y: { width: 109, strokes: ["M8 -102 L46 -6", "M88 -104 L40 30 C30 60 10 66 -8 54"] },

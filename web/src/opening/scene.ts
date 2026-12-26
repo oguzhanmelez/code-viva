@@ -24,6 +24,7 @@ export interface Opening {
   /** Line of code that changes, with what surrounds it. */
   lines: string[];
   changed: { line: number; column: number; to: "1" };
+  title: string[];
   question: string;
 }
 
@@ -40,7 +41,7 @@ export async function createScene(
   const stage = await createStage(canvas);
   const { camera, look, place, tip, target, flat, chalkLine, distanceFor, half: TAN } = stage;
 
-  const written = writeLines(["Tahtaya", "kalk."]);
+  const written = writeLines(opening.title);
   const title = schedule(
     written.strokes.map((stroke) => scaled(stroke, TITLE_WIDTH, 0, 0)),
     WRITING.from,

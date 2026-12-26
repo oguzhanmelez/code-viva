@@ -1,3 +1,4 @@
+import { say } from "../language.ts";
 import type { MapFile, Ring } from "./layout.ts";
 import { layoutMap } from "./layout.ts";
 import {
@@ -157,7 +158,7 @@ export async function createMap(
     base = [stage.chalkLine(drawing, 0.07, WHITE), ...dots(inside, WHITE)];
     const largest = Math.min(0.95, Math.max(0.5, layout.w / 34));
     labels = order.flatMap((ring) => {
-      const name = ring.path === "." ? "ana klasör" : ring.path;
+      const name = ring.path === "." ? say("ana klasör", "main folder") : ring.path;
       // A name may not be much wider than its ring; the smallest are only named when pointed at.
       const text = Math.min(largest, (ring.r * 2.7) / (name.length * 0.6));
       if (text < largest * 0.55) return [];

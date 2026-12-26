@@ -1,5 +1,6 @@
 import type { Confidence, ExamView, PublicQuestion } from "../../src/exam/types.ts";
 import { ASPECT_LABELS, CONFIDENCE_LABELS, TOPIC_LABELS } from "./labels.ts";
+import { say } from "./language.ts";
 import { Mark } from "./pen.tsx";
 
 export type Question = ExamView["questions"][number];
@@ -31,16 +32,16 @@ export function StageTitle(props: {
   const { exam, question, index, onOpen } = props;
   const subject =
     question.type === "tell"
-      ? `Anlat: ${ASPECT_LABELS[question.aspect]}`
+      ? `${say("Anlat", "Explain")}: ${ASPECT_LABELS[question.aspect]}`
       : question.type === "run"
-        ? "Ne olur?"
-        : `Testler görür mü? ${TOPIC_LABELS[question.topic]}`;
+        ? say("Ne olur?", "What happens?")
+        : `${say("Testler görür mü?", "Would the tests notice?")} ${TOPIC_LABELS[question.topic]}`;
   return (
     <div className="stage-title">
       <h1>{exam.title}</h1>
       <Boxes exam={exam} index={index} onOpen={onOpen} />
       <p>
-        Soru {index + 1} / {exam.questions.length}. {subject}
+        {say("Soru", "Question")} {index + 1} / {exam.questions.length}. {subject}
       </p>
     </div>
   );
@@ -51,17 +52,23 @@ function Boxes(props: { exam: ExamView; index: number; onOpen: (index: number) =
   const { exam, index, onOpen } = props;
   const firstOpen = exam.questions.findIndex((question) => !isDone(question));
   return (
-    <nav className="boxes" aria-label="Sorular">
+    <nav className="boxes" aria-label={say("Sorular", "Questions")}>
       {exam.questions.map((question, position) => {
         const { id, given } = question;
         const done = isDone(question);
         const half = isHalf(question);
-        const state = done ? (half ? ", kısmen" : given?.correct ? ", doğru" : ", yanlış") : "";
+        const state = done
+          ? half
+            ? say(", kısmen", ", partly")
+            : given?.correct
+              ? say(", doğru", ", right")
+              : say(", yanlış", ", wrong")
+          : "";
         return (
           <button
             key={id}
             type="button"
-            aria-label={`Soru ${position + 1}${state}`}
+            aria-label={`${say("Soru", "Question")} ${position + 1}${state}`}
             aria-current={position === index ? "step" : undefined}
             disabled={!done && position !== firstOpen}
             onClick={() => position !== index && onOpen(position)}
@@ -80,7 +87,7 @@ export function ConfidenceScale(props: {
 }) {
   return (
     <fieldset className="scale">
-      <legend>Ne kadar eminsin?</legend>
+      <legend>{say("Ne kadar eminsin?", "How certain are you?")}</legend>
       {([1, 2, 3] as const).map((value) => (
         <label key={value}>
           <input

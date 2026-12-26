@@ -7,9 +7,11 @@ import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import type { Database } from "../db/database.ts";
 import { analyse } from "../exam/analysis.ts";
+import { say } from "../exam/language.ts";
 import { sampleRecords } from "../exam/sample.ts";
 import { ANSWERS, type Confidence, type ExamQuestion, type SelfRating } from "../exam/types.ts";
 import { exampleQuestions, exampleSummaries } from "./examples.ts";
+import { inLanguage, requestedLanguage } from "./language.ts";
 import {
   answerQuestion,
   createExam,
@@ -56,6 +58,7 @@ export interface AppOptions {
 export function createApp(db: Database, options: AppOptions = {}): Hono {
   const app = new Hono();
 
+  app.use((c, next) => inLanguage(requestedLanguage(c), next));
   app.use(
     secureHeaders({
       contentSecurityPolicy: {
@@ -74,24 +77,34 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
     // Browsers cannot send this type across sites without asking first.
     const writes = c.req.method === "POST" || c.req.method === "PATCH";
     if (writes && !c.req.header("Content-Type")?.startsWith("application/json")) {
-      return c.json({ error: "JSON bekleniyor." }, 415);
+      return c.json({ error: say("JSON bekleniyor.", "JSON is expected.") }, 415);
     }
     return next();
   });
   app.onError((error, c) => {
-    if (error instanceof HTTPException) return c.json({ error: "Geçersiz istek." }, error.status);
+    if (error instanceof HTTPException)
+      return c.json({ error: say("Geçersiz istek.", "Invalid request.") }, error.status);
     console.error(error);
-    return c.json({ error: "Beklenmeyen bir hata oldu. Tekrar dene." }, 500);
+    return c.json(
+      {
+        error: say(
+          "Beklenmeyen bir hata oldu. Tekrar dene.",
+          "Something unexpected went wrong. Try again.",
+        ),
+      },
+      500,
+    );
   });
 
   const body = async (c: Context) => c.req.json().catch(() => undefined);
-  const missing = (c: Context) => c.json({ error: "Bulunamadı." }, 404);
-  const invalid = (c: Context) => c.json({ error: "Geçersiz istek." }, 400);
+  const missing = (c: Context) => c.json({ error: say("Bulunamadı.", "Not found.") }, 404);
+  const invalid = (c: Context) =>
+    c.json({ error: say("Geçersiz istek.", "Invalid request.") }, 400);
   const knownWorkspace = (c: Context) => options.workspaceId ?? options.signedInWorkspace?.(c);
   const workspaceOf = (c: Context) => knownWorkspace(c) ?? anonymousWorkspace(c);
   options.addRoutes?.(app);
 
-  app.get("/api/examples", (c) => c.json(exampleSummaries));
+  app.get("/api/examples", (c) => c.json(exampleSummaries()));
 
   app.post("/api/exams", async (c) => {
     const input = newExam.safeParse(await body(c));
@@ -106,7 +119,7 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
     const id = await createExam(db, {
       workspaceId,
       kind: review ? "review" : "example",
-      title: review ? "Tekrar" : (questions[0]?.project ?? ""),
+      title: review ? say("Tekrar", "Review") : (questions[0]?.project ?? ""),
       questions,
     });
     if (!knownWorkspace(c)) {
@@ -126,7 +139,15 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
     const id = uuid.safeParse(c.req.param("id"));
     const exam = workspaceId && id.success && (await viewExam(db, workspaceId, id.data));
     if (exam) return c.json(exam);
-    return c.json({ error: "Bu sözlü bulunamadı ya da hazırlığı yarıda kaldı." }, 404);
+    return c.json(
+      {
+        error: say(
+          "Bu sözlü bulunamadı ya da hazırlığı yarıda kaldı.",
+          "This viva was not found, or its preparation stopped halfway.",
+        ),
+      },
+      404,
+    );
   });
 
   app.post("/api/exams/:id/answers/:question", async (c) => {

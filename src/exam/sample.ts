@@ -1,4 +1,5 @@
 import type { AnswerRecord } from "./analysis.ts";
+import { say } from "./language.ts";
 import {
   ANSWERS,
   type Answer,
@@ -9,28 +10,61 @@ import {
   type Topic,
 } from "./types.ts";
 
-const TOLD: [Aspect, Topic, string, string][] = [
+const told = (): [Aspect, Topic, string, string][] => [
   [
     "choice",
     "data-flow",
     "src/orders.ts",
-    "Kayıtları sayfa sayfa mı getiriyoruz, yoksa hepsini birden mi?",
+    say(
+      "Kayıtları sayfa sayfa mı getiriyoruz, yoksa hepsini birden mi?",
+      "Do we fetch the records page by page, or all at once?",
+    ),
   ],
   [
     "choice",
     "data-flow",
     "src/upload.ts",
-    "Excel dosyası sunucuya tek parça mı gidiyor, yoksa bölünerek mi?",
+    say(
+      "Excel dosyası sunucuya tek parça mı gidiyor, yoksa bölünerek mi?",
+      "Does the Excel file go to the server in one piece, or in parts?",
+    ),
   ],
   [
     "limit",
     "boundary",
     "src/download.ts",
-    "İndirirken bir boyut sınırımız var mı, aşınca ne oluyor?",
+    say(
+      "İndirirken bir boyut sınırımız var mı, aşınca ne oluyor?",
+      "Is there a size limit for downloads, and what happens beyond it?",
+    ),
   ],
-  ["why", "concurrency", "src/queue.ts", "Kuyrukta neden aynı anda tek iş çalışıyor?"],
-  ["how", "state", "src/session.ts", "Oturumun süresi dolunca kullanıcı ne görüyor?"],
-  ["limit", "error-handling", "src/retry.ts", "Ödeme servisi cevap vermezse kaç kez deniyoruz?"],
+  [
+    "why",
+    "concurrency",
+    "src/queue.ts",
+    say(
+      "Kuyrukta neden aynı anda tek iş çalışıyor?",
+      "Why does the queue run only one job at a time?",
+    ),
+  ],
+  [
+    "how",
+    "state",
+    "src/session.ts",
+    say(
+      "Oturumun süresi dolunca kullanıcı ne görüyor?",
+      "What does the user see when the session expires?",
+    ),
+  ],
+  [
+    "limit",
+    "error-handling",
+    "src/retry.ts",
+    say(
+      "Ödeme servisi cevap vermezse kaç kez deniyoruz?",
+      "How often do we try when the payment service does not answer?",
+    ),
+  ],
 ];
 
 /** Invented history, so the analysis page can be explored before the first exam. */
@@ -47,8 +81,11 @@ export function sampleRecords(now = new Date()): AnswerRecord[] {
     const outcome: Answer = random() < 0.52 ? "caught" : random() < 0.85 ? "survived" : "hangs";
     return {
       questionId: String(index),
-      project: "örnek-proje",
-      question: "Örnek soru: bu satır değişseydi testler ne yapardı?",
+      project: say("örnek-proje", "sample-project"),
+      question: say(
+        "Örnek soru: bu satır değişseydi testler ne yapardı?",
+        "Sample question: what would the tests do if this line changed?",
+      ),
       topic: TOPICS[Math.floor(random() * TOPICS.length)] ?? "state",
       file: files[Math.floor(random() * files.length)] ?? "src/cart.ts",
       outcome,
@@ -79,8 +116,9 @@ export function sampleRecords(now = new Date()): AnswerRecord[] {
     ];
   }).flat();
   const DAY = 86_400_000;
-  const told = Array.from({ length: 15 }, (_, index): AnswerRecord[] => {
-    const entry = TOLD[index % TOLD.length];
+  const questions = told();
+  const tellings = Array.from({ length: 15 }, (_, index): AnswerRecord[] => {
+    const entry = questions[index % questions.length];
     if (!entry) return [];
     const [aspect, topic, file, question] = entry;
     const exam = 2 + Math.floor((index * 10) / 15);
@@ -89,8 +127,8 @@ export function sampleRecords(now = new Date()): AnswerRecord[] {
     return [
       {
         examId: `sample-${exam}`,
-        questionId: `told-${index % TOLD.length}`,
-        project: "örnek-proje",
+        questionId: `told-${index % questions.length}`,
+        project: say("örnek-proje", "sample-project"),
         file,
         question,
         topic,
@@ -103,5 +141,5 @@ export function sampleRecords(now = new Date()): AnswerRecord[] {
       },
     ];
   }).flat();
-  return [...predictions, ...told];
+  return [...predictions, ...tellings];
 }

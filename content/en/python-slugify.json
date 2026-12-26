@@ -1,0 +1,65 @@
+{
+  "description": "A tool that turns text into something that fits the address bar",
+  "questions": {
+    "python-slugify-1": {
+      "question": "If the range check in `_numeric_reference` becomes `0xD800 <= value < 0xDFFF` instead of `0xD800 <= value <= 0xDFFF`, what do we see when the modern `slugify` tests run?",
+      "explanation": "0xDFFF now falls outside the surrogate range, so `chr(0xDFFF)` produces a lone surrogate. The next filter turns this surrogate into a separator, and the text `xdfff` of the reference `&#xDFFF;` is lost. For the input `&#381; &#xDFFF; &#x17D;` a test expects `z-xdfff-z` but gets `z-z`, so it catches the edit."
+    },
+    "python-slugify-2": {
+      "question": "If the line `rules = tuple((old, new) for old, new in replacements) if replacements else ()` becomes `rules = tuple(replacements) if replacements else ()`, what do the tests do for modern `slugify` calls that use `replacement_stage='both'` and nested iterators?",
+      "explanation": "`tuple(replacements)` opens the outer iterator but keeps the inner iterator objects as they are. The pre stage uses up an inner iterator as `old, new`; when the post stage tries to open the same iterator again it is empty, and a `ValueError` is raised. That is why the tests catch the edit."
+    },
+    "python-slugify-3": {
+      "question": "If `or _is_combining_mark(text[index + 1])` is removed from the condition in `_replace_disallowed_unicode` that keeps a joiner, what happens when the tests run for modern `slugify` calls with `allow_unicode=True`?",
+      "explanation": "None of the tests notices this edit, but the behaviour changes. For the input `a\\u200d\\u0301b` the original code sees the combining mark after the joiner, keeps the joiner and returns `'a\\u200d\\u0301b'`; the edited code turns the joiner and then the mark into a separator and gives `'a-b'`. The edited condition only looks at `isalnum()`, so the `in_word` state breaks and the combining mark no longer counts as part of the word either."
+    },
+    "python-slugify-4": {
+      "question": "If `rstrip` is removed from `word[:remaining].rstrip(''.join(WORD_JOINERS))` on the forced cut line in `_modern_truncate`, what do we see when the modern `slugify` tests run?",
+      "explanation": "None of the current tests catches this edit, because in them the cut never falls right after a joiner. But for the input `'a\\u200db'` with `algorithm='modern', allow_unicode=True, max_length=2`, the original code trims the joiner and returns `'a'`, while the edited code returns `'a\\u200d'`; the output ends in an invisible joiner. `rstrip` is there to clean up a joiner that falls exactly on the cut."
+    },
+    "python-slugify-5": {
+      "question": "What happens if the check for an empty compiled pattern (`re.compile('')`) is removed from `_custom_regex`, so that a pattern with an empty source, which is still truthy, is used directly instead of the default filter? Do the tests notice?",
+      "explanation": "The object `re.compile('')` is truthy, so it gets past the `not regex_pattern` check. Without the extra check the pattern is empty, a separator is added between all characters, and 'hello world' becomes 'h-e-l-l-o- -w-o-r-l-d'. The tests caught this, because they check explicitly that an empty compiled pattern falls back to the default filter."
+    },
+    "python-slugify-tell-1": {
+      "question": "How do letters from Turkish or other alphabets become plain Latin letters in the address?",
+      "explanation": "If the text is already ASCII it is left alone. Otherwise a ready-made library does the conversion: `unidecode` if it is installed, `text_unidecode` if not. With `allow_unicode=True` there is no conversion at all and the letters stay as they are.",
+      "points": [
+        "The conversion is done by the library `unidecode` or `text_unidecode`",
+        "When the text is already ASCII the conversion is skipped",
+        "With `allow_unicode=True` the letters stay as they are"
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"Çiğ köfte\"\nprint(\"PROBE:\", slugify(title, algorithm=\"modern\"))\nprint(\"PROBE:\", slugify(title, algorithm=\"modern\", allow_unicode=True))\n",
+        "output": "cig-kofte\nçiğ-köfte"
+      }
+    },
+    "python-slugify-tell-2": {
+      "question": "Where is the address cut when the title is too long? Can it be cut in the middle of a word?",
+      "explanation": "The default `max_length` is 0, which means no limit. With a limit, the address is cut at exactly that length, in the middle of a word if necessary. With `word_boundary=True` only whole words stay; a word that does not fit is skipped and a later short word may still be added. If you do not want that, `save_order=True` stops at the first word that does not fit.",
+      "points": [
+        "There is no length limit by default",
+        "With a limit, it can cut in the middle of a word",
+        "`word_boundary=True` keeps only whole words",
+        "Without `save_order=True` a word that does not fit is skipped and a later one may be added"
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"new improvement out\"\nfor options in ({}, {\"max_length\": 9}, {\"max_length\": 9, \"word_boundary\": True},\n                {\"max_length\": 9, \"word_boundary\": True, \"save_order\": True}):\n    print(\"PROBE:\", options, slugify(title, algorithm=\"modern\", **options))\n",
+        "output": "{} new-improvement-out\n{'max_length': 9} new-impro\n{'max_length': 9, 'word_boundary': True} new-out\n{'max_length': 9, 'word_boundary': True, 'save_order': True} new"
+      }
+    },
+    "python-slugify-tell-3": {
+      "question": "If the new algorithm works more correctly, why is it not the default?",
+      "explanation": "Many live sites depend on the addresses the old algorithm produced. If the output changes, the same title gives a different address. So the old way was frozen in `_legacy.py` and stayed the default; whoever wants the new behaviour turns it on with `algorithm='modern'`.",
+      "points": [
+        "Live sites depend on the old output",
+        "The old way was frozen and stayed the default",
+        "The new one is turned on with `algorithm='modern'`"
+      ],
+      "check": {
+        "program": "from slugify import slugify\n\ntitle = \"Tom &AMP; Jerry &#X41;\"\nprint(\"PROBE: default\", slugify(title))\nprint(\"PROBE: modern    \", slugify(title, algorithm=\"modern\"))\n",
+        "output": "default tom-amp-jerry-x41\nmodern     tom-amp-jerry-a"
+      }
+    }
+  }
+}

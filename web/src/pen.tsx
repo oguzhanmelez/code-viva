@@ -1,3 +1,5 @@
+import { say } from "./language.ts";
+
 /** Everything drawn by hand: blue is the developer's pen, red is the examiner's. */
 
 export function Circle() {
@@ -44,7 +46,7 @@ export function Underline() {
 export function Grade({ value }: { value: number }) {
   return (
     <p className="grade">
-      <span className="visually-hidden">Notun: </span>
+      <span className="visually-hidden">{say("Notun:", "Your grade:")} </span>
       {value}
       <svg viewBox="0 0 200 130" preserveAspectRatio="none" aria-hidden="true">
         <path

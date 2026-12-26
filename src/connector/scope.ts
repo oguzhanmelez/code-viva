@@ -5,6 +5,7 @@ import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
 import { type Change, wholeFiles } from "../core/change.ts";
 import { listProjectFiles } from "../core/project.ts";
+import { say } from "../exam/language.ts";
 import type { ProjectFile } from "../exam/types.ts";
 import { VivaError } from "./errors.ts";
 import {
@@ -57,7 +58,13 @@ export async function resolveScope(folder: string, scope: Scope): Promise<Subjec
     scope.kind === "commit"
       ? ((await tryGit(folder, "rev-parse", "--verify", `${head}^1`)) ?? EMPTY_TREE)
       : await git(folder, "merge-base", await revision(folder, scope.base), head).catch((cause) => {
-          throw new VivaError("Bu dal ile ana dalın ortak bir başlangıcı yok.", cause);
+          throw new VivaError(
+            say(
+              "Bu dal ile ana dalın ortak bir başlangıcı yok.",
+              "This branch and the main branch have no common start.",
+            ),
+            cause,
+          );
         });
   const checkout = await mkdtemp(join(tmpdir(), "code-viva-checkout-"));
   const dispose = () => rm(checkout, { recursive: true, force: true });
@@ -81,21 +88,33 @@ async function revision(folder: string, name: string): Promise<string> {
   const id = name.startsWith("-")
     ? undefined
     : await tryGit(folder, "rev-parse", "--verify", `${name}^{commit}`);
-  if (!id) throw new VivaError(`"${name}" bu projede bulunamadı.`);
+  if (!id)
+    throw new VivaError(
+      say(`"${name}" bu projede bulunamadı.`, `"${name}" was not found in this project.`),
+    );
   return id;
 }
 
 async function readPart(folder: string, paths: string[]) {
   const top = await git(folder, "rev-parse", "--show-toplevel").catch((cause) => {
-    throw new VivaError("Bu klasör bir git deposu değil.", cause);
+    throw new VivaError(
+      say("Bu klasör bir git deposu değil.", "This folder is not a git repository."),
+      cause,
+    );
   });
   const inside = (file: string) =>
     paths.some((path) => path === "." || file === path || file.startsWith(`${path}/`));
   const files = (await listProjectFiles(top)).filter((file) => inside(file) && isExaminable(file));
-  if (files.length === 0) throw new VivaError("Seçtiğin bölümde sorulacak kod yok.");
+  if (files.length === 0)
+    throw new VivaError(
+      say("Seçtiğin bölümde sorulacak kod yok.", "The part you chose has no code to ask about."),
+    );
   if (files.length > MAX_PART_FILES) {
     throw new VivaError(
-      `Seçtiğin bölümde ${files.length} dosya var. Daha küçük bir bölüm seç (en fazla ${MAX_PART_FILES}).`,
+      say(
+        `Seçtiğin bölümde ${files.length} dosya var. Daha küçük bir bölüm seç (en fazla ${MAX_PART_FILES}).`,
+        `The part you chose has ${files.length} files. Choose a smaller one (at most ${MAX_PART_FILES}).`,
+      ),
     );
   }
   const root = await findProjectRoot(join(top, commonFolder(files)));

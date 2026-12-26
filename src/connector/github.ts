@@ -3,6 +3,7 @@ import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { say } from "../exam/language.ts";
 import type { RepoSummary } from "../exam/types.ts";
 import { VivaError } from "./errors.ts";
 import { dataFolder } from "./settings.ts";
@@ -82,15 +83,37 @@ async function api<T>(schema: z.ZodType<T>, path: string): Promise<T> {
     },
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
   }).catch((cause) => {
-    throw new VivaError("GitHub'a ulaşılamadı. İnternet bağlantını kontrol et.", cause);
+    throw new VivaError(
+      say(
+        "GitHub'a ulaşılamadı. İnternet bağlantını kontrol et.",
+        "GitHub cannot be reached. Check your internet connection.",
+      ),
+      cause,
+    );
   });
   if (response.status === 404) {
-    throw new VivaError("Bu depo bulunamadı. Herkese açık olduğundan emin ol.");
+    throw new VivaError(
+      say(
+        "Bu depo bulunamadı. Herkese açık olduğundan emin ol.",
+        "This repository was not found. Make sure it is public.",
+      ),
+    );
   }
   if (response.status === 403 || response.status === 429) {
-    throw new VivaError("GitHub bu saatlik istek sınırına ulaştı. Biraz sonra tekrar dene.");
+    throw new VivaError(
+      say(
+        "GitHub bu saatlik istek sınırına ulaştı. Biraz sonra tekrar dene.",
+        "The hourly GitHub request limit is reached. Try again a little later.",
+      ),
+    );
   }
-  if (!response.ok) throw new VivaError(`GitHub beklenmeyen bir cevap verdi (${response.status}).`);
+  if (!response.ok)
+    throw new VivaError(
+      say(
+        `GitHub beklenmeyen bir cevap verdi (${response.status}).`,
+        `GitHub gave an unexpected answer (${response.status}).`,
+      ),
+    );
   return schema.parse(await response.json());
 }
 
@@ -173,9 +196,20 @@ export async function syncRepo(link: RepoLink, maxKb = MAX_REPO_KB): Promise<{ f
 async function sync(link: RepoLink, folder: string, maxKb: number): Promise<{ folder: string }> {
   const { owner, name } = link;
   const repo = await api(repoSchema, `/repos/${owner}/${name}`);
-  if (repo.private) throw new VivaError("Şimdilik yalnızca herkese açık depolar kullanılabilir.");
+  if (repo.private)
+    throw new VivaError(
+      say(
+        "Şimdilik yalnızca herkese açık depolar kullanılabilir.",
+        "Only public repositories can be used for now.",
+      ),
+    );
   if (repo.size > maxKb) {
-    throw new VivaError(`Bu depo çok büyük (${Math.round(repo.size / 1000)} MB).`);
+    throw new VivaError(
+      say(
+        `Bu depo çok büyük (${Math.round(repo.size / 1000)} MB).`,
+        `This repository is too large (${Math.round(repo.size / 1000)} MB).`,
+      ),
+    );
   }
   const known = await stat(join(folder, ".git")).then(
     () => true,
@@ -193,7 +227,13 @@ async function sync(link: RepoLink, folder: string, maxKb: number): Promise<{ fo
   } catch (cause) {
     // Half a copy would be taken for a complete one next time.
     if (!known) await rm(folder, { recursive: true, force: true });
-    throw new VivaError("Depo indirilemedi. Biraz sonra tekrar dene.", cause);
+    throw new VivaError(
+      say(
+        "Depo indirilemedi. Biraz sonra tekrar dene.",
+        "The repository could not be downloaded. Try again a little later.",
+      ),
+      cause,
+    );
   }
   return { folder };
 }
@@ -205,7 +245,10 @@ export async function fetchPull(
 ): Promise<{ head: string; base: string }> {
   const ref = `refs/pull/${pull.number}/head`;
   await git(["fetch", "-q", "origin", `+${ref}:${ref}`], folder).catch((cause) => {
-    throw new VivaError(`${pull.number} numaralı PR indirilemedi.`, cause);
+    throw new VivaError(
+      say(`${pull.number} numaralı PR indirilemedi.`, `PR ${pull.number} could not be downloaded.`),
+      cause,
+    );
   });
   return { head: ref, base: pull.base.sha };
 }

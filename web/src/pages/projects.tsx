@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import { Failure, useLoad } from "../components.tsx";
 import { ConnectForm } from "../connect.tsx";
 import { TOPIC_LABELS } from "../labels.ts";
+import { say } from "../language.ts";
 import { calm, useMedia } from "../motion.ts";
 import { ProjectMap } from "../opening/project-map.tsx";
 import { Link, navigate } from "../router.tsx";
@@ -35,10 +36,14 @@ export function ProjectsPage() {
   }, [current, maps]);
   return (
     <div className="home">
-      <section className="board shelf" aria-label="Projelerin">
+      <section className="board shelf" aria-label={say("Projelerin", "Your projects")}>
         <ProjectMap files={current ? maps[current] : undefined} insets={wide ? BESIDE : ABOVE} />
         <div className="wall">
-          <h1>{session && projects?.length === 0 ? "İlk projeni bağla." : "Hangi proje?"}</h1>
+          <h1>
+            {session && projects?.length === 0
+              ? say("İlk projeni bağla.", "Connect your first project.")
+              : say("Hangi proje?", "Which project?")}
+          </h1>
           {projects && projects.length > 0 && (
             <ul className="own-projects">
               {projects.map(({ id, name, source }) => (
@@ -59,7 +64,7 @@ export function ProjectsPage() {
             <p role="alert">
               {error}{" "}
               <button type="button" className="link" onClick={reload}>
-                Tekrar dene
+                {say("Tekrar dene", "Try again")}
               </button>
             </p>
           )}
@@ -92,8 +97,13 @@ function Examples() {
   return (
     <section className="page" aria-labelledby="examples">
       <div className="section-title">
-        <h2 id="examples">Önce denemek istersen</h2>
-        <p>Üç açık kaynak projeden hazır sorular. Beş soru, birkaç dakika.</p>
+        <h2 id="examples">{say("Önce denemek istersen", "Want to try it first?")}</h2>
+        <p>
+          {say(
+            "Üç açık kaynak projeden hazır sorular. Beş soru, birkaç dakika.",
+            "Ready questions from three open source projects. Five questions, a few minutes.",
+          )}
+        </p>
       </div>
       {error && <Failure message={error} onRetry={reload} />}
       {failure && <p role="alert">{failure}</p>}
@@ -104,16 +114,16 @@ function Examples() {
             className={starting === example.slug ? "notebook open" : "notebook"}
           >
             <div className="leaf" aria-hidden="true">
-              Soru 1
+              {say("Soru 1", "Question 1")}
             </div>
             <div className="cover">
               <div className="label">
                 <h3>{example.name}</h3>
                 <p>{example.description}</p>
                 <dl>
-                  <dt>Dili</dt>
+                  <dt>{say("Dili", "Language")}</dt>
                   <dd>{example.language}</dd>
-                  <dt>Konuları</dt>
+                  <dt>{say("Konuları", "Topics")}</dt>
                   <dd>{example.topics.map((topic) => TOPIC_LABELS[topic]).join(", ")}</dd>
                 </dl>
                 <button
@@ -121,12 +131,19 @@ function Examples() {
                   className="button"
                   disabled={starting !== undefined}
                   onClick={() => start(example.slug)}
-                  aria-label={`${example.name} sözlüsüne başla`}
+                  aria-label={say(
+                    `${example.name} sözlüsüne başla`,
+                    `Start the ${example.name} viva`,
+                  )}
                 >
-                  {starting === example.slug ? "Hazırlanıyor…" : "Sözlüye başla"}
+                  {starting === example.slug
+                    ? say("Hazırlanıyor…", "Preparing…")
+                    : say("Sözlüye başla", "Start the viva")}
                 </button>
               </div>
-              <a href={example.repo}>Kaynak kodu ({example.license})</a>
+              <a href={example.repo}>
+                {say("Kaynak kodu", "Source code")} ({example.license})
+              </a>
             </div>
           </li>
         ))}

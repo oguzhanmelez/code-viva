@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { SelfRating } from "../../src/exam/types.ts";
 import { formatDate, TOLD_LABELS } from "./labels.ts";
+import { lower, say } from "./language.ts";
 
 export interface Table {
   head: string[];
@@ -21,7 +22,7 @@ export function ChartCard(props: {
       <p className="muted">{note}</p>
       {children}
       <details>
-        <summary>Tablo olarak göster</summary>
+        <summary>{say("Tablo olarak göster", "Show as a table")}</summary>
         <div className="table-scroll">
           <table>
             <thead>
@@ -76,9 +77,9 @@ export function Marks(props: { known: number; wrong: number; open: number }) {
 
 export function MarkKey() {
   const items = [
-    ["tick", TICK, "doğru"],
-    ["cross", CROSS, "yanlış"],
-    ["cross sure", CROSS, "emindin ama yanlış"],
+    ["tick", TICK, say("doğru", "right")],
+    ["cross", CROSS, say("yanlış", "wrong")],
+    ["cross sure", CROSS, say("emindin ama yanlış", "certain but wrong")],
   ] as const;
   return (
     <ul className="mark-key">
@@ -126,7 +127,7 @@ export function MoonKey() {
           <svg viewBox="-9 -9 18 18" aria-hidden="true">
             <Moon rating={rating} />
           </svg>
-          {TOLD_LABELS[rating].toLocaleLowerCase("tr")}
+          {lower(TOLD_LABELS[rating])}
         </li>
       ))}
     </ul>
@@ -164,7 +165,11 @@ export function ReviewCalendar({ dates }: { dates: string[] }) {
         ))}
       </ol>
       <figcaption className="muted">
-        Önümüzdeki iki haftada tekrar gelecek sorular{later > 0 && `. ${later} soru daha sonra`}.
+        {say(
+          "Önümüzdeki iki haftada tekrar gelecek sorular",
+          "Questions that come back in the next two weeks",
+        )}
+        {later > 0 && say(`. ${later} soru daha sonra`, `. ${later} more after that`)}.
       </figcaption>
     </figure>
   );

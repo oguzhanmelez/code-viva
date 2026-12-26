@@ -58,7 +58,8 @@ export async function findListings(root: string, change: Change): Promise<Listin
   return found;
 }
 
-const ASKS_HOW_MANY = /sayfa|parça|birden|tek sefer|topluca|hepsi|tamamı|tümü/iu;
+const ASKS_HOW_MANY =
+  /sayfa|parça|birden|tek sefer|topluca|hepsi|tamamı|tümü|\b(pages?|batch(es)?|chunks?|at once|in one go|at a time|everything)\b/iu;
 
 /** True for "page by page, or all at once?" when it rests on a line that decides it. */
 export const asksAboutListing = (

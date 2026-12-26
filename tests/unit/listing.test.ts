@@ -55,6 +55,8 @@ test("a question about who sees the list does not count", () => {
   const evidence = [{ file: "a.ts", text: "  take: 10,\n" }];
   const ask = (question: string, quotes = evidence) =>
     asksAboutListing(listings, { aspect: "choice", question, evidence: quotes });
+  expect(ask("Do we fetch the records page by page, or all at once?")).toBe(true);
+  expect(ask("Does everybody see all records, or only their own?")).toBe(false);
   const paging = "Kayıtlar sayfa sayfa mı geliyor, yoksa hepsi birden mi?";
   expect(ask(paging)).toBe(true);
   expect(ask("Listede herkes aynı kayıtları mı görüyor, yoksa kişiye göre değişiyor mu?")).toBe(

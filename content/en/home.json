@@ -1,0 +1,24 @@
+{
+  "teaser": {
+    "question": "If the condition `if (removeCount > 0)` in `resize()` becomes `if (removeCount > 1)`, what do we see when the project's tests run?",
+    "explanation": "The tests do not check the `onEviction` call for a `resize()` that drops exactly one item, so all tests pass. When we write `a`, `b`, `c` with `maxSize: 3` and call `resize(2)`, `removeCount` is 1: in the original code `onEviction` is called once with `'a'`, the items are `['b','c']` and `size` is 2. In the edited code the caches also end up as `['b','c']`, but because `removeCount > 1` is false `onEviction` is never called and the list of reported items stays empty."
+  },
+  "walk": [
+    {
+      "question": "What happens when the cache is full?",
+      "answer": "The oldest group is dropped. The full group becomes the old one, and an empty group takes its place."
+    },
+    {
+      "question": "We gave it `maxSize: 2` and wrote three items. How many are in memory?",
+      "answer": "Three. When the code ran it printed `items held 3`, `size 2`: `maxSize` is not a strict limit."
+    },
+    {
+      "question": "If `<` became `<=`, would the tests notice?",
+      "answer": "They would: the test `.set() - limit` fails. If they did not, we would have found something the tests cannot see."
+    },
+    {
+      "question": "When somebody asks, your answer is ready.",
+      "answer": "After the viva you keep all the answers, each one with the lines it rests on."
+    }
+  ]
+}

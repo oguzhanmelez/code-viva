@@ -292,7 +292,8 @@ export async function createStage(canvas: HTMLCanvasElement) {
   };
   const theme = matchMedia("(prefers-color-scheme: dark)");
   paint();
-  const wall = new Mesh(new PlaneGeometry(140, 110), board);
+  // Wider than any view: in a low window the map is looked at from far away.
+  const wall = new Mesh(new PlaneGeometry(500, 400), board);
   wall.position.y = -14;
   flat(wall, 0);
 

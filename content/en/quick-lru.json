@@ -1,0 +1,64 @@
+{
+  "description": "A small cache that keeps the most recently used items",
+  "questions": {
+    "quick-lru-1": {
+      "question": "If the condition `if (removeCount < 0)` in `resize()` becomes `if (removeCount <= 0)`, what happens when the project's tests run?",
+      "explanation": "No test calls `resize()` in a situation where `removeCount` is zero, so all tests pass. Yet when we write `a`, `b`, `c` with `maxSize: 3` and call `resize(3)`, `removeCount` is 0: in the original code the `else` branch runs, `__oldCache` holds 3 items, and `get('a')` moves that item to the recent cache, which makes the order `['b','c','a']`. In the edited code the `<= 0` branch runs, the items go into `#cache`, `__oldCache` stays empty, and `get('a')` leaves the order at `['a','b','c']`."
+    },
+    "quick-lru-2": {
+      "question": "If the condition `if (item === undefined)` in `getOrInsertComputed()` becomes `if (item === undefined || item.value === undefined)`, what is the result when the tests run?",
+      "explanation": "No test calls `getOrInsertComputed()` while `undefined` is stored as the value of an existing key, so the tests pass. But after `set('a', undefined)`, calling `getOrInsertComputed('a', ...)` in the original code finds an `item` that is an object, so the condition is false: the callback does not run, the result is `undefined` and `calls` stays 0. In the edited code `item.value === undefined` is true, so the callback runs once, the value `'computed'` is written and the result is `'computed'`."
+    },
+    "quick-lru-4": {
+      "question": "If the condition `if (this.#cache.size < this.#maxSize)` in `#set()` becomes `if (this.#cache.size <= this.#maxSize)`, what happens when the tests run?",
+      "explanation": "When `#set()` returns on `<=` after adding the item, the rotation comes one write late once the recent cache holds exactly `maxSize` items; in the original code it does not return at `size == maxSize`, and the swap with the old cache happens at once. So the capacity, the order of evictions and the order of iteration all shift by one write; for example, when a third item is written with `maxSize: 2`, the old items that should be gone and the value of `size` no longer match. Many tests check situations around this limit, so many of them fail."
+    },
+    "quick-lru-5": {
+      "question": "What happens if the check `!Number.isNaN(item.expiry)` is removed from the `hasExpiry` function and only `item.expiry !== undefined` stays? This decides what happens when an item gets `NaN` as its maxAge.",
+      "explanation": "In `set`, a `NaN` maxAge produces a `NaN` expiry. Without the check `hasExpiry` returns true, and `expiresIn` gives `NaN` instead of `Infinity`. The tests check directly that `NaN` means no expiration, so the change was caught."
+    },
+    "quick-lru-6": {
+      "question": "What happens if the filter in `#emitEvictions` is reduced to just `!this.#cache.has(key)`, so that the check for a key that is also in the old cache is gone?",
+      "explanation": "When the same key is written again, a stale copy stays in the old cache while the key is still in the recent cache. The filter must not report this stale copy as an eviction. Without the check the stale value reaches onEviction, and the tests caught exactly that: 'onEviction is not called for a key that is still cached'."
+    },
+    "quick-lru-tell-1": {
+      "question": "When the cache is full, how does it find the items that have not been used for the longest time? Does it sort on every read?",
+      "explanation": "There is no sorting. Items live in two `Map`s: newly written ones in `#cache`, the previous round in `#oldCache`. When `#cache` reaches the limit it takes the place of the old one, and whatever was still in `#oldCache` is dropped. Reading an item from the old one moves it to the new one, so items in use stay.",
+      "points": [
+        "Items are kept in two separate `Map`s",
+        "When the new one is full it replaces the old one, and what was left in the old one is dropped",
+        "An item that is read moves from the old one to the new one, so it stays"
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({ maxSize: 2 });\ncache.set(\"a\", 1).set(\"b\", 2).set(\"c\", 3);\ncache.get(\"a\"); // used again, so it should stay\nfor (const key of [\"a\", \"b\", \"c\"]) {\n  console.log(\"PROBE:\", key, cache.has(key) ? \"kept\" : \"dropped\");\n}\n",
+        "output": "a kept\nb dropped\nc kept"
+      }
+    },
+    "quick-lru-tell-2": {
+      "question": "We gave the cache `maxSize: 2`. How many items can really be in memory at most?",
+      "explanation": "More than the number you gave. Until the new `Map` reaches the limit, the old one stays in memory too; with `maxSize: 2` there can be 3 items at the same time, and with larger limits this gets close to twice the limit. `size` does not show it: it caps its result at `maxSize` and says 2.",
+      "points": [
+        "`maxSize` is not a strict upper limit",
+        "The new and the old `Map` are in memory at the same time, so the total can get close to twice the limit",
+        "`size` does not show the extra items, it stays at `maxSize`"
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({ maxSize: 2 });\ncache.set(\"a\", 1).set(\"b\", 2).set(\"c\", 3);\nconsole.log(\"PROBE: items held\", [...cache.keys()].length);\nconsole.log(\"PROBE: size\", cache.size);\n",
+        "output": "items held 3\nsize 2"
+      }
+    },
+    "quick-lru-tell-3": {
+      "question": "Why is `onEviction`, which reports a dropped item, called only after the cache has been renewed?",
+      "explanation": "`onEviction` is code we did not write, and it can throw an error. First the two `Map`s swap places, then the report goes out. So even after an error the cache is consistent: the new item is in, the dropped one is gone. The error still reaches the code that called `set`.",
+      "points": [
+        "`onEviction` can throw an error",
+        "The swap is finished first, so the cache is never left half done",
+        "The error is not swallowed, it reaches whoever called `set`"
+      ],
+      "check": {
+        "program": "import QuickLRU from \"./index.js\";\n\nconst cache = new QuickLRU({\n  maxSize: 1,\n  onEviction() {\n    throw new Error(\"full\");\n  },\n});\ncache.set(\"a\", 1);\ntry {\n  cache.set(\"b\", 2);\n} catch (error) {\n  console.log(\"PROBE: set threw:\", error.message);\n}\nconsole.log(\"PROBE: has a\", cache.has(\"a\"));\nconsole.log(\"PROBE: has b\", cache.has(\"b\"));\n",
+        "output": "set threw: full\nhas a false\nhas b true"
+      }
+    }
+  }
+}

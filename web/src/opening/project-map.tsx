@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { say } from "../language.ts";
 import type { MapFile } from "./layout.ts";
 import type { Hovered, Insets, MapScene } from "./map.ts";
 import { canPlay } from "./opening.tsx";
@@ -7,7 +8,8 @@ import { canPlay } from "./opening.tsx";
 export function ProjectMap(props: {
   files: MapFile[] | undefined;
   marked?: string[];
-  insets: Insets;
+  /** The part of the picture that something else covers; a function when that depends on the page. */
+  insets: Insets | (() => Insets);
   onPick?: (path: string) => void;
 }) {
   const { files, marked, insets, onPick } = props;
@@ -36,7 +38,10 @@ export function ProjectMap(props: {
     import("./map.ts")
       .then(({ createMap }) =>
         createMap(element, {
-          insets: () => latest.current.insets,
+          insets: () => {
+            const { insets } = latest.current;
+            return typeof insets === "function" ? insets() : insets;
+          },
           onHover: setHovered,
           onPick: (path) => latest.current.onPick?.(path),
         }),
@@ -78,7 +83,7 @@ export function ProjectMap(props: {
       <canvas ref={canvas} />
       {hovered && (
         <span className="map-name" style={{ left: hovered.x, top: hovered.y }}>
-          {hovered.path === "." ? "ana klasör" : hovered.path}
+          {hovered.path === "." ? say("ana klasör", "main folder") : hovered.path}
         </span>
       )}
     </div>

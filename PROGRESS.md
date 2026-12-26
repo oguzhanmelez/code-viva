@@ -105,8 +105,8 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - [x] **6c. Açılış sahnesi:** kaydırdıkça ilerleyen tek 3B sahne. *Kanıt: masaüstü, telefon boyutu, koyu tema ve sahnesiz hâl tarayıcıda görüldü*
 - [x] **6d. Proje bağlama ve kapsam:** GitHub linki ya da klasör; PR, commit, dal, bölüm, gönderilmemiş değişiklik; "Ne olur?" soruları ve "Sorarlarsa". *Kanıt: `quick-lru` ve `zod` gerçek GitHub linkiyle bağlandı; akış gerçek süreç, git ve Docker ile uçtan uca test ediliyor; gerçek modelle bir sözlü hazırlandı (bölüm 8)*
 - [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
-- [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi. **Denenmeyen:** gerçek GitHub girişi ve canlıda kendi projesinden sözlü*
-- [ ] **7b. İngilizce desteği (yayından sonra):** arayüz, AI'ın yazdığı soru ve cevaplar, hazır projelerin soruları
+- [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi, gerçek GitHub girişi canlıda çalıştı. **Denenmeyen:** canlıda kendi projesinden sözlü*
+- [ ] **7b. İngilizce desteği:** arayüz, sunucu mesajları, hazır projelerin soruları, AI'ın yazdığı soru ve cevaplar. *Kod bitti. Kanıt: birim testleri iki dili de denetliyor; ana sayfa, projeler, proje, sözlü, sonuç ve analiz tarayıcıda İngilizce görüldü. **Denenmeyen:** gerçek modelin yazdığı İngilizce sorunun kalitesi. `viva` komutu, MCP ve belgeler Türkçe kaldı*
 - [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme
 - [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video
 
@@ -172,6 +172,11 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Kurulumda yalnız npm ve PyPI adresleri açık, sonra ağ tamamen kapanır; kapanmazsa makine silinir | Yabancı kod internete çıkamasın |
 | Sanal makinelere kendi aylık sınırımız var, Vercel anahtarı tek projeye yetkili | Aynı Vercel hesabında başka bir site de var; kotayı doldurmak ya da anahtarı sızdırmak onu etkilememeli |
 | Vercel Sandbox'ta Go çalıştırılmaz, Go projesine yalnız okuma soruları sorulur | Hazır makinelerde Go yok |
+| İki dil kodda yan yana durur: `say("Türkçe", "English")` | Ayrı çeviri dosyasında eksik kalan metin fark edilmez; böyle iki dil birlikte değişir |
+| Dil çerezde tutulur, değişince sayfa yenilenir | Sunucu da aynı dilde cevap versin; sözlüler sunucuda durduğu için yenilemede bir şey kaybolmaz |
+| Sözlü, hazırlandığı dilde kalır | Sonradan çevirmek için AI'a yeniden sormak gerekir; o cevap denetlenmemiş olur |
+| Hazır soruların çevirisi ayrı dosyada, sonuçlar tek yerde | Çeviri ölçülmüş sonucu değiştiremesin; testi var |
+| Bağlı depolar da GitHub listesinde "projelerinde var" diye görünür | Listeden çıkarınca kullanıcı deposunun kapalı olduğunu sandı |
 | Sunucu günlüğüne maliyet ve adım sayısı yazılır, kod yazılmaz | Harcama izlensin, kimsenin kodu birikmesin |
 
 **Denerken bulunanlar:**
@@ -181,6 +186,9 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - Vercel'in gerçek makinesinde `timeout` komutu arka plandaki programları kapatmıyordu; 3 saniyelik sınır 60 saniyeye çıktı. Süreyi artık kendi küçük betiğimiz tutuyor. Docker'daki deneme bunu göstermemişti, gerçek makine gösterdi.
 - Gerçek Vercel makinesinde JavaScript ve Python örnek projeleri denendi: kurulum 3-5 saniye, sonra internet kapalı, içeride anahtar yok, bir projenin tamamı yaklaşık 6 saniye işlemci harcadı.
 - Canlı sitede "İlk projeni bağla." başlığının noktası ve kuyrukları kesik çıkıyordu; tebeşir dokusu harf kutusunun dışını siliyordu. Düzeltildi.
+- Hazır sorulardaki sekiz küçük programın İngilizcesi elle yazılmadı, kapalı ortamda yeniden çalıştırıldı. Türkçeleri de kayıttakiyle aynı sonucu verdi.
+- Çevrilmemiş metni yalnız Türkçe harflerle aramak "Notun:" kelimesini kaçırdı; ekranda görüldü, sonra `say` dışında kalan bütün metinler tarandı.
+- Geniş ama basık pencerede proje haritası başlığın üstüne biniyordu; boşluk sabit orandı, artık başlığın gerçek yüksekliğinden hesaplanıyor. Kamera uzaklaşınca 3B tahtanın kenarı göründü, tahta büyütüldü.
 - Ücretsiz Render'ın işlemcisi kadar kısıtlanınca (0,1 çekirdek) site 28 saniyede açıldı. Uykudan ilk uyanış yavaş olacak.
 - Sunucu, sözlü hazırlanırken yeniden başlarsa sözlü kaybolur ve ayrılan 0,05 $ geri dönmez. Kabul edildi.
 

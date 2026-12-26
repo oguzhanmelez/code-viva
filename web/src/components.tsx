@@ -3,6 +3,7 @@ import type { DiffLine } from "../../src/core/diff-view.ts";
 import { ANSWERS, type Answer, type Reveal, type ScenarioView } from "../../src/exam/types.ts";
 import { dedent, tokenize } from "./code.ts";
 import { ANSWER_LABELS } from "./labels.ts";
+import { say } from "./language.ts";
 import { Circle, Mark } from "./pen.tsx";
 
 export function useLoad<T>(load: () => Promise<T>, initial?: T) {
@@ -23,20 +24,27 @@ export function Failure({ message, onRetry }: { message: string; onRetry: () => 
         <Prose text={message} />
       </p>
       <button type="button" className="button" onClick={onRetry}>
-        Tekrar dene
+        {say("Tekrar dene", "Try again")}
       </button>
     </section>
   );
 }
 
 const SIGNS = { same: " ", quoted: " ", removed: "−", added: "+" };
-const SPOKEN = { same: "", quoted: "", removed: "Eski satır: ", added: "Yeni satır: " };
+const SPOKEN = {
+  same: "",
+  quoted: "",
+  removed: say("Eski satır: ", "Old line: "),
+  added: say("Yeni satır: ", "New line: "),
+};
 
 /** What the examiner chalks next to the changed line once the answer is locked. */
 export function boardNote({ outcome, failingTests }: Pick<Reveal, "outcome" | "failingTests">) {
-  if (outcome === "survived") return "kimse fark etmedi";
-  if (outcome === "hangs") return "burada takıldı";
-  return failingTests.length > 1 ? `${failingTests.length} test yakaladı` : "bir test yakaladı";
+  if (outcome === "survived") return say("kimse fark etmedi", "nobody noticed");
+  if (outcome === "hangs") return say("burada takıldı", "got stuck here");
+  return failingTests.length > 1
+    ? say(`${failingTests.length} test yakaladı`, `${failingTests.length} tests caught it`)
+    : say("bir test yakaladı", "one test caught it");
 }
 
 /** The code on the board. With `write`, the edit is chalked in while the page opens. */
@@ -128,7 +136,7 @@ export function AnswerChoices<T extends string>(props: {
 }) {
   return (
     <fieldset className="choices">
-      <legend className="visually-hidden">Ne olur?</legend>
+      <legend className="visually-hidden">{say("Ne olur?", "What happens?")}</legend>
       {props.choices.map(({ value, label }, index) => (
         <label key={value} className="choice">
           <input
@@ -160,14 +168,22 @@ export function Verdict(props: { correct: boolean; answer: Answer; reveal: Revea
         <div>
           <h2>{ANSWER_LABELS[outcome].result}</h2>
           <p>
-            {correct ? "Bildin." : "Bilemedin."} Cevabın:{" "}
+            {correct ? say("Bildin.", "Correct.") : say("Bilemedin.", "Not this time.")}{" "}
+            {say("Cevabın:", "Your answer:")}{" "}
             <span className="pen">{ANSWER_LABELS[answer].choice}</span>
           </p>
         </div>
       </div>
       {failingTests.length > 0 && (
         <div className="evidence">
-          <h3>Kırılan {failingTests.length > 1 ? `${failingTests.length} test` : "test"}</h3>
+          <h3>
+            {failingTests.length > 1
+              ? say(
+                  `Kırılan ${failingTests.length} test`,
+                  `The ${failingTests.length} tests that failed`,
+                )
+              : say("Kırılan test", "The test that failed")}
+          </h3>
           <ul>
             {failingTests.slice(0, 3).map((name) => (
               <li key={name}>
@@ -175,18 +191,30 @@ export function Verdict(props: { correct: boolean; answer: Answer; reveal: Revea
               </li>
             ))}
           </ul>
-          {failingTests.length > 3 && <p>ve {failingTests.length - 3} test daha</p>}
+          {failingTests.length > 3 && (
+            <p>
+              {say(
+                `ve ${failingTests.length - 3} test daha`,
+                `and ${failingTests.length - 3} more`,
+              )}
+            </p>
+          )}
         </div>
       )}
       {proof && (
         <div className="evidence">
-          <h3>Ama davranış değişti: bu bir test açığı</h3>
+          <h3>
+            {say(
+              "Ama davranış değişti: bu bir test açığı",
+              "But the behaviour changed: this is a gap in the tests",
+            )}
+          </h3>
           <dl>
-            <dt>Önce</dt>
+            <dt>{say("Önce", "Before")}</dt>
             <dd>
               <code>{proof.original}</code>
             </dd>
-            <dt>Sonra</dt>
+            <dt>{say("Sonra", "After")}</dt>
             <dd>
               <code>{proof.mutated}</code>
             </dd>
@@ -197,7 +225,10 @@ export function Verdict(props: { correct: boolean; answer: Answer; reveal: Revea
         <Prose text={explanation} />
       </p>
       <p className="muted small">
-        Sonuç, kod kapalı ortamda çalıştırılarak bulundu. Açıklamayı AI yazdı.
+        {say(
+          "Sonuç, kod kapalı ortamda çalıştırılarak bulundu. Açıklamayı AI yazdı.",
+          "The result comes from running the code in a closed sandbox. The AI wrote the explanation.",
+        )}
       </p>
     </div>
   );
@@ -217,7 +248,8 @@ export function RunVerdict(props: { correct: boolean; chosen: string; question: 
             <Prose text={question.options[reveal.correctOption] ?? ""} />
           </h2>
           <p>
-            {correct ? "Bildin." : "Bilemedin."} Cevabın:{" "}
+            {correct ? say("Bildin.", "Correct.") : say("Bilemedin.", "Not this time.")}{" "}
+            {say("Cevabın:", "Your answer:")}{" "}
             <span className="pen">
               <Prose text={chosen} />
             </span>
@@ -225,12 +257,12 @@ export function RunVerdict(props: { correct: boolean; chosen: string; question: 
         </div>
       </div>
       <div className="evidence">
-        <h3>Kod çalıştırılınca</h3>
+        <h3>{say("Kod çalıştırılınca", "When the code runs")}</h3>
         <p>
           <code>{reveal.output}</code>
         </p>
         <details>
-          <summary>Çalıştırılan program</summary>
+          <summary>{say("Çalıştırılan program", "The program that ran")}</summary>
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: long programs scroll */}
           <pre tabIndex={0}>{reveal.program}</pre>
         </details>
@@ -239,7 +271,10 @@ export function RunVerdict(props: { correct: boolean; chosen: string; question: 
         <Prose text={reveal.explanation} />
       </p>
       <p className="muted small">
-        Doğru şıkkı programın çıktısı belirledi. Soruyu ve açıklamayı AI yazdı.
+        {say(
+          "Doğru şıkkı programın çıktısı belirledi. Soruyu ve açıklamayı AI yazdı.",
+          "The program's output decided which option is right. The AI wrote the question and the explanation.",
+        )}
       </p>
     </div>
   );

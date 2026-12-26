@@ -1,13 +1,18 @@
 import { useCallback, useState } from "react";
-import teaser from "../../../content/teaser.json" with { type: "json" };
 import type { DiffLine } from "../../../src/core/diff-view.ts";
 import { ConnectForm } from "../connect.tsx";
+import { teaser } from "../content.ts";
+import { say } from "../language.ts";
 import { calm } from "../motion.ts";
 import type { Opening as Content } from "./scene.ts";
 import { ScrollScene } from "./scroll-scene.tsx";
 
-export const PROMISE =
-  "AI'ın yazdığı kodu biri sorduğunda anlatabil. Projeni bağla, sözlüye gir, cevaplar elinde kalsın.";
+/** The chalk writes these two lines; every letter needs its strokes in strokes.ts. */
+export const TITLE = [say("Tahtaya", "Take the"), say("kalk.", "chalk.")];
+export const PROMISE = say(
+  "AI'ın yazdığı kodu biri sorduğunda anlatabil. Projeni bağla, sözlüye gir, cevaplar elinde kalsın.",
+  "Be able to explain the code AI wrote when somebody asks. Connect your project, take the viva, keep the answers.",
+);
 
 /** Whether this visitor gets the scene. Everyone else gets the same words without it. */
 export const canPlay = () =>
@@ -34,9 +39,10 @@ function content(): Content {
   const [before, after] = [plain(removed), plain(added)];
   const column = [...before].findIndex((char, index) => char !== after[index]);
   return {
+    title: TITLE,
     lines: original.slice(at - 2, at + 4).map(({ text }) => plain(text)),
     changed: { line: 2, column, to: "1" },
-    question: "Testler bunu fark eder mi?",
+    question: say("Testler bunu fark eder mi?", "Would the tests notice?"),
   };
 }
 
@@ -52,7 +58,7 @@ export function Opening({ onFail }: { onFail: () => void }) {
   const progress = useCallback((value: number) => setAway(value > 0.05), []);
   return (
     <ScrollScene className="opening" load={load} onFail={onFail} onProgress={progress}>
-      <h1 className="visually-hidden">Tahtaya kalk.</h1>
+      <h1 className="visually-hidden">{TITLE.join(" ")}</h1>
       <div className={away ? "opening-text wall away" : "opening-text wall"}>
         <p className="lead">{PROMISE}</p>
         <ConnectForm />

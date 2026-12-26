@@ -3,6 +3,7 @@ import { access, realpath } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
 import { type Change, isTestFile, readGitChange } from "../core/change.ts";
+import { say } from "../exam/language.ts";
 import { VivaError } from "./errors.ts";
 
 const run = promisify(execFile);
@@ -22,7 +23,10 @@ export const isExaminable = (path: string) => !isTestFile(path) && !NOT_CODE.tes
 export async function findProjectRoot(folder: string): Promise<string> {
   const start = await realpath(folder).catch(() => undefined);
   const top = start && (await tryGit(start, "rev-parse", "--show-toplevel"));
-  if (!start || !top) throw new VivaError("Bu klasör bir git deposu değil.");
+  if (!start || !top)
+    throw new VivaError(
+      say("Bu klasör bir git deposu değil.", "This folder is not a git repository."),
+    );
   for (let current = start; ; current = dirname(current)) {
     for (const name of MANIFESTS) {
       if (
@@ -62,7 +66,13 @@ export async function readPendingChange({ root, base, paths = [] }: ChangeReques
   try {
     change = await readGitChange(root, from);
   } catch (cause) {
-    throw new VivaError(`Değişiklik okunamadı. "${from}" geçerli bir git sürümü mü?`, cause);
+    throw new VivaError(
+      say(
+        `Değişiklik okunamadı. "${from}" geçerli bir git sürümü mü?`,
+        `The change could not be read. Is "${from}" a valid git revision?`,
+      ),
+      cause,
+    );
   }
   const wanted = paths.map((path) => path.replace(/^\.\//, "").replace(/\/$/, ""));
   const selected = (path: string) =>
@@ -71,10 +81,19 @@ export async function readPendingChange({ root, base, paths = [] }: ChangeReques
   if (files.length === 0) {
     throw new VivaError(
       wanted.length
-        ? "Seçtiğin dosyalarda sorulacak bir kod değişikliği yok."
+        ? say(
+            "Seçtiğin dosyalarda sorulacak bir kod değişikliği yok.",
+            "The files you chose have no code change to ask about.",
+          )
         : base
-          ? "Burada sorulacak bir kod değişikliği yok."
-          : "Gönderilmemiş bir kod değişikliği yok.",
+          ? say(
+              "Burada sorulacak bir kod değişikliği yok.",
+              "There is no code change to ask about here.",
+            )
+          : say(
+              "Gönderilmemiş bir kod değişikliği yok.",
+              "There is no code change that has not been sent yet.",
+            ),
     );
   }
   return { diff: wanted.length ? keepFiles(change.diff, selected) : change.diff, files };

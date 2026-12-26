@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { BriefItem } from "../../src/exam/types.ts";
 import { Diff, Prose } from "./components.tsx";
 import { ASPECT_LABELS } from "./labels.ts";
+import { lower, say } from "./language.ts";
 import { useMedia } from "./motion.ts";
 
 export interface Sheet {
@@ -11,7 +12,6 @@ export interface Sheet {
 }
 
 const SEARCH_FROM = 6;
-const plain = (text: string) => text.toLocaleLowerCase("tr");
 
 /** What to say when somebody asks: pick a question, the answer hangs next to it with its lines. */
 export function Sheets({ sheets }: { sheets: Sheet[] }) {
@@ -20,14 +20,14 @@ export function Sheets({ sheets }: { sheets: Sheet[] }) {
   const beside = useMedia("(min-width: 56rem)");
   const answerId = useId();
   const total = sheets.reduce((sum, { entries }) => sum + entries.length, 0);
-  const words = plain(wanted).split(/\s+/).filter(Boolean);
+  const words = lower(wanted).split(/\s+/).filter(Boolean);
   const found = sheets
     .map((sheet, index) => ({
       title: sheet.title,
       entries: sheet.entries
         .map((entry, at) => ({ ...entry, id: `${index}-${at}` }))
         .filter(({ question, answer }) =>
-          words.every((word) => plain(`${question} ${answer} ${sheet.title ?? ""}`).includes(word)),
+          words.every((word) => lower(`${question} ${answer} ${sheet.title ?? ""}`).includes(word)),
         ),
     }))
     .filter(({ entries }) => entries.length > 0);
@@ -46,7 +46,10 @@ export function Sheets({ sheets }: { sheets: Sheet[] }) {
         </div>
       ))}
       <p className="muted small">
-        Cevabı AI yazdı. Gösterilen satırların kodda gerçekten bulunduğu denetlendi.
+        {say(
+          "Cevabı AI yazdı. Gösterilen satırların kodda gerçekten bulunduğu denetlendi.",
+          "The AI wrote the answer. We checked that the lines shown really are in the code.",
+        )}
       </p>
     </div>
   );
@@ -55,16 +58,23 @@ export function Sheets({ sheets }: { sheets: Sheet[] }) {
       <div className="faq">
         {total >= SEARCH_FROM && (
           <label className="field">
-            Ne sordular?
+            {say("Ne sordular?", "What did they ask?")}
             <input
               type="search"
               value={wanted}
               onChange={(event) => setWanted(event.target.value)}
-              placeholder="örneğin: sınır, hata, yükleme"
+              placeholder={say(
+                "örneğin: sınır, hata, yükleme",
+                "for example: limit, error, upload",
+              )}
             />
           </label>
         )}
-        {found.length === 0 && <p className="muted">Bu kelimelerle bir cevap yok.</p>}
+        {found.length === 0 && (
+          <p className="muted">
+            {say("Bu kelimelerle bir cevap yok.", "No answer has these words.")}
+          </p>
+        )}
         {found.map(({ title, entries }, index) => (
           <section key={index}>
             {title && (

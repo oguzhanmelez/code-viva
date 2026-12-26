@@ -1,15 +1,16 @@
 import { useCallback, useState } from "react";
 import evidence from "../../../content/evidence.json" with { type: "json" };
-import teaser from "../../../content/teaser.json" with { type: "json" };
 import type { DiffLine } from "../../../src/core/diff-view.ts";
 import type { Answer } from "../../../src/exam/types.ts";
 import { Board, ChalkTitle } from "../board.tsx";
 import { AnswerChoices, boardNote, Diff, Prose, TEST_CHOICES, Verdict } from "../components.tsx";
 import { ConnectForm } from "../connect.tsx";
+import { teaser } from "../content.ts";
 import { ANSWER_LABELS } from "../labels.ts";
+import { say } from "../language.ts";
 import { useSeen } from "../motion.ts";
 import { CodeWalk } from "../opening/code-walk.tsx";
-import { canPlay, Opening, PROMISE } from "../opening/opening.tsx";
+import { canPlay, Opening, PROMISE, TITLE } from "../opening/opening.tsx";
 import { CrossOut, Underline } from "../pen.tsx";
 import { Link } from "../router.tsx";
 
@@ -38,7 +39,7 @@ function Hero({ titled }: { titled: boolean }) {
     <Board className="hero">
       {titled && (
         <>
-          <ChalkTitle>Tahtaya kalk.</ChalkTitle>
+          <ChalkTitle>{TITLE.join(" ")}</ChalkTitle>
           <p className="lead">{PROMISE}</p>
           <ConnectForm />
         </>
@@ -60,10 +61,10 @@ function Hero({ titled }: { titled: boolean }) {
               />
               <p className="actions">
                 <Link to="/projeler" className="button">
-                  Kendi kodunla dene
+                  {say("Kendi kodunla dene", "Try it with your own code")}
                 </Link>
                 <button type="button" className="link" onClick={() => setAnswer(undefined)}>
-                  Soruya dön
+                  {say("Soruya dön", "Back to the question")}
                 </button>
               </p>
             </>
@@ -87,26 +88,35 @@ function Evidence() {
   const truth = useSeen<HTMLDivElement>();
   return (
     <section className="proof" aria-labelledby="how">
-      <h2 id="how">Cevap anahtarını AI yazmaz.</h2>
+      <h2 id="how">
+        {say("Cevap anahtarını AI yazmaz.", "The AI does not write the answer key.")}
+      </h2>
       <Diff file={`${evidence.project}/${evidence.file}`} lines={evidence.diff as DiffLine[]} />
       <div ref={said.ref} className={said.seen ? "claim seen" : "claim"}>
-        <h3>{evidence.model} bu değişiklik için ne dedi?</h3>
+        <h3>
+          {say(
+            `${evidence.model} bu değişiklik için ne dedi?`,
+            `What did ${evidence.model} say about this change?`,
+          )}
+        </h3>
         <p>
           {ANSWER_LABELS[evidence.predicted as Answer].choice}
           <CrossOut />
         </p>
       </div>
       <div ref={truth.ref} className={truth.seen ? "truth seen" : "truth"}>
-        <h3>Kod çalışınca ne oldu?</h3>
+        <h3>{say("Kod çalışınca ne oldu?", "What happened when the code ran?")}</h3>
         <p>{ANSWER_LABELS[evidence.outcome as Answer].result}</p>
         <Underline />
         <p>
-          Kırılan test: <code>{evidence.failingTests[0]}</code>
+          {say("Kırılan test:", "The test that failed:")} <code>{evidence.failingTests[0]}</code>
         </p>
       </div>
       <p className="lead">
-        Bu yüzden her cevap, internete kapalı bir ortamda kodun kendisine sorulur. Çalışmayan ya da
-        her seferinde farklı sonuç veren soru sana hiç gelmez.
+        {say(
+          "Bu yüzden her cevap, internete kapalı bir ortamda kodun kendisine sorulur. Çalışmayan ya da her seferinde farklı sonuç veren soru sana hiç gelmez.",
+          "So every answer comes from the code itself, running in a sandbox without internet. A question that does not run, or gives a different result each time, never reaches you.",
+        )}
       </p>
     </section>
   );
@@ -116,13 +126,13 @@ function Closing() {
   return (
     <Board className="closing">
       <ChalkTitle as="h2" still>
-        Sıra sende.
+        {say("Sıra sende.", "Your turn.")}
       </ChalkTitle>
       <div className="wall">
         <ConnectForm />
         <p className="actions">
-          <Link to="/projeler">Hazır projeyle dene</Link>
-          <Link to="/analiz?ornek">Örnek analize bak</Link>
+          <Link to="/projeler">{say("Hazır projeyle dene", "Try a ready project")}</Link>
+          <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
         </p>
       </div>
     </Board>

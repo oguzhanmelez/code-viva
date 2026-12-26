@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Trace } from "../agent/question-agent.ts";
 import { VivaError } from "../connector/errors.ts";
 import type { Database } from "../db/database.ts";
+import { say } from "../exam/language.ts";
 import { spending } from "./tables.ts";
 
 export interface Limits {
@@ -45,17 +46,26 @@ export function createSpending(db: Database, limits: Limits) {
         const { own = 0, day = 0, total = 0 } = sums ?? {};
         if (own >= limits.perPerson) {
           throw new VivaError(
-            `Bugünkü ${limits.perPerson} sözlü hakkın doldu. Yarın yeniden gel ya da Kod Sözlüsü'nü kendi bilgisayarına kur; orada sınır yok.`,
+            say(
+              `Bugünkü ${limits.perPerson} sözlü hakkın doldu. Yarın yeniden gel ya da Kod Sözlüsü'nü kendi bilgisayarına kur; orada sınır yok.`,
+              `You have used your ${limits.perPerson} vivas for today. Come back tomorrow, or install Code Viva on your own computer; there is no limit there.`,
+            ),
           );
         }
         if (exceeds(total + limits.examUsd, limits.totalUsd)) {
           throw new VivaError(
-            "Sitenin AI bütçesi bitti, yeni sözlü hazırlanamıyor. Hazır projelerle deneyebilir ya da kendi bilgisayarına kurabilirsin.",
+            say(
+              "Sitenin AI bütçesi bitti, yeni sözlü hazırlanamıyor. Hazır projelerle deneyebilir ya da kendi bilgisayarına kurabilirsin.",
+              "The site's AI budget is used up, so no new vivas can be prepared. You can try the ready projects or install it on your own computer.",
+            ),
           );
         }
         if (exceeds(day + limits.examUsd, limits.dayUsd)) {
           throw new VivaError(
-            "Sitenin bugünkü AI bütçesi doldu. Yarın yeniden gel; hazır projeler şimdi de açık.",
+            say(
+              "Sitenin bugünkü AI bütçesi doldu. Yarın yeniden gel; hazır projeler şimdi de açık.",
+              "The site's AI budget for today is used up. Come back tomorrow; the ready projects are still open.",
+            ),
           );
         }
         const id = randomUUID();

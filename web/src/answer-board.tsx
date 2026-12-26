@@ -5,6 +5,7 @@ import { type Chalk, chalkStroke, dust, pixelRatio } from "./chalk.ts";
 import { MarkKey } from "./charts.tsx";
 import { Prose } from "./components.tsx";
 import { ANSWER_LABELS, CONFIDENCE_LABELS, formatDate, TOPIC_LABELS } from "./labels.ts";
+import { say } from "./language.ts";
 import { calm, useSeen } from "./motion.ts";
 
 const FLIGHT_MS = 900;
@@ -230,7 +231,9 @@ export function AnswerBoard(props: { answers: Answered[]; onOpen?: (examId: stri
   return (
     <section className="answer-board" aria-labelledby="insight">
       <fieldset className="views">
-        <legend className="visually-hidden">Cevaplarını neye göre dizelim?</legend>
+        <legend className="visually-hidden">
+          {say("Cevaplarını neye göre dizelim?", "How should we arrange your answers?")}
+        </legend>
         {(Object.keys(VIEWS) as View[]).map((name) => (
           <label key={name}>
             <input
@@ -254,7 +257,10 @@ export function AnswerBoard(props: { answers: Answered[]; onOpen?: (examId: stri
         ref={stage}
         className={onOpen ? "marks opens" : "marks"}
         role="group"
-        aria-label={`Cevapların. Ok tuşlarıyla gez${onOpen ? ", Enter ile sözlüyü aç" : ""}.`}
+        aria-label={say(
+          `Cevapların. Ok tuşlarıyla gez${onOpen ? ", Enter ile sözlüyü aç" : ""}.`,
+          `Your answers. Move with the arrow keys${onOpen ? ", open the viva with Enter" : ""}.`,
+        )}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys walk through the answers
         tabIndex={0}
         onPointerMove={find}
@@ -294,10 +300,17 @@ export function AnswerBoard(props: { answers: Answered[]; onOpen?: (examId: stri
               <Prose text={shown.question} />
             </strong>
             <span>
-              {shown.correct ? "Bildin" : "Yanıldın"}, “{CONFIDENCE_LABELS[shown.confidence]}”
-              demiştin.
+              {shown.correct ? say("Bildin", "Right") : say("Yanıldın", "Wrong")},{" "}
+              {say(
+                `“${CONFIDENCE_LABELS[shown.confidence]}” demiştin.`,
+                `you said “${CONFIDENCE_LABELS[shown.confidence]}”.`,
+              )}
             </span>
-            {shown.outcome && <span>Sonuç: {ANSWER_LABELS[shown.outcome].result}</span>}
+            {shown.outcome && (
+              <span>
+                {say("Sonuç:", "Result:")} {ANSWER_LABELS[shown.outcome].result}
+              </span>
+            )}
             <span>
               {shown.file}, {formatDate(shown.date)}
             </span>
@@ -306,21 +319,44 @@ export function AnswerBoard(props: { answers: Answered[]; onOpen?: (examId: stri
       </div>
       <div className="marks-foot">
         <MarkKey />
-        {view === "time" && <p>Sarı çizgi son üç sözlünün ortalaması.</p>}
-        {view === "confidence" && (
+        {view === "time" && (
           <p>
-            Sarı çizgi, o kadar eminken doğruların çıkması beklenen yer: tahminde %33, “Sanırım”da
-            %65, “Eminim”de %95.
+            {say(
+              "Sarı çizgi son üç sözlünün ortalaması.",
+              "The yellow line is the average of the last three vivas.",
+            )}
           </p>
         )}
-        {view === "result" && <p>Köşeden köşeye inen kutular bildiklerin.</p>}
+        {view === "confidence" && (
+          <p>
+            {say(
+              "Sarı çizgi, o kadar eminken doğruların çıkması beklenen yer: tahminde %33, “Sanırım”da %65, “Eminim”de %95.",
+              "The yellow line is where the right answers should reach at that level of certainty: 33% for “Guess”, 65% for “I think so”, 95% for “Certain”.",
+            )}
+          </p>
+        )}
+        {view === "result" && (
+          <p>
+            {say(
+              "Köşeden köşeye inen kutular bildiklerin.",
+              "The boxes from corner to corner are the ones you got right.",
+            )}
+          </p>
+        )}
         <details>
-          <summary>Tablo olarak göster</summary>
+          <summary>{say("Tablo olarak göster", "Show as a table")}</summary>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  {["Tarih", "Soru", "Dosya", "Konu", "Eminlik", "Sonuç"].map((head) => (
+                  {[
+                    say("Tarih", "Date"),
+                    say("Soru", "Question"),
+                    say("Dosya", "File"),
+                    say("Konu", "Topic"),
+                    say("Eminlik", "Certainty"),
+                    say("Sonuç", "Result"),
+                  ].map((head) => (
                     <th key={head} scope="col">
                       {head}
                     </th>
@@ -337,7 +373,7 @@ export function AnswerBoard(props: { answers: Answered[]; onOpen?: (examId: stri
                     <td>{answer.file}</td>
                     <td>{TOPIC_LABELS[answer.topic]}</td>
                     <td>{CONFIDENCE_LABELS[answer.confidence]}</td>
-                    <td>{answer.correct ? "Doğru" : "Yanlış"}</td>
+                    <td>{answer.correct ? say("Doğru", "Right") : say("Yanlış", "Wrong")}</td>
                   </tr>
                 ))}
               </tbody>

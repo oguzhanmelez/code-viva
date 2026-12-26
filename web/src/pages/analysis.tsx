@@ -4,7 +4,8 @@ import { api } from "../api.ts";
 import { ChalkTitle } from "../board.tsx";
 import { ChartCard, MoonKey, Moons, ReviewCalendar } from "../charts.tsx";
 import { Failure, Prose, useLoad } from "../components.tsx";
-import { ASPECT_LABELS, percent } from "../labels.ts";
+import { ASPECT_LABELS, count, percent, share } from "../labels.ts";
+import { say } from "../language.ts";
 import { teacherNotes } from "../notes.ts";
 import { Link, navigate } from "../router.tsx";
 import { refreshSession } from "../session.tsx";
@@ -14,19 +15,27 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
   const { data, error, reload } = useLoad(load);
   const [failure, setFailure] = useState<string>();
   if (error) return <Failure message={error} onRetry={reload} />;
-  if (!data) return <p className="message muted">Analiz hazırlanıyor…</p>;
+  if (!data)
+    return (
+      <p className="message muted">{say("Analiz hazırlanıyor…", "Preparing the analysis…")}</p>
+    );
 
   const told = data.told.filter((entry) => entry.total > 0);
   if (data.answers === 0 && told.length === 0) {
     return (
       <section className="message">
-        <h1>Henüz analiz edecek cevap yok</h1>
-        <p>İlk sözlünden sonra burada gelişimini, zayıf konularını ve test açıklarını görürsün.</p>
+        <h1>{say("Henüz analiz edecek cevap yok", "No answers to analyse yet")}</h1>
+        <p>
+          {say(
+            "İlk sözlünden sonra burada gelişimini, zayıf konularını ve test açıklarını görürsün.",
+            "After your first viva you will see your progress, your weak topics and the gaps in your tests here.",
+          )}
+        </p>
         <p className="actions">
           <Link to="/projeler" className="button">
-            Projeni bağla
+            {say("Projeni bağla", "Connect your project")}
           </Link>
-          <Link to="/analiz?ornek">Örnek analize bak</Link>
+          <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
         </p>
       </section>
     );
@@ -44,7 +53,12 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
   };
   const deleteData = async () => {
     if (
-      !window.confirm("Bütün sözlülerin, cevapların ve varsa hesabın silinecek. Bu geri alınamaz.")
+      !window.confirm(
+        say(
+          "Bütün sözlülerin, cevapların ve varsa hesabın silinecek. Bu geri alınamaz.",
+          "All your vivas, your answers and, if you have one, your account will be deleted. This cannot be undone.",
+        ),
+      )
     )
       return;
     try {
@@ -63,36 +77,51 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
       <section className="board overview">
         {sample && (
           <p className="note">
-            Bunlar örnek veri, senin cevapların değil. <Link to="/analiz">Kendi analizime dön</Link>
+            {say(
+              "Bunlar örnek veri, senin cevapların değil.",
+              "This is sample data, not your answers.",
+            )}{" "}
+            <Link to="/analiz">{say("Kendi analizime dön", "Back to my analysis")}</Link>
           </p>
         )}
-        <h1 className="visually-hidden">Analiz</h1>
+        <h1 className="visually-hidden">{say("Analiz", "Analysis")}</h1>
         <dl className="figures">
           <div className="main-figure">
-            <dt className="visually-hidden">Doğru cevap</dt>
+            <dt className="visually-hidden">{say("Doğru cevap", "Right answers")}</dt>
             <dd>
-              <ChalkTitle as="h2">{`%${percent(data.correct, data.answers)}`}</ChalkTitle>
+              <ChalkTitle as="h2">{share(percent(data.correct, data.answers))}</ChalkTitle>
             </dd>
             <dd>
-              {data.exams} sözlüde {data.answers} cevabın {data.correct} tanesi doğru
+              {say(
+                `${data.exams} sözlüde ${data.answers} cevabın ${data.correct} tanesi doğru`,
+                `${data.correct} of ${count(data.answers, "answer", "answers")} right in ${count(data.exams, "viva", "vivas")}`,
+              )}
             </dd>
           </div>
           <div>
-            <dt>Emin olup yanıldığın</dt>
+            <dt>{say("Emin olup yanıldığın", "Certain but wrong")}</dt>
             <dd>{certain ? certain.total - certain.correct : 0}</dd>
-            <dd>{certain?.total ?? 0} “Eminim” cevabında</dd>
+            <dd>
+              {say(
+                `${certain?.total ?? 0} “Eminim” cevabında`,
+                `of ${count(certain?.total ?? 0, "“Certain” answer", "“Certain” answers")}`,
+              )}
+            </dd>
           </div>
           <div>
-            <dt>Doğru açıkladığın</dt>
+            <dt>{say("Doğru açıkladığın", "Explained correctly")}</dt>
             <dd>
               {data.explained.total
-                ? `%${percent(data.explained.correct, data.explained.total)}`
-                : "Yok"}
+                ? share(percent(data.explained.correct, data.explained.total))
+                : say("Yok", "None")}
             </dd>
             <dd>
               {data.explained.total
-                ? `${data.explained.total} açıklamada, kendi değerlendirmen`
-                : "Değerlendirdiğin açıklama yok"}
+                ? say(
+                    `${data.explained.total} açıklamada, kendi değerlendirmen`,
+                    `of ${count(data.explained.total, "explanation", "explanations")}, judged by you`,
+                  )
+                : say("Değerlendirdiğin açıklama yok", "You have not judged any explanation")}
             </dd>
           </div>
         </dl>
@@ -107,24 +136,32 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
       <div className="page">
         <section className="sheet advice">
           <div>
-            <h2>Öğretmenin notu</h2>
+            <h2>{say("Öğretmenin notu", "The teacher's note")}</h2>
             <ul className="red-pen">
               {teacherNotes(data).map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
-            <p className="muted small">Cevaplarından hesaplanır, AI yorumu değildir.</p>
+            <p className="muted small">
+              {say(
+                "Cevaplarından hesaplanır, AI yorumu değildir.",
+                "Calculated from your answers; no AI wrote this.",
+              )}
+            </p>
           </div>
           <div>
             <h2>
               {data.reviews.due > 0
-                ? `${data.reviews.due} soru tekrar bekliyor`
-                : "Bugün tekrar yok"}
+                ? say(
+                    `${data.reviews.due} soru tekrar bekliyor`,
+                    `${count(data.reviews.due, "question", "questions")} to review`,
+                  )
+                : say("Bugün tekrar yok", "Nothing to review today")}
             </h2>
             <ReviewCalendar dates={data.reviews.dates} />
             {data.reviews.due > 0 && !sample && (
               <button type="button" className="button" onClick={startReview}>
-                Tekrara başla
+                {say("Tekrara başla", "Start the review")}
               </button>
             )}
           </div>
@@ -134,10 +171,17 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
         {told.length > 0 && (
           <div className="report">
             <ChartCard
-              title="Sorulunca anlatabiliyor musun?"
-              note="Her daire bir anlatımın, eskiden yeniye. Cevabın içinden kaç maddeyi söylediğini sen işaretledin."
+              title={say("Sorulunca anlatabiliyor musun?", "Can you explain it when asked?")}
+              note={say(
+                "Her daire bir anlatımın, eskiden yeniye. Cevabın içinden kaç maddeyi söylediğini sen işaretledin.",
+                "Each circle is one explanation, oldest first. You marked how many points of the answer you had said.",
+              )}
               table={{
-                head: ["Soru", "Tam anlattığın", "Sorulan"],
+                head: [
+                  say("Soru", "Question"),
+                  say("Tam anlattığın", "Explained fully"),
+                  say("Sorulan", "Asked"),
+                ],
                 rows: told.map((entry) => [ASPECT_LABELS[entry.aspect], entry.full, entry.total]),
               }}
             >
@@ -146,7 +190,12 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
                   <li key={entry.aspect}>
                     <span>
                       {ASPECT_LABELS[entry.aspect]}
-                      <span className="muted">{entry.total} anlatım</span>
+                      <span className="muted">
+                        {say(
+                          `${entry.total} anlatım`,
+                          count(entry.total, "explanation", "explanations"),
+                        )}
+                      </span>
                     </span>
                     <Moons ratings={entry.recent} />
                     <b>
@@ -158,8 +207,11 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
               <MoonKey />
             </ChartCard>
             <QuestionList
-              title="Bunları tam anlatamadın"
-              empty="Sorulan her şeyi en son tam anlattın."
+              title={say("Bunları tam anlatamadın", "You could not fully explain these")}
+              empty={say(
+                "Sorulan her şeyi en son tam anlattın.",
+                "You fully explained everything the last time you were asked.",
+              )}
               items={data.untold}
             />
           </div>
@@ -168,13 +220,19 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
         {!sample && (data.certainButWrong.length > 0 || data.gaps.length > 0) && (
           <div className="report">
             <QuestionList
-              title="Emindin ama yanıldın"
-              empty="Emin olduğun her soruyu bildin."
+              title={say("Emindin ama yanıldın", "Certain, but wrong")}
+              empty={say(
+                "Emin olduğun her soruyu bildin.",
+                "You were right every time you were certain.",
+              )}
               items={data.certainButWrong}
             />
             <QuestionList
-              title="Gördüğün test açıkları"
-              empty="Henüz kanıtlanmış bir test açığı görmedin."
+              title={say("Gördüğün test açıkları", "Test gaps you have seen")}
+              empty={say(
+                "Henüz kanıtlanmış bir test açığı görmedin.",
+                "You have not seen a proven test gap yet.",
+              )}
               items={data.gaps}
             />
           </div>
@@ -182,9 +240,9 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
 
         {!sample && (
           <p className="actions">
-            <Link to="/analiz?ornek">Örnek analize bak</Link>
+            <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
             <button type="button" className="link" onClick={deleteData}>
-              Verilerimi sil
+              {say("Verilerimi sil", "Delete my data")}
             </button>
           </p>
         )}

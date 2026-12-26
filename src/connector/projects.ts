@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative } from "node:path";
+import { say } from "../exam/language.ts";
 import type { ProjectView, ScopeChoice } from "../exam/types.ts";
 import { VivaError } from "./errors.ts";
 import {
@@ -32,7 +33,7 @@ export interface ProjectStore {
 export function createProjects(store: ProjectStore) {
   const find = async (id: string) => {
     const project = (await store.all())[id];
-    if (!project) throw new VivaError("Bu proje bulunamadı.");
+    if (!project) throw new VivaError(say("Bu proje bulunamadı.", "This project was not found."));
     const link = linkOf(project);
     // A server that restarted lost its copies, but not the list.
     if (link && !existsSync(project.folder)) await syncRepo(link, store.maxRepoKb);
@@ -97,17 +98,29 @@ export function createProjects(store: ProjectStore) {
       } else {
         if (!store.allowFolders) {
           throw new VivaError(
-            "Herkese açık bir GitHub linki yapıştır, örneğin github.com/sen/projen.",
+            say(
+              "Herkese açık bir GitHub linki yapıştır, örneğin github.com/sen/projen.",
+              "Paste a link to a public GitHub repository, for example github.com/you/project.",
+            ),
           );
         }
         if (!isAbsolute(text)) {
           throw new VivaError(
-            "Bir GitHub linki ya da klasörün tam yolunu yapıştır, örneğin /Users/sen/projem.",
+            say(
+              "Bir GitHub linki ya da klasörün tam yolunu yapıştır, örneğin /Users/sen/projem.",
+              "Paste a GitHub link or the full path of a folder, for example /Users/you/project.",
+            ),
           );
         }
         const folder = await realpath(text).catch(() => undefined);
         const top = folder && (await tryGit(folder, "rev-parse", "--show-toplevel"));
-        if (!top) throw new VivaError("Bu klasör bulunamadı ya da bir git deposu değil.");
+        if (!top)
+          throw new VivaError(
+            say(
+              "Bu klasör bulunamadı ya da bir git deposu değil.",
+              "This folder was not found or is not a git repository.",
+            ),
+          );
         project = {
           name: basename(top),
           source: top,
@@ -143,7 +156,10 @@ export function createProjects(store: ProjectStore) {
       const result = (scope: Scope, label: string) => ({ project, scope, label, isPublic: !!link });
       switch (choice.kind) {
         case "pending":
-          return result({ kind: "pending" }, "Gönderilmemiş değişiklikler");
+          return result(
+            { kind: "pending" },
+            say("Gönderilmemiş değişiklikler", "Changes not sent yet"),
+          );
         case "commit": {
           const commit = choice.commit;
           const title = await tryGit(
@@ -162,7 +178,13 @@ export function createProjects(store: ProjectStore) {
           return result({ kind: "branch", head, base }, choice.branch);
         }
         case "pull": {
-          if (!link) throw new VivaError("PR yalnızca GitHub projelerinde seçilebilir.");
+          if (!link)
+            throw new VivaError(
+              say(
+                "PR yalnızca GitHub projelerinde seçilebilir.",
+                "A PR can only be chosen for GitHub projects.",
+              ),
+            );
           const pull = await readPull(link, choice.number);
           const range = await fetchPull(folder, pull);
           return result({ kind: "branch", ...range }, `PR ${pull.number}: ${pull.title}`);
@@ -170,7 +192,9 @@ export function createProjects(store: ProjectStore) {
         case "part":
           return result(
             { kind: "part", paths: choice.paths },
-            choice.paths[0] === "." ? "Projenin tamamı" : choice.paths.join(", "),
+            choice.paths[0] === "."
+              ? say("Projenin tamamı", "The whole project")
+              : choice.paths.join(", "),
           );
       }
     },

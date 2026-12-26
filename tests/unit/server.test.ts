@@ -4,9 +4,16 @@ import { beforeAll, expect, test } from "vitest";
 import { answers, type Database } from "../../src/db/database.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
 import type { Analysis } from "../../src/exam/analysis.ts";
-import type { ExamView, ProjectRecord, Scenario, Telling } from "../../src/exam/types.ts";
+import type {
+  ExamQuestion,
+  ExamView,
+  ProjectRecord,
+  Scenario,
+  Telling,
+} from "../../src/exam/types.ts";
 import { createApp } from "../../src/server/app.ts";
 import { exampleQuestions } from "../../src/server/examples.ts";
+import { inLanguage } from "../../src/server/language.ts";
 import { createExam, readProjectRecord } from "../../src/server/store.ts";
 
 let app: Hono;
@@ -65,6 +72,49 @@ test("keeps the answer on the server until the developer has answered", async ()
   expect(analysis).toMatchObject({ answers: 1, correct: 0, explained: { total: 1 } });
   expect(analysis.certainButWrong).toHaveLength(1);
 });
+
+test("asks and answers in English when the page is in English", async () => {
+  const call = (path: string, body?: unknown) =>
+    app.request(path, {
+      method: body ? "POST" : "GET",
+      headers: { Cookie: "viva_lang=en", "Content-Type": "application/json" },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+  expect(await (await call("/api/nothing")).json()).toEqual({ error: "Not found." });
+  const [example] = (await (await call("/api/examples")).json()) as { description: string }[];
+  expect(example?.description).toMatch(/^A small cache/);
+  const response = await call("/api/exams", { example: "golang-lru" });
+  const cookie = `viva_lang=en; ${response.headers.get("Set-Cookie")?.split(";")[0]}`;
+  const { id } = (await response.json()) as { id: string };
+  const exam = await app.request(`/api/exams/${id}`, { headers: { Cookie: cookie } });
+  expect(await exam.text()).not.toMatch(/[çğışöüÇĞİŞÖÜ]/);
+  // Two requests at the same time keep their own language.
+  const [english, turkish] = await Promise.all([call("/api/x"), app.request("/api/x")]);
+  expect([await english.json(), await turkish.json()]).toEqual([
+    { error: "Not found." },
+    { error: "Bulunamadı." },
+  ]);
+});
+
+test.each(["quick-lru", "python-slugify", "golang-lru"])(
+  "translates only the words of %s",
+  (slug) => {
+    const own = exampleQuestions(slug) ?? [];
+    const english = inLanguage("en", () => exampleQuestions(slug)) ?? [];
+    expect(english).toHaveLength(own.length);
+    for (const [at, question] of own.entries()) {
+      const { question: text, explanation, ...rest } = english[at] as ExamQuestion;
+      expect(text).not.toBe(question.question);
+      expect(`${text} ${explanation}`).not.toMatch(/[çğışöüÇĞİŞÖÜ]/);
+      const { question: _q, explanation: _e, ...result } = question;
+      if (question.type === undefined) expect(rest).toEqual(result);
+      if (question.type === "tell") {
+        expect((english[at] as Telling).points).toHaveLength(question.points.length);
+        expect((english[at] as Telling).check === undefined).toBe(question.check === undefined);
+      }
+    }
+  },
+);
 
 const telling: Telling = {
   id: "t1",

@@ -1,15 +1,25 @@
 /** Where every answer stands on the board, for each way of looking at them. */
+
 import type { Answered } from "../../src/exam/analysis.ts";
 import { ANSWERS, type Confidence } from "../../src/exam/types.ts";
-import { ANSWER_LABELS, CONFIDENCE_LABELS, formatDate, percent, TOPIC_LABELS } from "./labels.ts";
+import {
+  ANSWER_LABELS,
+  CONFIDENCE_LABELS,
+  count,
+  formatDate,
+  percent,
+  share as shareText,
+  TOPIC_LABELS,
+} from "./labels.ts";
+import { say } from "./language.ts";
 import { EXPECTED } from "./notes.ts";
 
 export const VIEWS = {
-  time: "Zaman",
-  topic: "Konu",
-  confidence: "Eminlik",
-  result: "Ne dedin, ne oldu",
-  file: "Dosya",
+  time: say("Zaman", "Over time"),
+  topic: say("Konu", "Topic"),
+  confidence: say("Eminlik", "Certainty"),
+  result: say("Ne dedin, ne oldu", "What you said, what happened"),
+  file: say("Dosya", "File"),
 } as const;
 export type View = keyof typeof VIEWS;
 
@@ -68,7 +78,7 @@ function rows(
     labels.push(
       { text: name, note, x: 0, y: narrow ? y - 14 : y },
       {
-        text: `%${share(members.map((i) => answers[i] as Answered))}`,
+        text: shareText(share(members.map((i) => answers[i] as Answered))),
         x: w,
         y,
         align: "end",
@@ -106,7 +116,7 @@ export function arrange(view: View, answers: Answered[], w: number, h: number): 
     const last = average.at(-1) ?? 0;
     const day = (at: number) => formatDate(answers[exams[at]?.[0] ?? 0]?.date ?? "");
     const labels: Label[] = [0, 50, 100].map((value) => ({
-      text: `%${value}`,
+      text: shareText(value),
       x: 0,
       y: y(value),
     }));
@@ -114,7 +124,7 @@ export function arrange(view: View, answers: Answered[], w: number, h: number): 
     if (exams.length > 1) {
       labels.push({ text: day(exams.length - 1), x: w - 58, y: h - 12, align: "end" });
     }
-    labels.push({ text: `%${last}`, x: w, y: y(last), align: "end", strong: true });
+    labels.push({ text: shareText(last), x: w, y: y(last), align: "end", strong: true });
     const grid = [0, 50, 100].map(
       (value): Line => ({
         points: [
@@ -137,7 +147,7 @@ export function arrange(view: View, answers: Answered[], w: number, h: number): 
       .sort((a, b) => share(pick(a.members)) - share(pick(b.members)))
       .map(({ topic, members }) => ({
         name: TOPIC_LABELS[topic],
-        note: `${members.length} soru`,
+        note: say(`${members.length} soru`, count(members.length, "question", "questions")),
         members,
       }));
     return rows(answers, named, w, h);
@@ -185,10 +195,10 @@ export function arrange(view: View, answers: Answered[], w: number, h: number): 
         { text: CONFIDENCE_LABELS[level], x, y: h - 48, align: "middle", strong: true },
         {
           text: !own.length
-            ? "cevap yok"
+            ? say("cevap yok", "no answers")
             : w < 640
-              ? `${right}/${own.length} doğru`
-              : `${own.length} cevapta ${right} doğru`,
+              ? say(`${right}/${own.length} doğru`, `${right}/${own.length} right`)
+              : say(`${own.length} cevapta ${right} doğru`, `${right} right out of ${own.length}`),
           x,
           y: h - 14,
           align: "middle",
@@ -216,7 +226,7 @@ export function arrange(view: View, answers: Answered[], w: number, h: number): 
   ANSWERS.forEach((answer, row) => {
     labels.push({
       text: `“${ANSWER_LABELS[answer].short}”`,
-      note: "dedin",
+      note: say("dedin", "you said"),
       x: 0,
       y: narrow ? 66 + ch * row : 44 + ch * (row + 0.5),
     });
@@ -272,12 +282,27 @@ export function insight(view: View, answers: Answered[]): string {
   );
   switch (view) {
     case "time": {
-      if (exams.length < 4) return "Gidişatı görmek için birkaç sözlü daha gerek.";
+      if (exams.length < 4)
+        return say(
+          "Gidişatı görmek için birkaç sözlü daha gerek.",
+          "A few more vivas are needed to see a trend.",
+        );
       const from = share(exams.slice(0, 3).flat());
       const to = share(exams.slice(-3).flat());
-      if (to - from >= 8) return `İlk sözlülerinde %${from} biliyordun, şimdi %${to}.`;
-      if (from - to >= 8) return `Son sözlülerin daha zor geçti: %${from}, şimdi %${to}.`;
-      return `Aynı yerdesin: başta %${from}, şimdi %${to}.`;
+      if (to - from >= 8)
+        return say(
+          `İlk sözlülerinde %${from} biliyordun, şimdi %${to}.`,
+          `You got ${from}% right in your first vivas, now ${to}%.`,
+        );
+      if (from - to >= 8)
+        return say(
+          `Son sözlülerin daha zor geçti: %${from}, şimdi %${to}.`,
+          `Your latest vivas went worse: ${from}% before, ${to}% now.`,
+        );
+      return say(
+        `Aynı yerdesin: başta %${from}, şimdi %${to}.`,
+        `About the same as before: ${from}% at first, ${to}% now.`,
+      );
     }
     case "topic": {
       const [weak] = [...groups(answers, ({ topic }) => topic)]
@@ -287,15 +312,30 @@ export function insight(view: View, answers: Answered[]): string {
           right: share(members.map((i) => answers[i] as Answered)),
         }))
         .sort((a, b) => a.right - b.right);
-      if (!weak) return "Konuları karşılaştırmak için henüz az cevap var.";
-      return `En çok “${TOPIC_LABELS[weak.topic]}” sorularında takılıyorsun.`;
+      if (!weak)
+        return say(
+          "Konuları karşılaştırmak için henüz az cevap var.",
+          "There are too few answers to compare topics yet.",
+        );
+      return say(
+        `En çok “${TOPIC_LABELS[weak.topic]}” sorularında takılıyorsun.`,
+        `“${TOPIC_LABELS[weak.topic]}” questions trip you up most.`,
+      );
     }
     case "confidence": {
       const sure = answers.filter(({ confidence }) => confidence === 3);
-      if (sure.length === 0) return "Henüz hiçbir cevabından emin olmadın.";
+      if (sure.length === 0)
+        return say(
+          "Henüz hiçbir cevabından emin olmadın.",
+          "You have not been certain of any answer yet.",
+        );
       const wrong = sure.filter(({ correct }) => !correct).length;
-      if (wrong === 0) return "Emin olduğun her şeyi bildin.";
-      return `“Eminim” dediğin ${sure.length} cevabın ${wrong} tanesi yanlıştı.`;
+      if (wrong === 0)
+        return say("Emin olduğun her şeyi bildin.", "You were right every time you were certain.");
+      return say(
+        `“Eminim” dediğin ${sure.length} cevabın ${wrong} tanesi yanlıştı.`,
+        `${wrong} of your ${sure.length} “Certain” answers were wrong.`,
+      );
     }
     case "result": {
       const missed = answers.filter(
@@ -304,10 +344,20 @@ export function insight(view: View, answers: Answered[]): string {
       const doubted = answers.filter(
         (a) => a.answer === "survived" && a.outcome === "caught",
       ).length;
-      if (missed === 0 && doubted === 0) return "Testlerin neyi göreceğini iyi biliyorsun.";
+      if (missed === 0 && doubted === 0)
+        return say(
+          "Testlerin neyi göreceğini iyi biliyorsun.",
+          "You know well what the tests will notice.",
+        );
       return missed >= doubted
-        ? `Testlere fazla güveniyorsun: ${missed} kez “kırılır” dedin, kırılmadı.`
-        : `Testleri küçümsüyorsun: ${doubted} kez “fark edilmez” dedin, yakaladılar.`;
+        ? say(
+            `Testlere fazla güveniyorsun: ${missed} kez “kırılır” dedin, kırılmadı.`,
+            `You trust the tests too much: ${count(missed, "time", "times")} you said “fails” and none did.`,
+          )
+        : say(
+            `Testleri küçümsüyorsun: ${doubted} kez “fark edilmez” dedin, yakaladılar.`,
+            `You underestimate the tests: ${count(doubted, "time", "times")} you said “unnoticed” and they caught it.`,
+          );
     }
     case "file": {
       const [worst] = [...groups(answers, ({ file }) => file)]
@@ -316,8 +366,12 @@ export function insight(view: View, answers: Answered[]): string {
           wrong: members.filter((i) => !answers[i]?.correct).length,
         }))
         .sort((a, b) => b.wrong - a.wrong);
-      if (!worst?.wrong) return "Yanlış cevabın olan bir dosya yok.";
-      return `En çok ${worst.file.split("/").at(-1)} dosyasında yanıldın.`;
+      if (!worst?.wrong)
+        return say("Yanlış cevabın olan bir dosya yok.", "No file has a wrong answer.");
+      return say(
+        `En çok ${worst.file.split("/").at(-1)} dosyasında yanıldın.`,
+        `You were wrong most often in ${worst.file.split("/").at(-1)}.`,
+      );
     }
   }
 }

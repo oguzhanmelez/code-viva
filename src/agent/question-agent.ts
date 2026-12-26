@@ -8,6 +8,7 @@ import { listProjectFiles, type ProjectConfig, readProjectFile } from "../core/p
 import type { Sandbox } from "../core/sandbox.ts";
 import { redactSecrets } from "../core/secrets.ts";
 import { type Outcome, type Verdict, verifyMutation } from "../core/verify.ts";
+import type { Language } from "../exam/language.ts";
 import { TOPICS, type Topic } from "../exam/types.ts";
 import { type Check, createCheckTool } from "./check-tool.ts";
 import { buildContext, readForModel } from "./context.ts";
@@ -90,7 +91,10 @@ export interface GenerateOptions {
 const MAX_STEPS = 16;
 const EXTRA_STEPS = { runs: 5, tells: 4, brief: 2 };
 /** Added to the description of every edit. */
-export const ASKED_ABOUT_TESTS = "Projenin testleri bunu fark eder mi?";
+export const ASKED_ABOUT_TESTS: Record<Language, string> = {
+  tr: "Projenin testleri bunu fark eder mi?",
+  en: "Would the project's tests notice?",
+};
 const DEFAULT_BUDGET_USD = 0.05;
 const MAX_PARALLEL_RUNS = 3;
 /** Steps a model may spend on reading before it has to try something. */
@@ -100,7 +104,7 @@ const RESERVED_STEPS = 3;
 
 export async function generateQuestions(options: GenerateOptions): Promise<Generated> {
   const { model, root, config, baselineMs, change, task, abortSignal } = options;
-  const { counts } = task;
+  const { counts, language = "tr" } = task;
   const started = performance.now();
   const count = counts.edits;
   const maxSteps =
@@ -151,6 +155,7 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
     root,
     change,
     checks,
+    language,
     tellCount: counts.tells,
     runCount: counts.runs,
     listings,
@@ -168,7 +173,7 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
 
   const agent = new ToolLoopAgent({
     model,
-    instructions: instructionsFor(counts),
+    instructions: instructionsFor(counts, language),
     // Includes thinking; a lower cap cut a model off before it could act.
     maxOutputTokens: 20_000,
     prepareStep: ({ stepNumber }) => {
@@ -303,7 +308,7 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
             const { outcome } = attempt.result;
             // The choices are about the tests, so the question itself is always the same.
             if (edit.includes("?")) problems.push(`${id}: describe the edit without a question.`);
-            const text = { ...rest, question: `${edit.trim()} ${ASKED_ABOUT_TESTS}` };
+            const text = { ...rest, question: `${edit.trim()} ${ASKED_ABOUT_TESTS[language]}` };
             if (edit.trim().length < 15 || text.explanation.trim().length < 40) {
               problems.push(`${id}: question or explanation is too short.`);
             }

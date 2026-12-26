@@ -2,6 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { Change } from "../core/change.ts";
 import type { Quote } from "../core/evidence.ts";
+import type { Language } from "../exam/language.ts";
 import { ASPECTS, type Aspect, TOPICS, type Topic } from "../exam/types.ts";
 import type { Check } from "./check-tool.ts";
 import { choiceProblems, evidenceProblems, numberProblems } from "./gate.ts";
@@ -42,6 +43,7 @@ interface Options {
   root: string;
   change: Change;
   checks: Check[];
+  language: Language;
   tellCount: number;
   runCount: number;
   /** Where records are listed. When given, one question must ask how they are fetched. */
@@ -65,7 +67,8 @@ const tooShort = (question: string, answer: string) =>
 
 /** Tools for questions about how the code works. The model proposes; the checks here decide. */
 export function createTellTools(options: Options) {
-  const { root, change, checks, tellCount, runCount, listings, lastChance, onRejected } = options;
+  const { root, change, checks, language, tellCount, runCount, listings, lastChance, onRejected } =
+    options;
   let tells: TellQuestion[] = [];
   let runs: RunQuestion[] = [];
   let brief: BriefEntry[] = [];
@@ -116,7 +119,8 @@ export function createTellTools(options: Options) {
             const check = checks.find(({ id }) => id === checkId);
             if (checkId && !check?.result.ok) found.push(`${checkId} did not show anything.`);
             found.push(...tooShort(question.question, question.explanation));
-            if (question.aspect === "choice") found.push(...choiceProblems(question.question));
+            if (question.aspect === "choice")
+              found.push(...choiceProblems(question.question, language));
             if (question.points.length < 2 || question.points.length > 4) {
               found.push("give two to four points.");
             }

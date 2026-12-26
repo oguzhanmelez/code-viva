@@ -10,8 +10,10 @@ import { z } from "zod";
 import type { Trace } from "../agent/question-agent.ts";
 import type { Database } from "../db/database.ts";
 import { openLocalDatabase } from "../db/local.ts";
+import { say } from "../exam/language.ts";
 import type { Session } from "../exam/types.ts";
 import { createApp } from "../server/app.ts";
+import { inLanguage, requestedLanguage } from "../server/language.ts";
 import { VivaError } from "./errors.ts";
 import { findProjectRoot } from "./pending-change.ts";
 import { createPreparations } from "./preparations.ts";
@@ -67,9 +69,11 @@ export function createLocalApp(
     timingSafeEqual(digest(given), digest(expected));
   const hasToken = (c: Context) =>
     same(c.req.header("Authorization") ?? "", `Bearer ${settings.token}`);
-  const forbidden = (c: Context) => c.json({ error: "Bu isteğe izin yok." }, 403);
+  const forbidden = (c: Context) =>
+    c.json({ error: say("Bu isteğe izin yok.", "This request is not allowed.") }, 403);
 
   const app = new Hono();
+  app.use((c, next) => inLanguage(requestedLanguage(c), next));
   // A web page can point its own domain at 127.0.0.1; its requests still carry that name.
   app.use(async (c, next) =>
     LOCAL_HOSTS.has(new URL(c.req.url).hostname) ? next() : forbidden(c),
@@ -95,7 +99,10 @@ export function createLocalApp(
     }
     return c.json(
       {
-        error: "Bu tarayıcı henüz tanınmıyor. Terminalde `viva open` yazıp açılan sayfayı kullan.",
+        error: say(
+          "Bu tarayıcı henüz tanınmıyor. Terminalde `viva open` yazıp açılan sayfayı kullan.",
+          "This browser is not known yet. Type `viva open` in a terminal and use the page that opens.",
+        ),
       },
       401,
     );
@@ -136,7 +143,7 @@ export function createLocalApp(
       const input = decision.safeParse(await readBody(c));
       if (!input.success) return invalid(c);
       const view = preparations.decide(c.req.param("id"), workspaceId, input.data.allowed);
-      return view ? c.json(view) : c.json({ error: "Bulunamadı." }, 404);
+      return view ? c.json(view) : c.json({ error: say("Bulunamadı.", "Not found.") }, 404);
     });
 
     routes.post("/api/local/stop", (c) => {

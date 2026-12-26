@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { ScopeChoice } from "../../src/exam/types.ts";
+import { language, say, switchLanguage } from "./language.ts";
 import { AnalysisPage } from "./pages/analysis.tsx";
 import { ExamPage } from "./pages/exam.tsx";
 import { HomePage } from "./pages/home.tsx";
@@ -17,26 +18,44 @@ function suggestion(query: URLSearchParams): { suggested?: ScopeChoice } {
   return {};
 }
 
+const BRAND = say("Kod Sözlüsü", "Code Viva");
+
 export function App() {
   const url = new URL(usePath(), location.origin);
   const exam = url.pathname.match(/^\/sozlu\/([\w-]+)$/)?.[1];
   const project = url.pathname.match(/^\/proje\/(\w+)$/)?.[1];
-  const titles: Record<string, string> = { "/analiz": "Analiz", "/projeler": "Projeler" };
-  const title = exam ? "Sözlü" : project ? "Proje" : titles[url.pathname];
+  const titles: Record<string, string> = {
+    "/analiz": say("Analiz", "Analysis"),
+    "/projeler": say("Projeler", "Projects"),
+  };
+  const title = exam
+    ? say("Sözlü", "Viva")
+    : project
+      ? say("Proje", "Project")
+      : titles[url.pathname];
   useEffect(() => {
-    document.title = title ? `${title} · Kod Sözlüsü` : "Kod Sözlüsü";
+    document.title = title ? `${title} · ${BRAND}` : BRAND;
   }, [title]);
 
   return (
     <>
       <header className="site-header">
         <Link to="/" className="brand">
-          Kod Sözlüsü
+          {BRAND}
         </Link>
-        <nav aria-label="Ana menü">
-          <Link to="/projeler">Projeler</Link>
-          <Link to="/analiz">Analiz</Link>
+        <nav aria-label={say("Ana menü", "Main menu")}>
+          <Link to="/projeler">{say("Projeler", "Projects")}</Link>
+          <Link to="/analiz">{say("Analiz", "Analysis")}</Link>
           <Account />
+          <button
+            type="button"
+            className="account"
+            lang={language() === "tr" ? "en" : "tr"}
+            aria-label={language() === "tr" ? "English" : "Türkçe"}
+            onClick={switchLanguage}
+          >
+            {language() === "tr" ? "EN" : "TR"}
+          </button>
         </nav>
       </header>
       <main>
@@ -52,9 +71,9 @@ export function App() {
           <HomePage />
         ) : (
           <section className="message">
-            <h1>Böyle bir sayfa yok</h1>
+            <h1>{say("Böyle bir sayfa yok", "There is no such page")}</h1>
             <Link to="/" className="button">
-              Ana sayfaya dön
+              {say("Ana sayfaya dön", "Back to the home page")}
             </Link>
           </section>
         )}

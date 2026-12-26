@@ -16,6 +16,7 @@ import type {
   TellingReveal,
 } from "../../src/exam/types.ts";
 import type { AnswerResult } from "../../src/server/store.ts";
+import { say } from "./language.ts";
 
 /** Exams fetched before their page opens, so the page never starts empty. */
 export const openedExams = new Map<string, ExamView>();
@@ -28,11 +29,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: JSON.stringify(body),
     }),
   }).catch(() => {
-    throw new Error("Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.");
+    throw new Error(
+      say(
+        "Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.",
+        "The server cannot be reached. Check your connection and try again.",
+      ),
+    );
   });
   if (!response.ok) {
     const { error } = await response.json().catch(() => ({ error: undefined }));
-    throw new Error(error ?? "Bir şeyler ters gitti. Tekrar dene.");
+    throw new Error(
+      error ?? say("Bir şeyler ters gitti. Tekrar dene.", "Something went wrong. Try again."),
+    );
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }

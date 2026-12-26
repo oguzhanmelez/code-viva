@@ -1,6 +1,7 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type { Database } from "../db/database.ts";
+import { say } from "../exam/language.ts";
 import type { Preparation, ScopeChoice } from "../exam/types.ts";
 import { readProjectRecord } from "../server/store.ts";
 import { VivaError } from "./errors.ts";
@@ -36,7 +37,8 @@ export async function attempt(c: Context, work: () => Promise<Response>): Promis
 }
 
 export const readBody = (c: Context) => c.req.json().catch(() => undefined);
-export const invalid = (c: Context) => c.json({ error: "Geçersiz istek." }, 400);
+export const invalid = (c: Context) =>
+  c.json({ error: say("Geçersiz istek.", "Invalid request.") }, 400);
 
 /** Connecting a project and starting an exam about it, the same on a laptop and on the site. */
 export function addProjectRoutes(

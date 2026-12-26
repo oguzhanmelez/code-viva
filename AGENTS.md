@@ -27,14 +27,15 @@ AI'ın yazdığı değişiklikten soru sorar; doğru cevabı kodu kapalı ortamd
 - `src/server/`, `src/db/`: API ve veritabanı. Doğru sonucu cevaptan önce gönderme.
 - `src/live/`: canlı site: GitHub girişi, harcama sınırları, sunucu. AI'a gitmeden önce bütçe ayrılır; bu sırayı bozma.
 - `web/`: React arayüzü. 3B tahta `web/src/opening/` içinde ve ayrı yüklenir; oradan sayfaya doğrudan import etme.
-- `content/`: hazır projelerin doğrulanmış soruları. Sonuçları elle değiştirme.
+- `content/`: hazır projelerin doğrulanmış soruları. Sonuçları elle değiştirme. `content/en/` yalnız çeviridir.
 - `evals/`: ücretli model ölçümleri. Çalıştırmadan önce tahmini tutarı söyle, onay al.
 - `tests/fixtures/`: üç dilde küçük örnek projeler. İçlerindeki test açıkları bilerek bırakıldı, düzeltme.
 - `.claude/hooks/`: `.env` okumayı ve gizli bilgi içeren commit'i engeller.
 
 ## Kurallar
 
-- Dosya adları, kod ve yorumlar İngilizce; belgeler ve arayüz Türkçe.
+- Dosya adları, kod ve yorumlar İngilizce; belgeler Türkçe.
+- Sitede görünen her metin iki dilde: `say("Türkçe", "English")` (`src/exam/language.ts`).
 - Bir sorunun doğru cevabını asla modele sordurma. Hükmü `src/core/` verir.
 - Sınanan kod yalnızca ağı kapalı sandbox'ta çalışır, ana makinede çalışmaz.
 - Sandbox'a hiçbir anahtar ya da ortam değişkeni geçirilmez.

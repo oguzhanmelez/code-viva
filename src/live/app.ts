@@ -7,6 +7,7 @@ import type { OpenSandbox } from "../connector/prepare.ts";
 import { addProjectRoutes, attempt } from "../connector/project-routes.ts";
 import { createProjects, type ProjectStore } from "../connector/projects.ts";
 import type { Database } from "../db/database.ts";
+import { say } from "../exam/language.ts";
 import type { Session } from "../exam/types.ts";
 import { createApp } from "../server/app.ts";
 import { createLogin, type GitHubApp, type Person } from "./login.ts";
@@ -81,13 +82,29 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
 
     routes.post("/api/exams", async (c, next) => {
       if (personOf(c) || mayStartExample()) return next();
-      return c.json({ error: "Site şu an çok yoğun. Biraz sonra tekrar dene." }, 429);
+      return c.json(
+        {
+          error: say(
+            "Site şu an çok yoğun. Biraz sonra tekrar dene.",
+            "The site is very busy right now. Try again a little later.",
+          ),
+        },
+        429,
+      );
     });
 
     const needsLogin = async (c: Context, next: () => Promise<void>) =>
       personOf(c)
         ? next()
-        : c.json({ error: "Kendi projeni bağlamak için GitHub ile giriş yap." }, 401);
+        : c.json(
+            {
+              error: say(
+                "Kendi projeni bağlamak için GitHub ile giriş yap.",
+                "Sign in with GitHub to connect your own project.",
+              ),
+            },
+            401,
+          );
     routes.use("/api/projects", needsLogin);
     routes.use("/api/projects/*", needsLogin);
     routes.use("/api/repos", needsLogin);
@@ -103,10 +120,20 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
       start: async (c, request) => {
         const active = preparations.active();
         if (active.includes(request.workspaceId)) {
-          throw new VivaError("Bir sözlün zaten hazırlanıyor. O bitince yenisini başlat.");
+          throw new VivaError(
+            say(
+              "Bir sözlün zaten hazırlanıyor. O bitince yenisini başlat.",
+              "One of your vivas is already being prepared. Start the next one when it is ready.",
+            ),
+          );
         }
         if (active.length >= MAX_ACTIVE) {
-          throw new VivaError("Şu an çok kişi sözlü hazırlıyor. Birkaç dakika sonra tekrar dene.");
+          throw new VivaError(
+            say(
+              "Şu an çok kişi sözlü hazırlıyor. Birkaç dakika sonra tekrar dene.",
+              "Many people are preparing a viva right now. Try again in a few minutes.",
+            ),
+          );
         }
         const reservation = await spending.reserve(login.spenderName(signedIn(c)));
         const onEnd = (trace: Parameters<typeof spending.settle>[1]) =>
@@ -156,7 +183,12 @@ function storeFor(db: Database, workspaceId: string): ProjectStore {
     async save(id, { name, source, usedAt: used }) {
       const known = await all();
       if (!(id in known) && Object.keys(known).length >= MAX_PROJECTS) {
-        throw new VivaError(`En fazla ${MAX_PROJECTS} proje bağlayabilirsin.`);
+        throw new VivaError(
+          say(
+            `En fazla ${MAX_PROJECTS} proje bağlayabilirsin.`,
+            `You can connect at most ${MAX_PROJECTS} projects.`,
+          ),
+        );
       }
       const usedAt = new Date(used);
       await db

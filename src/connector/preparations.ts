@@ -5,6 +5,7 @@ import type { Trace } from "../agent/question-agent.ts";
 import { createLimiter } from "../core/limiter.ts";
 import type { Database } from "../db/database.ts";
 import { analyse } from "../exam/analysis.ts";
+import { say } from "../exam/language.ts";
 import type { Preparation } from "../exam/types.ts";
 import { createExam, listRecords } from "../server/store.ts";
 import { VivaError } from "./errors.ts";
@@ -110,7 +111,9 @@ export function createPreparations(db: Database, host: PreparationHost) {
       const known = cause instanceof VivaError;
       if (!known) console.error(cause);
       view.stage = "failed";
-      view.error = known ? cause.message : "Beklenmeyen bir hata oldu.";
+      view.error = known
+        ? cause.message
+        : say("Beklenmeyen bir hata oldu.", "Something unexpected went wrong.");
       const detail = known ? cause.detail : String(cause);
       if (detail && host.showDetails) view.detail = detail.trim().slice(-MAX_DETAIL);
       setTimeout(() => all.delete(id), KEEP_FAILED_MS).unref();
@@ -148,7 +151,10 @@ export function createPreparations(db: Database, host: PreparationHost) {
         ai = configuredModel();
       } catch (cause) {
         throw new VivaError(
-          "AI modeli ayarlı değil. Kod Sözlüsü klasöründeki .env dosyasını doldur, sonra `viva stop` yazıp yeniden dene.",
+          say(
+            "AI modeli ayarlı değil. Kod Sözlüsü klasöründeki .env dosyasını doldur, sonra `viva stop` yazıp yeniden dene.",
+            "The AI model is not set up. Fill in the .env file in the Code Viva folder, then type `viva stop` and try again.",
+          ),
           cause,
         );
       }
@@ -179,7 +185,10 @@ export function createPreparations(db: Database, host: PreparationHost) {
         begin(id, entry);
       } else {
         entry.view.stage = "failed";
-        entry.view.error = "İzin vermedin. Hiçbir kod gönderilmedi.";
+        entry.view.error = say(
+          "İzin vermedin. Hiçbir kod gönderilmedi.",
+          "You did not allow it. No code was sent.",
+        );
       }
       return entry.view;
     },

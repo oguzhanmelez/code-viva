@@ -1,14 +1,15 @@
 import { useCallback, useState } from "react";
-import walk from "../../../content/walk.json" with { type: "json" };
 import { Diff, Prose } from "../components.tsx";
+import { walk } from "../content.ts";
+import { say } from "../language.ts";
 import { ScrollScene } from "./scroll-scene.tsx";
 import { STOPS } from "./stops.ts";
 
 const KINDS: Record<string, string> = {
-  tell: "Anlat",
-  run: "Ne olur?",
-  edit: "Test açığı",
-  brief: "Sorarlarsa",
+  tell: say("Anlat", "Explain"),
+  run: say("Ne olur?", "What happens?"),
+  edit: say("Test açığı", "Test gap"),
+  brief: say("Sorarlarsa", "If they ask"),
 };
 const LONGEST = 46;
 
@@ -58,7 +59,7 @@ export function CodeWalk({ scene, onFail }: { scene: boolean; onFail: () => void
       </p>
     </li>
   ));
-  const title = "Sorular kodundan çıkar";
+  const title = say("Sorular kodundan çıkar", "The questions come from your code");
   if (!scene) {
     return (
       <section className="walk still">

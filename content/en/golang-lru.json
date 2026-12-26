@@ -1,0 +1,64 @@
+{
+  "description": "An ordered cache with a size limit",
+  "questions": {
+    "golang-lru-1": {
+      "question": "The check `if size <= 0` in `NewLRU` is changed to `if size < 0`. What happens when the project's tests run like this?",
+      "explanation": "No test calls `NewLRU` with size zero, so all tests pass. Yet `NewLRU(0, nil)` gives the error \"must provide a positive size\" in the original, and after the change it returns a cache with `cap=0`. An `Add(1, 10)` right after that gives `evicted=true` and `len=0`; size zero is accepted and the added item is thrown out at once."
+    },
+    "golang-lru-2": {
+      "question": "The line `ent.Value = value`, which runs in `Add` when the key already exists, is removed. What happens when the project's tests run with this change?",
+      "explanation": "No test updates the same key with a different value, so the tests pass. Yet after `Add(\"k\", \"old\")` and then `Add(\"k\", \"new\")` the value is not updated: `Peek(\"k\")` returns `\"new\"` in the original but the old `\"old\"` after the change. `Add` still gives `evicted=false` and `ok=true`; the value of the existing entry silently stays old."
+    },
+    "golang-lru-3": {
+      "question": "The `onEvict` callback in the loop of `Purge` is removed; the entries are still deleted with `delete(c.items, k)` and the list is still reset. What happens when the project's tests run like this?",
+      "explanation": "The tests do not check how many callbacks `Purge` makes, so all tests pass. When two entries are added and `Purge` is called, the original code runs the callback 2 times and leaves `len=0`; after the change the callback runs 0 times and `len` is 0 as well. The cache is emptied, but the eviction reports the outside should get are lost."
+    },
+    "golang-lru-4": {
+      "question": "The call `c.evictList.MoveToFront(ent)` in `Get` is removed. What happens when the project's tests run like this?",
+      "explanation": "`Get` still returns the value, but the entry that was read does not move to the newest position in the list. After the entries 128..191 are removed, 192..255 remain; calling `Get(192)` makes 192 the newest in the original but leaves it at the oldest position after the change. So the order of `Keys()` is not the expected one, and the test fails with \"out of order key: 192\"."
+    },
+    "golang-lru-5": {
+      "question": "`Contains` no longer looks the key up directly in `items`, it goes through `Get`. What happens when the project's tests run?",
+      "explanation": "`Contains` still gives the right answer, but `Get` also calls `MoveToFront`. So just asking \"is it there?\" makes the key the most recently used one. `TestLRU_Contains` checks exactly this: asking for key 1 must not change its place in the order, and it should have been dropped when a new item came."
+    },
+    "golang-lru-6": {
+      "question": "The block `if diff < 0 { diff = 0 }` in `Resize` is removed. What happens when the project's tests run?",
+      "explanation": "When the cache grows, `c.Len() - size` is negative. A loop never runs a negative number of times, so the items stay where they are, but the function returns this negative value as the number of dropped items. When growing, the test expects 0 and gets -1, so it fails."
+    },
+    "golang-lru-tell-1": {
+      "question": "How does the cache know which item is the oldest? Does it write a time on every item?",
+      "explanation": "It does not write a time. Items are looked up in a `map`, and the order of use is kept in a separate linked list. When an item is read or written again it moves to the front of the list. When room is needed the item at the end is dropped, because it has gone unused the longest.",
+      "points": [
+        "A `map` is used for finding, a linked list for the order",
+        "An item that is read or written again moves to the front",
+        "The one that is dropped is always at the end of the list"
+      ],
+      "check": {
+        "program": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/hashicorp/golang-lru/v2/simplelru\"\n)\n\nfunc main() {\n\tcache, _ := simplelru.NewLRU[string, int](2, nil)\n\tcache.Add(\"a\", 1)\n\tcache.Add(\"b\", 2)\n\tcache.Get(\"a\") // now b is the oldest\n\tcache.Add(\"c\", 3)\n\tfmt.Println(\"PROBE: left\", cache.Keys())\n}\n",
+        "output": "left [a c]"
+      }
+    },
+    "golang-lru-tell-2": {
+      "question": "What happens when the cache is full? If we make the limit smaller later, does everything inside stay?",
+      "explanation": "When a new item is added to a full cache the oldest one is dropped, and `Add` reports this by returning `true`. If the limit is made smaller with `Resize`, the extra items are dropped at once, oldest first, and the number of dropped items is returned. A cache cannot be made with a zero or negative limit; `NewLRU` gives an error.",
+      "points": [
+        "When it is full the oldest item is dropped and `Add` returns `true`",
+        "Making it smaller with `Resize` drops the extra items at once",
+        "A zero or negative limit gives an error"
+      ],
+      "check": {
+        "program": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/hashicorp/golang-lru/v2/simplelru\"\n)\n\nfunc main() {\n\tcache, _ := simplelru.NewLRU[string, int](2, nil)\n\tcache.Add(\"a\", 1)\n\tcache.Add(\"b\", 2)\n\tfmt.Println(\"PROBE: Add dropped one\", cache.Add(\"c\", 3), cache.Keys())\n\tfmt.Println(\"PROBE: Resize dropped\", cache.Resize(1), cache.Keys())\n\t_, err := simplelru.NewLRU[string, int](0, nil)\n\tfmt.Println(\"PROBE: zero limit\", err)\n}\n",
+        "output": "Add dropped one true [b c]\nResize dropped 1 [c]\nzero limit must provide a positive size"
+      }
+    },
+    "golang-lru-tell-3": {
+      "question": "Why is `simplelru` not safe even when several goroutines only read at the same time?",
+      "explanation": "There is no lock in `simplelru`, and `Get` does more than read: it moves the item it found to the front of the list, so it changes the list. If two goroutines do this at the same time, the links of the list can break. For use at the same time there is `Cache` in the main package; it calls `Get` inside a lock.",
+      "points": [
+        "The package has no lock",
+        "`Get` changes the order, so it really writes as well",
+        "For use at the same time, the `Cache` with a lock should be used"
+      ]
+    }
+  }
+}

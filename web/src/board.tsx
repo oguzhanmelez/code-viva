@@ -1,12 +1,13 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { type Chalk, chalkStroke, dust, pixelRatio, writeTitle } from "./chalk.ts";
+import { say } from "./language.ts";
 
 type Tool = Chalk | "sponge";
 const TOOLS: { tool: Tool; name: string }[] = [
-  { tool: "white", name: "Beyaz tebeşir" },
-  { tool: "yellow", name: "Sarı tebeşir" },
-  { tool: "pink", name: "Pembe tebeşir" },
-  { tool: "sponge", name: "Sünger" },
+  { tool: "white", name: say("Beyaz tebeşir", "White chalk") },
+  { tool: "yellow", name: say("Sarı tebeşir", "Yellow chalk") },
+  { tool: "pink", name: say("Pembe tebeşir", "Pink chalk") },
+  { tool: "sponge", name: say("Sünger", "Sponge") },
 ];
 /** Until a tool is picked from the tray, only the empty parts of the board can be drawn on. */
 const CONTENT = "pre, p, figcaption, dl, ol, ul";
@@ -127,10 +128,12 @@ export function Board(props: { className?: string; label?: string; children: Rea
                 setUsed(false);
               }}
             >
-              Tahtayı temizle
+              {say("Tahtayı temizle", "Wipe the board")}
             </button>
           ) : (
-            <span className="hint">Tebeşiri al, tahtaya çiz</span>
+            <span className="hint">
+              {say("Tebeşiri al, tahtaya çiz", "Take a chalk and draw on the board")}
+            </span>
           )}
         </div>
       </div>

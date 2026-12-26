@@ -33,10 +33,12 @@ import {
 import {
   ANSWER_LABELS,
   CONFIDENCE_LABELS,
+  count,
   percent,
   RATING_LABELS,
   TOLD_LABELS,
 } from "../labels.ts";
+import { say } from "../language.ts";
 import { transition } from "../motion.ts";
 import { Grade, Mark } from "../pen.tsx";
 import { Link } from "../router.tsx";
@@ -62,7 +64,7 @@ export function ExamPage({ id }: { id: string }) {
     if (sheetReady) reload();
   }, [sheetReady, reload]);
   if (error) return <Failure message={error} onRetry={reload} />;
-  if (!data) return <p className="message muted">Sözlü açılıyor…</p>;
+  if (!data) return <p className="message muted">{say("Sözlü açılıyor…", "Opening the viva…")}</p>;
   if ("stage" in data) return <Preparing preparation={data} onChange={reload} />;
 
   const exam = data;
@@ -91,9 +93,12 @@ export function ExamPage({ id }: { id: string }) {
           <section className="home">
             <div className="page">
               <div className="section-title">
-                <h2>Sorarlarsa</h2>
+                <h2>{say("Sorarlarsa", "If they ask")}</h2>
                 <p>
-                  Biri bu iş hakkında soru sorduğunda ne diyeceğin. Projenin sayfasında da durur.
+                  {say(
+                    "Biri bu iş hakkında soru sorduğunda ne diyeceğin. Projenin sayfasında da durur.",
+                    "What to say when somebody asks about this work. It stays on the project's page too.",
+                  )}
                 </p>
               </div>
               <Sheets sheets={[{ entries: brief }]} />
@@ -191,7 +196,7 @@ function ChoiceCard(props: CardProps<PredictionView | ScenarioView>) {
   };
 
   return (
-    <Board className="stage" label="Soru">
+    <Board className="stage" label={say("Soru", "Question")}>
       <div className="wall">
         <StageTitle exam={exam} question={question} index={index} onOpen={onOpen} />
         {question.type === "run" ? (
@@ -237,10 +242,12 @@ function ChoiceCard(props: CardProps<PredictionView | ScenarioView>) {
             )}
             {given.rationale && (
               <div className="evidence">
-                <h3>Senin açıklaman</h3>
+                <h3>{say("Senin açıklaman", "Your explanation")}</h3>
                 <p className="pen">{given.rationale}</p>
                 <fieldset className="scale">
-                  <legend>Yukarıdaki açıklamayla tuttu mu?</legend>
+                  <legend>
+                    {say("Yukarıdaki açıklamayla tuttu mu?", "Did it match the explanation above?")}
+                  </legend>
                   {([3, 2, 1] as const).map((value) => (
                     <label key={value}>
                       <input
@@ -256,7 +263,9 @@ function ChoiceCard(props: CardProps<PredictionView | ScenarioView>) {
               </div>
             )}
             <button type="button" className="button" onClick={onNext}>
-              {finished ? "Sonucu gör" : "Sonraki soru"}
+              {finished
+                ? say("Sonucu gör", "See the result")
+                : say("Sonraki soru", "Next question")}
             </button>
           </div>
         ) : (
@@ -269,31 +278,34 @@ function ChoiceCard(props: CardProps<PredictionView | ScenarioView>) {
             <AnswerChoices choices={choices} value={answer} onChange={setAnswer} />
             <ConfidenceScale value={confidence} onChange={setConfidence} />
             <label className="rationale">
-              Neden?
+              {say("Neden?", "Why?")}
               <textarea
                 className="pen"
                 rows={1}
                 maxLength={1000}
-                placeholder="İstersen bir cümleyle anlat"
+                placeholder={say("İstersen bir cümleyle anlat", "One sentence, if you like")}
                 value={rationale}
                 onChange={(event) => setRationale(event.target.value)}
               />
             </label>
             <div className="lock">
               <button type="submit" className="button" disabled={!answer || !confidence || saving}>
-                {saving ? "Kaydediliyor…" : "Cevabı kilitle"}
+                {saving
+                  ? say("Kaydediliyor…", "Saving…")
+                  : say("Cevabı kilitle", "Lock the answer")}
               </button>
               <p className="muted" aria-live="polite">
                 {!answer
-                  ? "Önce bir şık seç."
+                  ? say("Önce bir şık seç.", "Choose an option first.")
                   : !confidence
-                    ? "Ne kadar emin olduğunu da seç."
-                    : "Kilitledikten sonra değişmez."}
+                    ? say("Ne kadar emin olduğunu da seç.", "Also choose how certain you are.")
+                    : say("Kilitledikten sonra değişmez.", "You cannot change it after locking.")}
               </p>
             </div>
             <p className="muted small keys">
-              Klavyeyle: <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> şık, <kbd>1</kbd> <kbd>2</kbd>{" "}
-              <kbd>3</kbd> eminlik, <kbd>Enter</kbd> kilitler
+              {say("Klavyeyle:", "Keyboard:")} <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd>{" "}
+              {say("şık", "option")}, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>{" "}
+              {say("eminlik", "certainty")}, <kbd>Enter</kbd> {say("kilitler", "locks")}
             </p>
           </form>
         )}
@@ -315,31 +327,48 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
   const good = grade >= 80 || predictions.length === 0;
   const passed = good && explained === tells.length;
   return (
-    <Board className="stage result-page" label="Sonuç">
+    <Board className="stage result-page" label={say("Sonuç", "Result")}>
       <div className="wall">
-        <ChalkTitle>{passed ? "Otur, pekiyi." : "Yarın yine tahtadasın."}</ChalkTitle>
+        <ChalkTitle>
+          {passed
+            ? say("Otur, pekiyi.", "Sit down, excellent.")
+            : say("Yarın yine tahtadasın.", "Back to the board tomorrow.")}
+        </ChalkTitle>
         <p className="lead">
           {certain > 0
-            ? `${certain} soruda emindin ama yanıldın. İncelemeye oradan başla.`
+            ? say(
+                `${certain} soruda emindin ama yanıldın. İncelemeye oradan başla.`,
+                `You were certain but wrong on ${count(certain, "question", "questions")}. Start your review there.`,
+              )
             : passed
-              ? "Bu kodu anlatabilecek durumdasın."
+              ? say("Bu kodu anlatabilecek durumdasın.", "You are ready to explain this code.")
               : good
-                ? "Ne olacağını biliyorsun ama tam anlatamadın. Yarın tekrar soracağız."
-                : "Yanıldığın soruları yarın tekrar soracağız."}
+                ? say(
+                    "Ne olacağını biliyorsun ama tam anlatamadın. Yarın tekrar soracağız.",
+                    "You know what happens but could not fully explain it. We will ask again tomorrow.",
+                  )
+                : say(
+                    "Yanıldığın soruları yarın tekrar soracağız.",
+                    "We will ask the questions you missed again tomorrow.",
+                  )}
         </p>
         {gaps > 0 && (
           <p>
-            Bu sözlüde {gaps} test açığı gördün: kodun davranışı değişti ama projenin testleri fark
-            etmedi.
+            {say(
+              `Bu sözlüde ${gaps} test açığı gördün: kodun davranışı değişti ama projenin testleri fark etmedi.`,
+              `You saw ${count(gaps, "gap", "gaps")} in the tests: the code behaved differently and the project's tests did not notice.`,
+            )}
           </p>
         )}
         {exam.details.note && <p>{exam.details.note}</p>}
         <p className="actions">
           <Link to="/analiz" className="button">
-            Analizi aç
+            {say("Analizi aç", "Open the analysis")}
           </Link>
           <Link to={exam.details.projectId ? `/proje/${exam.details.projectId}` : "/projeler"}>
-            {exam.details.projectId ? "Projeye dön" : "Kendi projeni bağla"}
+            {exam.details.projectId
+              ? say("Projeye dön", "Back to the project")
+              : say("Kendi projeni bağla", "Connect your own project")}
           </Link>
         </p>
       </div>
@@ -349,9 +378,17 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
             <h2>{exam.title}</h2>
             {exam.details.change && <p>{exam.details.change}</p>}
             <p className="muted">
-              {predictions.length > 0 && `${predictions.length} tahminden ${correct} doğru`}
+              {predictions.length > 0 &&
+                say(
+                  `${predictions.length} tahminden ${correct} doğru`,
+                  `${correct} of ${count(predictions.length, "prediction", "predictions")} right`,
+                )}
               {predictions.length > 0 && tells.length > 0 && <br />}
-              {tells.length > 0 && `${tells.length} sorudan ${explained} tanesini tam anlattın`}
+              {tells.length > 0 &&
+                say(
+                  `${tells.length} sorudan ${explained} tanesini tam anlattın`,
+                  `${explained} of ${count(tells.length, "question", "questions")} fully explained`,
+                )}
             </p>
           </div>
           {predictions.length > 0 && <Grade value={grade} />}
@@ -370,10 +407,10 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
                 <span>
                   <span className="visually-hidden">
                     {isHalf(question)
-                      ? "Kısmen: "
+                      ? say("Kısmen: ", "Partly: ")
                       : question.given?.correct
-                        ? "Doğru: "
-                        : "Yanlış: "}
+                        ? say("Doğru: ", "Right: ")
+                        : say("Yanlış: ", "Wrong: ")}
                   </span>
                   <Prose text={question.question} />
                   {question.type === "tell" && question.given?.selfRating && (
@@ -388,9 +425,9 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
                             : ANSWER_LABELS[question.reveal.outcome].result
                         }
                       />
-                      . Sen{" "}
-                      <span className="pen">{CONFIDENCE_LABELS[question.given.confidence]}</span>{" "}
-                      demiştin.
+                      . {say("Sen", "You said")}{" "}
+                      <span className="pen">{CONFIDENCE_LABELS[question.given.confidence]}</span>
+                      {say(" demiştin.", ".")}
                     </span>
                   )}
                 </span>

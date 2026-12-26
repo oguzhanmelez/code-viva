@@ -1,6 +1,7 @@
 import { type Change, isInsideChange } from "../core/change.ts";
 import { locateQuote, type Quote, unsupportedNumbers } from "../core/evidence.ts";
 import { listProjectFiles, readProjectFile } from "../core/project.ts";
+import type { Language } from "../exam/language.ts";
 
 /** Checks every quote against the project. The model proposes; this decides. */
 export async function evidenceProblems(
@@ -25,16 +26,25 @@ export async function evidenceProblems(
 }
 
 const CODE_NAME = /`|#\w|\w\(|\w_\w|(?<!\p{L})\p{Ll}+\p{Lu}/u;
-const EITHER_OR = /(?<!\p{L})(?:yoksa|m[ıiuü](?:y\p{L}+)?)(?!\p{L})/giu;
+/** How each language names two ways in one question, and how often that must show. */
+const EITHER_OR = {
+  tr: {
+    pattern: /(?<!\p{L})(?:yoksa|m[ıiuü](?:y\p{L}+)?)(?!\p{L})/giu,
+    least: 2,
+    example: "... mı, yoksa ... mı?",
+  },
+  en: { pattern: /\bor\b/gi, least: 1, example: "Do we ..., or ...?" },
+};
 
 /** "Did we fetch the records page by page, or all at once?" People ask this without code names. */
-export function choiceProblems(question: string): string[] {
+export function choiceProblems(question: string, language: Language = "tr"): string[] {
   const problems = [];
   if (CODE_NAME.test(question)) {
     problems.push("a choice question uses everyday words, without names from the code.");
   }
-  if ((question.match(EITHER_OR) ?? []).length < 2) {
-    problems.push("a choice question names both ways: '... mı, yoksa ... mı?'");
+  const { pattern, least, example } = EITHER_OR[language];
+  if ((question.match(pattern) ?? []).length < least) {
+    problems.push(`a choice question names both ways: '${example}'`);
   }
   return problems;
 }
