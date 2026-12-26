@@ -98,7 +98,10 @@ export function createPreparations(db: Database, host: PreparationHost) {
         workspaceId,
         kind: "own",
         title: view.project,
-        questions,
+        // Whoever was allowed to see the code may also read what is said about it.
+        questions: questions.map((question) =>
+          question.type === "tell" ? { ...question, reader: ai.destination } : question,
+        ),
         details: {
           ...details,
           ...(request.projectId && { projectId: request.projectId }),

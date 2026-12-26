@@ -54,6 +54,14 @@ test("never copies or reads through a symlink that leaves the project", async ()
   await expect(readProjectFile(root, join(base, "outside.txt"))).rejects.toThrow("outside");
 });
 
+test("never takes the settings from outside the project", async () => {
+  // A public repository may carry a link to any file of the server, even an endless one.
+  await writeFile(join(base, "outside.json"), JSON.stringify({ image: "evil:1", install: "" }));
+  await symlink(join(base, "outside.json"), join(root, "viva.json"));
+  await writeFile(join(root, "go.mod"), "module x\n");
+  expect((await detectConfig(root)).image).toBe("golang:1-alpine");
+});
+
 test("prefers viva.json and validates it", async () => {
   await writeFile(join(root, "go.mod"), "module x\n");
   expect((await detectConfig(root)).image).toBe("golang:1-alpine");

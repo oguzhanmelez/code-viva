@@ -44,6 +44,20 @@ export interface PublicPrediction extends QuestionBase {
 export interface PublicTelling extends QuestionBase {
   type: "tell";
   aspect: Aspect;
+  /** The AI that wrote the question and may read the answer. Absent for the ready projects. */
+  reader?: string;
+}
+
+/**
+ * What the AI found of one point in the developer's words. Only a suggestion: the developer
+ * decides, and nothing is graded with it.
+ */
+export interface PointMark {
+  said: boolean;
+  /** The words that state the point. Code checked that the developer really wrote them. */
+  quote?: string;
+  /** What is missing or different. */
+  reason?: string;
 }
 
 /** "What happens if...?" One of the options is what the code really did. */

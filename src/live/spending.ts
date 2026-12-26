@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import type { Trace } from "../agent/question-agent.ts";
 import { VivaError } from "../connector/errors.ts";
 import type { Database } from "../db/database.ts";
 import { say } from "../exam/language.ts";
@@ -17,6 +16,9 @@ export interface Limits {
   examUsd: number;
 }
 
+/** Readings are small: enough for every explanation of a day, too few to empty the budget. */
+const READING = { usd: 0.01, perPerson: 30 };
+
 /** Any fixed number; it only has to be the same for every reservation. */
 const LOCK = 4_601;
 const today = () =>
@@ -28,23 +30,35 @@ const exceeds = (sum: number, limit: number) => sum > limit + 1e-9;
 /** Money is set aside before the AI is asked, so that parallel requests cannot overspend. */
 export function createSpending(db: Database, limits: Limits) {
   const used = async (person: string) =>
-    db.$count(spending, and(eq(spending.person, person), eq(spending.day, today())));
+    db.$count(
+      spending,
+      and(eq(spending.person, person), eq(spending.day, today()), eq(spending.kind, "exam")),
+    );
 
   return {
     left: async (person: string) => Math.max(0, limits.perPerson - (await used(person))),
 
-    async reserve(person: string): Promise<string> {
+    async reserve(person: string, kind: "exam" | "reading" = "exam"): Promise<string> {
+      const amount = kind === "exam" ? limits.examUsd : READING.usd;
       return db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`);
         const [sums] = await tx
           .select({
-            own: sql<number>`count(*) filter (where ${spending.person} = ${person} and ${spending.day} = ${today()})::int`,
+            own: sql<number>`count(*) filter (where ${spending.person} = ${person} and ${spending.day} = ${today()} and ${spending.kind} = ${kind})::int`,
             day: sql<number>`coalesce(sum(${spending.costUsd}) filter (where ${spending.day} = ${today()}), 0)::float`,
             total: sql<number>`coalesce(sum(${spending.costUsd}), 0)::float`,
           })
           .from(spending);
         const { own = 0, day = 0, total = 0 } = sums ?? {};
-        if (own >= limits.perPerson) {
+        if (kind === "reading" && own >= READING.perPerson) {
+          throw new VivaError(
+            say(
+              `Bugün en fazla ${READING.perPerson} anlatım AI'a okutulabilir.`,
+              `The AI reads at most ${READING.perPerson} explanations a day.`,
+            ),
+          );
+        }
+        if (kind === "exam" && own >= limits.perPerson) {
           throw new VivaError(
             say(
               `Bugünkü ${limits.perPerson} sözlü hakkın doldu. Yarın yeniden gel ya da Kod Sözlüsü'nü kendi bilgisayarına kur; orada sınır yok.`,
@@ -52,7 +66,7 @@ export function createSpending(db: Database, limits: Limits) {
             ),
           );
         }
-        if (exceeds(total + limits.examUsd, limits.totalUsd)) {
+        if (exceeds(total + amount, limits.totalUsd)) {
           throw new VivaError(
             say(
               "Sitenin AI bütçesi bitti, yeni sözlü hazırlanamıyor. Hazır projelerle deneyebilir ya da kendi bilgisayarına kurabilirsin.",
@@ -60,7 +74,7 @@ export function createSpending(db: Database, limits: Limits) {
             ),
           );
         }
-        if (exceeds(day + limits.examUsd, limits.dayUsd)) {
+        if (exceeds(day + amount, limits.dayUsd)) {
           throw new VivaError(
             say(
               "Sitenin bugünkü AI bütçesi doldu. Yarın yeniden gel; hazır projeler şimdi de açık.",
@@ -69,13 +83,13 @@ export function createSpending(db: Database, limits: Limits) {
           );
         }
         const id = randomUUID();
-        await tx.insert(spending).values({ id, person, day: today(), costUsd: limits.examUsd });
+        await tx.insert(spending).values({ id, person, day: today(), kind, costUsd: amount });
         return id;
       });
     },
 
     /** Replaces what was set aside with what it really cost. */
-    async settle(id: string, trace: Trace | undefined): Promise<void> {
+    async settle(id: string, trace: { steps: { costUsd: number }[] } | undefined): Promise<void> {
       if (!trace || trace.steps.length === 0) {
         // The AI was never reached, so it costs nobody anything.
         await db.delete(spending).where(eq(spending.id, id));

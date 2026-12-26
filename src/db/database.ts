@@ -10,7 +10,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { Answer, ExamDetails, ExamKind, ExamQuestion } from "../exam/types.ts";
+import type { Answer, ExamDetails, ExamKind, ExamQuestion, PointMark } from "../exam/types.ts";
 
 export const exams = pgTable(
   "exams",
@@ -42,6 +42,8 @@ export const answers = pgTable(
     correct: boolean().notNull(),
     rationale: text().notNull(),
     selfRating: integer("self_rating"),
+    /** What the AI suggested, kept so that it is asked only once. */
+    marks: jsonb().$type<PointMark[]>(),
     answeredAt: timestamp("answered_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.examId, table.questionId] })],
@@ -70,6 +72,7 @@ export const SETUP_SQL = [
     answered_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (exam_id, question_id)
   )`,
+  "ALTER TABLE answers ADD COLUMN IF NOT EXISTS marks jsonb",
 ];
 
 /** PGlite on a laptop and Neon in the cloud both satisfy this. */

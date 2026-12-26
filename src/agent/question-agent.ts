@@ -1,4 +1,4 @@
-import { isStepCount, type LanguageModel, ToolLoopAgent, tool } from "ai";
+import { type LanguageModel, type ModelMessage, ToolLoopAgent, tool } from "ai";
 import { z } from "zod";
 import { type Change, isInsideChange, isTestFile } from "../core/change.ts";
 import { createLimiter } from "../core/limiter.ts";
@@ -101,6 +101,10 @@ const MAX_PARALLEL_RUNS = 3;
 const MAX_READING_STEPS = 4;
 /** Steps kept free at the end for handing in the questions. */
 const RESERVED_STEPS = 3;
+/** How often a model that stopped before handing in everything is told to go on. */
+const MAX_REMINDERS = 2;
+const REMINDER =
+  "You stopped before handing in everything. Think briefly, then call a tool right away.";
 
 export async function generateQuestions(options: GenerateOptions): Promise<Generated> {
   const { model, root, config, baselineMs, change, task, abortSignal } = options;
@@ -170,13 +174,16 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
     ...(counts.brief && tell.brief().length === 0 ? (["submit_brief"] as const) : []),
   ];
   const allDone = () => editsDone() && openSubmissions().length === 0;
+  const outOfSteps = () => trace.steps.length >= maxSteps;
+  const outOfMoney = () => budget.remainingUsd <= 0;
 
   const agent = new ToolLoopAgent({
     model,
     instructions: instructionsFor(counts, language),
     // Includes thinking; a lower cap cut a model off before it could act.
     maxOutputTokens: 20_000,
-    prepareStep: ({ stepNumber }) => {
+    prepareStep: () => {
+      const stepNumber = trace.steps.length;
       const reading = ["read_file", "search_code"] as const;
       const open = openSubmissions();
       const checking = canRun && open.length > 0 ? (["check_claim"] as const) : [];
@@ -189,7 +196,7 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
       }
       return { activeTools: [...reading, ...trying, ...editing, ...checking, ...open] };
     },
-    stopWhen: [isStepCount(maxSteps), allDone, () => budget.remainingUsd <= 0],
+    stopWhen: [outOfSteps, allDone, outOfMoney],
     onStepEnd: ({ toolCalls, usage, finishReason, providerMetadata }) => {
       const billed = providerMetadata?.openrouter?.usage as { cost?: number } | undefined;
       budget.remainingUsd -= billed?.cost ?? 0;
@@ -358,7 +365,16 @@ export async function generateQuestions(options: GenerateOptions): Promise<Gener
   const prompt = taskPrompt(context, task, listings);
   let error: unknown;
   try {
-    await agent.generate({ prompt, ...(abortSignal && { abortSignal }) });
+    const messages: ModelMessage[] = [{ role: "user", content: prompt }];
+    // A model sometimes spends a whole step thinking, or answers in prose, and the loop ends.
+    for (let reminders = 0; reminders <= MAX_REMINDERS; reminders++) {
+      const result = await agent.generate({ messages, ...(abortSignal && { abortSignal }) });
+      if (allDone() || outOfSteps() || outOfMoney()) break;
+      const answered = result.responseMessages;
+      // The last message holds only the unfinished thinking; leave it out.
+      messages.push(...answered.slice(0, answered.at(-1)?.role === "assistant" ? -1 : undefined));
+      messages.push({ role: "user", content: REMINDER });
+    }
   } catch (cause) {
     error = cause; // The trace of a failed exam is worth keeping.
   }

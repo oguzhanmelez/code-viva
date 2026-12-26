@@ -5,6 +5,7 @@ import type {
   ExampleSummary,
   ExamView,
   GivenTelling,
+  PointMark,
   Preparation,
   ProjectFile,
   ProjectRecord,
@@ -84,6 +85,9 @@ export const api = {
       `/exams/${exam}/answers/${question}`,
       body,
     ),
+  /** Which points the AI found in the explanation. Empty when it could not read it. */
+  marks: (exam: string, question: string) =>
+    request<{ marks?: PointMark[] }>("POST", `/exams/${exam}/answers/${question}/marks`, {}),
   rate: (exam: string, question: string, selfRating: SelfRating) =>
     request<void>("PATCH", `/exams/${exam}/answers/${question}`, { selfRating }),
   analysis: (sample: boolean) => request<Analysis>("GET", `/analysis${sample ? "/sample" : ""}`),

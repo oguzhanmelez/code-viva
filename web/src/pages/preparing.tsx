@@ -174,8 +174,8 @@ function Consent({ preparation, onChange }: { preparation: Preparation; onChange
         <dt>{say("Ne gider", "What is sent")}</dt>
         <dd>
           {say(
-            "Seçtiğin kod ve ilgili testler. AI gerek görürse projenin başka dosyalarını da okuyabilir.",
-            "The code you chose and its tests. The AI may also read other files of the project if it needs them.",
+            "Seçtiğin kod ve ilgili testler. AI gerek görürse projenin başka dosyalarını da okuyabilir. Kendi cümlelerinle anlattığın cevaplar da maddeleri ön işaretlemesi için gider.",
+            "The code you chose and its tests. The AI may also read other files of the project if it needs them. Answers you give in your own words are sent too, so that it can suggest which points you made.",
           )}
         </dd>
         <dt>{say("Ne gitmez", "What is not sent")}</dt>

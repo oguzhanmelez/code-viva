@@ -56,6 +56,8 @@ Kod Sözlüsü, AI'ın yazdığı değişikliği göndermeden önce beni kısa b
 | **Güvenlik:** kapalı ortamdan çıkma ve soruyu yönlendirme denemeleri                              | Hepsi engellenir, sonuç yayımlanır                   |
 | **Kendi kullanımım:** bu projenin kodunda ilk ve son sözlü puanım                                 | Yayımlanır; tek kişilik olduğu açıkça yazılır        |
 
+**27 Aralık 2026 itibarıyla:** Cevap anahtarı 90 geçerli değişiklikte ölçüldü, AI 4'ünde yanıldı; 100 hedefine 10 eksik. Üç dilde (JavaScript, Python, Go) gerçek projelerle çalıştı. Güvenlik denemesi, başkasının bilgisayarında kurulum ve kendi puanım henüz yok. Ayrıntı: [PROGRESS.md](PROGRESS.md#8-ölçümler).
+
 ## İlk kanıt
 
 Küçük bir ön denemede iki model, üç açık kaynak JavaScript kütüphanesi için 30'ar soru ve cevap yazdı. Cevaplar gerçekten çalıştırılınca güçlü modelin 4, küçük modelin 12 cevabı yanlış çıktı. Küçük modelin 4 sorusu da hiç çalışmadı. Örneklem küçük; asıl ölçüm ürünle yapılacak.

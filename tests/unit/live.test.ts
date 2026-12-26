@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import type { Trace } from "../../src/agent/question-agent.ts";
 import type { Database } from "../../src/db/database.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
-import type { Preparation, Session } from "../../src/exam/types.ts";
+import type { Preparation, Session, Telling } from "../../src/exam/types.ts";
 import { createLiveApp } from "../../src/live/app.ts";
 import { limitMachineTime } from "../../src/live/machine-time.ts";
 import { createSpending } from "../../src/live/spending.ts";
@@ -20,6 +20,7 @@ import {
   sessions,
   spending,
 } from "../../src/live/tables.ts";
+import { createExam } from "../../src/server/store.ts";
 
 const SITE = "https://viva.example";
 const github = { clientId: "client", clientSecret: "not-a-real-one", publicUrl: SITE };
@@ -312,6 +313,63 @@ test("an answer without a price keeps the full amount set aside", async () => {
   const money = createSpending(db, limits);
   await money.settle(await money.reserve("ada"), trace(0.01, 0));
   expect((await db.select().from(spending))[0]?.costUsd).toBe(0.05);
+});
+
+test("reading an explanation is paid from the same budget but uses up no exam", async () => {
+  const money = createSpending(db, { ...limits, dayUsd: 0.06 });
+  const reading = await money.reserve("ada", "reading");
+  expect(await money.left("ada")).toBe(2);
+  await money.reserve("ada");
+  await expect(money.reserve("can", "reading")).rejects.toThrow("bugünkü AI bütçesi");
+  await money.settle(reading, { steps: [{ costUsd: 0.001 }] });
+  expect((await db.select().from(spending)).map(({ costUsd }) => costUsd).sort()).toEqual([
+    0.001, 0.05,
+  ]);
+  const wide = createSpending(db, limits);
+  for (let count = 1; count < 30; count++) await wide.reserve("ada", "reading");
+  await expect(wide.reserve("ada", "reading")).rejects.toThrow("30 anlatım");
+  await wide.reserve("ada");
+});
+
+test("sets money aside before an explanation is read, and keeps it when that fails", async () => {
+  const ada = browser();
+  await ada.signIn("code-ada");
+  await giveProject(ada);
+  const [{ workspaceId } = { workspaceId: "" }] = await db.select().from(projects);
+  const telling: Telling = {
+    id: "t1",
+    type: "tell",
+    aspect: "limit",
+    reader: "127.0.0.1:1 (some-model)",
+    project: "cart",
+    topic: "boundary",
+    file: "cart.js",
+    question: "Sınır var mı?",
+    explanation: "En fazla 10 ürün.",
+    points: ["Sınır 10", "Fazlası reddedilir"],
+    evidence: [],
+  };
+  const id = await createExam(db, {
+    workspaceId,
+    kind: "own",
+    title: "cart",
+    // The second one was written by a model that is no longer the one in use.
+    questions: [telling, { ...telling, id: "t2", reader: "another model" }],
+  });
+  // What is set aside at the moment the model is called.
+  const atCall: number[] = [];
+  vi.stubGlobal("fetch", async () => {
+    atCall.push(...(await db.select().from(spending)).map(({ costUsd }) => costUsd));
+    return Response.json({ error: { message: "bad" } }, { status: 400 });
+  });
+  for (const question of ["t2", "t1"]) {
+    const path = `/api/exams/${id}/answers/${question}`;
+    await ada.call("POST", path, { confidence: 2, rationale: "Sınır 10 ürün" });
+    expect(await (await ada.call("POST", `${path}/marks`, {})).json()).toEqual({});
+  }
+  expect(atCall).toEqual([0.01]);
+  expect(await db.select().from(spending)).toMatchObject([{ kind: "reading", costUsd: 0.01 }]);
+  expect(await ada.session()).toMatchObject({ left: 2 });
 });
 
 test("virtual machines stay below the monthly limit", async () => {

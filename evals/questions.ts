@@ -1,7 +1,10 @@
 // Measures how well models write questions. Usage:
 //   npm run eval:questions -- --models a/b,c/d [--tasks p-limit,humanize] [--count 4]
+//     [--save evals/results/name.json]  keeps every edit, so that the numbers can be checked
+//     [--dry]                           only runs the projects' own tests, costs nothing
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { createModel } from "../src/agent/model.ts";
 import { generateQuestions, type Question, type Trace } from "../src/agent/question-agent.ts";
@@ -19,6 +22,8 @@ const { values } = parseArgs({
     count: { type: "string", default: "4" },
     budget: { type: "string", default: "0.05" },
     out: { type: "string", default: ".viva/evals" },
+    save: { type: "string" },
+    dry: { type: "boolean", default: false },
   },
 });
 const models = values.models?.split(",") ?? [];
@@ -61,6 +66,7 @@ async function runTask(task: (typeof tasks)[number]): Promise<Run[]> {
       throw new Error(`${task.name}: ${baseline.reason}\n${baseline.output.slice(-1500)}`);
     }
     console.error(`${task.name}: baseline ${baseline.durationMs} ms`);
+    if (values.dry) return [];
     const change = await wholeFiles(root, task.files);
     const shared = { root, sandbox, config: task.config, baselineMs: baseline.durationMs, change };
     return await Promise.all(
@@ -130,3 +136,38 @@ console.table(
     }),
   ),
 );
+
+if (values.save) {
+  const results = models.map((model) => {
+    const own = runs.filter((run) => run.model === model);
+    const edits = own.flatMap(({ task, trace }) =>
+      (trace?.attempts ?? []).map(({ mutation, prediction, result }) => ({
+        task,
+        ...mutation,
+        prediction,
+        // "invalid" edits never reach a developer; they are kept to show what was sorted out.
+        actual: result.valid ? result.outcome.kind : `invalid: ${result.reason}`,
+      })),
+    );
+    const valid = edits.filter(({ actual }) => !actual.startsWith("invalid"));
+    const frequency = (kind: string) => valid.filter(({ actual }) => actual === kind).length;
+    return {
+      model,
+      exams: own.length,
+      failedExams: own.filter((run) => run.error).map(({ task, error }) => ({ task, error })),
+      edits: edits.length,
+      validEdits: valid.length,
+      wrongPredictions: valid.filter(({ prediction, actual }) => prediction !== actual).length,
+      /** What somebody gets wrong who always gives the most common answer. */
+      wrongWhenAlwaysTheSame:
+        valid.length - Math.max(...["caught", "survived", "hangs"].map(frequency)),
+      usd: Number(
+        sum(own.flatMap((run) => run.trace?.steps ?? []).map((step) => step.costUsd)).toFixed(4),
+      ),
+      all: edits,
+    };
+  });
+  mkdirSync(dirname(values.save), { recursive: true });
+  const date = new Date().toISOString().slice(0, 10);
+  writeFileSync(values.save, `${JSON.stringify({ date, results }, null, 2)}\n`);
+}

@@ -114,7 +114,7 @@ function fakeSandbox() {
 }
 
 async function generate(
-  steps: ReturnType<typeof step>[],
+  steps: (ReturnType<typeof step> | typeof silent)[],
   { edits = 1, runs = 0, tells = 0, brief = false, focus = "" } = {},
 ) {
   const { sandbox, runs: executed } = fakeSandbox();
@@ -196,6 +196,37 @@ test("stops a model that never finishes", async () => {
   expect(offered[0]).toContain("read_file");
   expect(offered[4]).toEqual(["try_mutation"]);
   expect(offered[13]).toEqual(["probe_behaviour", "submit_questions"]);
+});
+
+const silent = {
+  content: [{ type: "reasoning" as const, text: "Hmm, let me think again" }],
+  finishReason: { unified: "length" as const, raw: undefined },
+  usage,
+  warnings: [],
+};
+
+test("reminds a model that used a whole step for thinking", async () => {
+  const { questions, trace, model } = await generate([
+    step(edit("b = 2", "b = 9")),
+    silent,
+    step(["submit_questions", { questions: [{ id: "m1", ...text }] }]),
+  ]);
+  expect(questions).toHaveLength(1);
+  expect(trace.steps.map(({ finishReason }) => finishReason)).toEqual([
+    "tool-calls",
+    "length",
+    "tool-calls",
+  ]);
+  const last = JSON.stringify(model.doGenerateCalls[2]?.prompt);
+  expect(last).toContain("You stopped before handing in everything");
+  expect(last).toContain("try_mutation"); // It still knows what it tried.
+  expect(last).not.toContain("let me think again");
+});
+
+test("gives up on a model that keeps only thinking", async () => {
+  const { questions, trace } = await generate(Array.from({ length: 9 }, () => silent));
+  expect(questions).toEqual([]);
+  expect(trace.steps).toHaveLength(3);
 });
 
 test("stops as soon as the shared budget is spent", async () => {

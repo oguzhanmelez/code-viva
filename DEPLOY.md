@@ -10,7 +10,7 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
 
 ## Sıra
 
-1. **Depo:** Kod GitHub'da olmalı. CI yeşil olmadan Render yeni sürüm almaz.
+1. **Depo:** Kod GitHub'da olmalı.
 2. **Neon:** Frankfurt bölgesinde proje aç, bağlantı adresini kopyala → `DATABASE_URL`. Tabloları site ilk açılışta kendisi kurar.
 3. **Vercel:** Boş bir proje aç. Hesap ayarlarından **yalnız bu projeye yetkili** erişim anahtarı üret → `VERCEL_TOKEN`. Takım kimliği → `VERCEL_TEAM_ID`, proje kimliği → `VERCEL_PROJECT_ID`.
 4. **OpenRouter:** Site için ayrı bir anahtar aç, anahtarın kendi harcama sınırını 5 $ yap → `OPENROUTER_API_KEY`.
@@ -24,6 +24,10 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
 7. Render farklı bir adres verdiyse GitHub'daki dönüş adresini düzelt.
 
 3. adım atlanırsa site yine çalışır, ama sorular yalnız kod okunarak hazırlanır: "Ne olur?" ve test soruları sorulmaz.
+
+## Yeni sürüm çıkarma
+
+Depoya yüklemek siteyi kendiliğinden yenilemiyor. GitHub'da CI yeşil olunca Render'da servisin sayfasından **Manual Deploy → Deploy latest commit** seç. Yaklaşık bir dakika sürer.
 
 ## Yayından sonra dene
 
@@ -40,6 +44,8 @@ Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açars�
 | `VIVA_DAY_USD` | 0,50 | Sitenin bir günlük AI bütçesi |
 | `VIVA_TOTAL_USD` | 5 | Sitenin toplam AI bütçesi |
 | `VIVA_MACHINE_MINUTES` | 200 | Son 30 günde sanal makinelerin işlemci dakikası. Vercel hesabının tamamına 300 dakika veriyor; dolunca sorular yalnız kod okunarak hazırlanır |
+
+"Anlat" cevabını AI'ın okuması da bu bütçeden ödenir: her okuma için 0,01 $ ayrılır, sonra gerçek tutar yazılır. Sözlü hakkından düşmez; kişi başına günde en fazla 30 okuma (`src/live/spending.ts`).
 
 Değeri değiştirince ondalık için nokta kullan (`0.5`). Bütçe dolunca hazır projeler açık kalır.
 

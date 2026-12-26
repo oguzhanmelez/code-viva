@@ -9,7 +9,14 @@ import type { Database } from "../db/database.ts";
 import { analyse } from "../exam/analysis.ts";
 import { say } from "../exam/language.ts";
 import { sampleRecords } from "../exam/sample.ts";
-import { ANSWERS, type Confidence, type ExamQuestion, type SelfRating } from "../exam/types.ts";
+import {
+  ANSWERS,
+  type Confidence,
+  type ExamQuestion,
+  type PointMark,
+  type SelfRating,
+  type Telling,
+} from "../exam/types.ts";
 import { exampleQuestions, exampleSummaries } from "./examples.ts";
 import { inLanguage, requestedLanguage } from "./language.ts";
 import {
@@ -17,8 +24,10 @@ import {
   createExam,
   deleteWorkspace,
   dueQuestions,
+  findExplanation,
   listRecords,
   rateExplanation,
+  saveMarks,
   viewExam,
 } from "./store.ts";
 
@@ -51,6 +60,8 @@ export interface AppOptions {
   secureCookies?: boolean;
   /** Runs when somebody deletes everything they stored. */
   onDelete?: (c: Context) => Promise<void>;
+  /** Asks the AI which points an explanation contains. Undefined when it may not or cannot. */
+  readTelling?: (c: Context, question: Telling, words: string) => Promise<PointMark[] | undefined>;
   /** Extra routes that go before the shared ones and use the same protections. */
   addRoutes?: (app: Hono) => void;
 }
@@ -171,6 +182,41 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
     const value = input.data.selfRating as SelfRating;
     const done = await rateExplanation(db, workspaceId, id.data, c.req.param("question"), value);
     return done ? c.body(null, 204) : missing(c);
+  });
+
+  const readings = new Map<string, Promise<PointMark[] | undefined>>();
+  // Apart from the answer itself, so that the reveal never waits for the AI.
+  app.post("/api/exams/:id/answers/:question/marks", async (c) => {
+    const workspaceId = workspaceOf(c);
+    const id = uuid.safeParse(c.req.param("id"));
+    if (!workspaceId || !id.success) return missing(c);
+    const questionId = c.req.param("question");
+    const told = await findExplanation(db, workspaceId, id.data, questionId);
+    if (!told) return missing(c);
+    const { question, words, rated } = told;
+    let { marks } = told;
+    if (!marks && !rated && question.reader && options.readTelling) {
+      const key = `${id.data}/${questionId}`;
+      // Two requests for one answer share one paid reading.
+      let reading = readings.get(key);
+      if (!reading) {
+        reading = options
+          .readTelling(c, question, words)
+          .then(async (found) => {
+            if (found) await saveMarks(db, id.data, questionId, found);
+            return found;
+          })
+          .finally(() => readings.delete(key));
+        readings.set(key, reading);
+      }
+      marks = await reading.catch((cause: Error) => {
+        // The message only: the whole error holds what the developer wrote.
+        console.error(`Reading an answer failed: ${cause.message}`);
+        return undefined;
+      });
+    }
+    // Without a suggestion the developer compares alone, so this is no error.
+    return c.json({ ...(marks && { marks }) });
   });
 
   app.get("/api/analysis", async (c) => {

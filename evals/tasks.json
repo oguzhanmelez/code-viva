@@ -63,5 +63,109 @@
       "check": "go build ./simplelru/",
       "test": "go test ./simplelru/"
     }
+  },
+  {
+    "name": "pretty-bytes",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/pretty-bytes",
+    "commit": "a35ed21bb4169c0bf40942ffa2987a06b8cd2854",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "npm install --ignore-scripts --no-audit --no-fund",
+      "check": "node --check \"{file}\"",
+      "test": "npx ava"
+    }
+  },
+  {
+    "name": "camelcase",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/camelcase",
+    "commit": "78cb275991c513b7fc824a4ba8f6a99de021df57",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "npm install --ignore-scripts --no-audit --no-fund",
+      "check": "node --check \"{file}\"",
+      "test": "node --test"
+    }
+  },
+  {
+    "name": "pretty-ms",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/pretty-ms",
+    "commit": "a0410bb189906b25000fc118ce06ba84c07971c6",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "npm install --ignore-scripts --no-audit --no-fund",
+      "check": "node --check \"{file}\"",
+      "test": "node --test"
+    }
+  },
+  {
+    "name": "humanize-time",
+    "language": "Python",
+    "repo": "https://github.com/python-humanize/humanize",
+    "commit": "5455ef847853c62582bcb03092e85b042ab45ad8",
+    "files": ["src/humanize/time.py"],
+    "config": {
+      "image": "python:3.14-slim",
+      "install": "SETUPTOOLS_SCM_PRETEND_VERSION=1.0 pip install --user --no-cache-dir pytest freezegun -e .",
+      "check": "python -m py_compile \"{file}\"",
+      "test": "python -m pytest -q -p no:cacheprovider tests/test_time.py"
+    }
+  },
+  {
+    "name": "humanize-filesize",
+    "language": "Python",
+    "repo": "https://github.com/python-humanize/humanize",
+    "commit": "5455ef847853c62582bcb03092e85b042ab45ad8",
+    "files": ["src/humanize/filesize.py"],
+    "config": {
+      "image": "python:3.14-slim",
+      "install": "SETUPTOOLS_SCM_PRETEND_VERSION=1.0 pip install --user --no-cache-dir pytest freezegun -e .",
+      "check": "python -m py_compile \"{file}\"",
+      "test": "python -m pytest -q -p no:cacheprovider tests/test_filesize.py"
+    }
+  },
+  {
+    "name": "golang-lru-cache",
+    "language": "Go",
+    "repo": "https://github.com/hashicorp/golang-lru",
+    "commit": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "files": ["lru.go"],
+    "config": {
+      "image": "golang:1-alpine",
+      "install": "go test -run '^$' .",
+      "check": "go build .",
+      "test": "go test ."
+    }
+  },
+  {
+    "name": "golang-lru-2q",
+    "language": "Go",
+    "repo": "https://github.com/hashicorp/golang-lru",
+    "commit": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "files": ["2q.go"],
+    "config": {
+      "image": "golang:1-alpine",
+      "install": "go test -run '^$' .",
+      "check": "go build .",
+      "test": "go test ."
+    }
+  },
+  {
+    "name": "parse-ms",
+    "language": "JavaScript",
+    "repo": "https://github.com/sindresorhus/parse-ms",
+    "commit": "c065907a36031d0ec5eadd99d93d5a4caf48c376",
+    "files": ["index.js"],
+    "config": {
+      "image": "node:24-alpine",
+      "install": "npm install --ignore-scripts --no-audit --no-fund",
+      "check": "node --check \"{file}\"",
+      "test": "node --test"
+    }
   }
 ]

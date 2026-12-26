@@ -12,11 +12,13 @@ import {
   type GivenAnswer,
   type GivenScenario,
   type GivenTelling,
+  type PointMark,
   type ProjectRecord,
   type PublicQuestion,
   type Reveal,
   type ScenarioReveal,
   type SelfRating,
+  type Telling,
   type TellingReveal,
 } from "../exam/types.ts";
 
@@ -73,9 +75,9 @@ function split(question: ExamQuestion): { open: PublicQuestion; reveal: AnyRevea
   const { id, project, topic, file, explanation } = question;
   const shared = { id, project, topic, file, question: question.question };
   if (question.type === "tell") {
-    const { type, aspect, points, evidence, check } = question;
+    const { type, aspect, reader, points, evidence, check } = question;
     return {
-      open: { ...shared, type, aspect },
+      open: { ...shared, type, aspect, ...(reader && { reader }) },
       reveal: { explanation, points, evidence, ...(check && { check }) },
     };
   }
@@ -174,6 +176,31 @@ export async function rateExplanation(
     .where(answerKey(examId, questionId))
     .returning({ id: answers.questionId });
   return updated.length > 0;
+}
+
+/** An explanation the developer has already locked, with what the AI suggested about it. */
+export async function findExplanation(
+  db: Database,
+  workspaceId: string,
+  examId: string,
+  questionId: string,
+): Promise<{ question: Telling; words: string; rated: boolean; marks?: PointMark[] } | undefined> {
+  const exam = await findExam(db, workspaceId, examId);
+  const question = exam?.questions.find((candidate) => candidate.id === questionId);
+  if (question?.type !== "tell") return undefined;
+  const [row] = await db.select().from(answers).where(answerKey(examId, questionId));
+  if (!row) return undefined;
+  const { rationale: words, selfRating, marks } = row;
+  return { question, words, rated: selfRating !== null, ...(marks && { marks }) };
+}
+
+export async function saveMarks(
+  db: Database,
+  examId: string,
+  questionId: string,
+  marks: PointMark[],
+): Promise<void> {
+  await db.update(answers).set({ marks }).where(answerKey(examId, questionId));
 }
 
 async function listAnswers(db: Database, workspaceId: string) {

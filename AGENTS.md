@@ -28,7 +28,7 @@ AI'ın yazdığı değişiklikten soru sorar; doğru cevabı kodu kapalı ortamd
 - `src/live/`: canlı site: GitHub girişi, harcama sınırları, sunucu. AI'a gitmeden önce bütçe ayrılır; bu sırayı bozma.
 - `web/`: React arayüzü. 3B tahta `web/src/opening/` içinde ve ayrı yüklenir; oradan sayfaya doğrudan import etme.
 - `content/`: hazır projelerin doğrulanmış soruları. Sonuçları elle değiştirme. `content/en/` yalnız çeviridir.
-- `evals/`: ücretli model ölçümleri. Çalıştırmadan önce tahmini tutarı söyle, onay al.
+- `evals/`: ücretli model ölçümleri, sonuçları `evals/results/` içinde. Çalıştırmadan önce tahmini tutarı söyle, onay al.
 - `tests/fixtures/`: üç dilde küçük örnek projeler. İçlerindeki test açıkları bilerek bırakıldı, düzeltme.
 - `.claude/hooks/`: `.env` okumayı ve gizli bilgi içeren commit'i engeller.
 

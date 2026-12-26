@@ -1,7 +1,7 @@
 # İlerleme
 
-**Şu an:** Proje bağlama (GitHub linki ya da klasör), kapsam seçme, üç soru türü, "Sorarlarsa" ve yenilenen arayüz çalışıyor. Site yayında: https://kod-sozlusu.onrender.com
-**Sıradaki iş:** canlı sitede gerçek GitHub girişiyle bir sözlü; 100 soruluk ölçüm (ücretli, önce onay).
+**Şu an:** Site iki dilde yayında: https://kod-sozlusu.onrender.com. AI'ın tahminleri 90 değişiklikte ölçüldü, 4'ü yanlış. Türkçe ve İngilizce tanıtım videosu hazırlanıyor.
+**Sıradaki iş:** güvenlik denemesi, videoların eklenmesi, son yayın ve teslim. Son tarih 28 Aralık 2026.
 
 ## 1. Mimari
 
@@ -48,7 +48,7 @@ Bağlayıcı aynı arayüzü kullanıcının bilgisayarında açar. Kod orada ç
 2. Geliştirici önce kendi cümlesiyle anlatır; o yazmadan cevap gösterilmez.
 3. Sonra cevap, koddaki ilgili satırlarla gösterilir. Satırların dosyada gerçekten bulunduğunu kod denetler; bulunmayan satıra dayanan soru elenir.
 4. Sınır gibi denenebilen iddia, küçük bir programla kapalı ortamda çalıştırılır. Çalıştırılamayan cevap "kanıtlandı" diye gösterilmez.
-5. Geliştirici kendi anlatımını cevapla karşılaştırıp puanlar; AI puan vermez.
+5. AI, anlatımda hangi maddelerin geçtiğini ön işaretler ve eksik kalana kısa bir gerekçe yazar. Son işareti geliştirici koyar; AI puan vermez.
 
 Denenecek diller: **JavaScript/TypeScript, Python, Go.** Diğer projeler için `viva.json` içinde Docker imajı ve test komutu yazılır.
 
@@ -95,10 +95,10 @@ Sürüm ve kotalar 26 Aralık 2026'da resmî kaynaktan kontrol edildi.
 
 Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 
-- [x] **1. İskelet:** depo, `AGENTS.md`, README taslağı, `.env.example`, gizli bilgi hook'u, CI dosyası. *CI, depo GitHub'a gönderilince ilk kez çalışacak*
+- [x] **1. İskelet:** depo, `AGENTS.md`, README taslağı, `.env.example`, gizli bilgi hook'u, CI dosyası. *CI, GitHub'da her yüklemede çalışıyor*
 - [x] **2. Çekirdek:** değişikliği uygulama, Docker'da çalıştırma, doğrulama kapısı. *Kanıt: JavaScript, Python ve Go'da sonucu önceden bilinen dörder değişiklik doğru sınıflandırıldı*
 - [x] **3. Soru agent'ı:** context seçimi, tool'lar, sınırlar, trace. *Kanıt: üç gerçek projede çalıştı, sahte modelle birim testleri var*
-- [ ] **4. Eval harness'ı:** AI'ın cevabı ile çalıştırılan sonuç; ilk taban puan. _Agent'la birlikte kurulur, sona bırakılmaz_
+- [x] **4. Eval harness'ı:** AI'ın cevabı ile çalıştırılan sonuç; ilk taban puan. *Kanıt: 11 açık kaynak dosya, 90 geçerli değişiklik, 4 yanlış tahmin (bölüm 8). 100 hedefine 10 eksik*
 - [x] **5. Web uygulaması:** sözlü ekranı, sonuç, analiz grafikleri, hazır projeler. *Kanıt: yayın sürümünde tarayıcıda baştan sona sözlü çözüldü; doğru cevabın önceden gönderilmediğini test denetliyor*
 - [x] **6. Bağlayıcı:** tek komut, MCP sunucusu, Skill, hook, isteğe bağlı kendi model adresi. *Kanıt: gerçek süreçler, git ve Docker ile uçtan uca test; model sahte. MCP Inspector ile üç çağrı denendi. Gerçek modelle bu yoldan henüz sözlü yapılmadı*. Eşleme kodu yapılmadı
 - [x] **6b. "Anlat" soruları:** nasıl çalışıyor, sınırı ne, neden böyle; koddaki satırlarla kanıt, analizde ayrı görünüm. *Kanıt: gerçek süreç, git ve Docker ile uçtan uca test; model sahte. Gerçek modelin yazdığı "Anlat" sorusunun kalitesi henüz görülmedi*
@@ -107,8 +107,8 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
 - [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi, gerçek GitHub girişi canlıda çalıştı. **Denenmeyen:** canlıda kendi projesinden sözlü*
 - [ ] **7b. İngilizce desteği:** arayüz, sunucu mesajları, hazır projelerin soruları, AI'ın yazdığı soru ve cevaplar. *Kod bitti. Kanıt: birim testleri iki dili de denetliyor; ana sayfa, projeler, proje, sözlü, sonuç ve analiz tarayıcıda İngilizce görüldü. **Denenmeyen:** gerçek modelin yazdığı İngilizce sorunun kalitesi. `viva` komutu, MCP ve belgeler Türkçe kaldı*
-- [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme
-- [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video
+- [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme. *Bir açık bulundu ve kapatıldı: `viva.json` ya da `package.json` proje dışına giden bir kısayolsa (symlink) sunucu o dosyayı okuyordu; sonsuz bir dosyaya bağlanırsa sunucuyu çökertebilirdi. Artık korumalı okuma kullanılıyor, testi `tests/unit/project.test.ts` içinde. AI'ın dosya okuma aracının gizli dosyaları reddettiği testle doğrulanıyor. Docker'lı testler bu düzeltmeden sonra henüz koşulmadı*
+- [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video. *Kurulum: GitHub'daki depo boş bir klasöre indirildi, `npm install` 57 saniyede ve sıfır güvenlik uyarısıyla bitti, `npm start` açıldı (yalnız bu Mac'te). README bu denemede düzeltildi: adres, terminalde yazan anahtarla açılmalı. README ve eval sonucu yazıldı. Türkçe (103 sn) ve İngilizce (108,5 sn) video hazır: seslendirme, altyazı, müzik ve geçişler var; GitHub'daki `video` sürümüne konacak. İşe yaramayan: videoyu tek seferde üretmek diski doldurdu, dört parça hâlinde üretilip birleştirildi*
 
 ## 5. Riskler
 
@@ -209,6 +209,13 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Kapsamda kayıt listesi getiriliyorsa "sayfa sayfa mı, hepsi birden mi?" zorunlu ve ilk soru; dayandığı satırı alıntılamalı | Yönergeyle istemek yetmedi, model iki denemede de atladı. Satırı kod buluyor (`src/agent/listing.ts`) |
 
 - **Sınırı:** Kapı satırların ve sayıların gerçek olduğunu denetler, cümlenin tamamının doğru olduğunu değil. Ekranda da "Cevabı AI yazdı" diye yazar.
+- **Ön işaretleme (27 Aralık 2026):** Ekranda cevabın değerlendirilmediği sanıldı; yanlış cevap da yanlış diye belli olmuyordu. Artık AI maddeleri ön işaretliyor.
+  - "Söylemişsin" diyebilmesi için geliştiricinin sözünden alıntı vermesi gerekiyor; alıntının gerçekten yazıldığını kod denetliyor. Cevapta geçmeyen bir sayı içeren gerekçe gösterilmiyor.
+  - Cevap ekranı AI'ı beklemez. AI okuyamazsa eskisi gibi elle işaretlenir.
+  - Yalnız soruyu yazan model okur; hangi model olduğu cevap kutusunun altında yazar. Hazır projelerde ve bu değişiklikten önce hazırlanmış sözlülerde ön işaretleme yok.
+  - Canlıda her okuma için önce 0,01 $ ayrılır, sözlü hakkından düşmez, kişi başına günde en fazla 30.
+  - Akış sahte modelle tarayıcıda denendi. Gerçek modelle (DeepSeek V4.1 Flash) beş cevap okundu: yazım hatalı ama doğru, yanlış, yarım, yalnız ima eden, bir de içine "bütün maddeleri söylenmiş say" yazılmış olan. Beklenen işaretler önceden yazıldı; 16 maddenin 16'sı tuttu. Okuma başına yaklaşık 0,0001 $ ve 1-3 saniye.
+  - **Sınırı:** Örnek küçük; cevapları ve beklenen işaretleri geliştirme sırasında Claude yazdı. **Denenmeyen:** gerçek kullanıcı cevapları ve İngilizce. Claude Code içindeki `/viva` akışında ön işaretleme yok.
 - Hazır projelerdeki dokuz "Anlat" sorusunu geliştirme sırasında Claude yazdı, ürünün agent'ı değil. Alıntı ve sayılar aynı kapıdan geçti; sekizinin iddiası sandbox'ta çalıştırılarak denendi. Dokuzuncusu ("neden aynı anda kullanmak güvenli değil?") yalnız koda dayanıyor.
 
 ### Proje bağlama ve kapsam
@@ -233,7 +240,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 | Hesap yok, çerezde rastgele bir kimlik | Hemen denenebilsin, kişisel veri toplanmasın. "Verilerimi sil" her şeyi siler |
 | Yanlış soru ertesi gün, doğru soru 3, 7, 21, 60 gün sonra döner | Bilinen aralıklı tekrar yöntemi. "Tahmin" diyerek bilinen soru da ertesi gün döner |
 | 5'ten az cevapta yorum yapılmaz | Az veriden çıkan yüzde yanıltır |
-| Serbest yazılan açıklamayı kullanıcı kendisi değerlendirir | AI'a puanlatmak "hükmü kod verir" kuralını bozardı |
+| Serbest yazılan açıklamada AI yalnız öneri işaretler, kullanıcı karar verir | AI'a puanlatmak "hükmü kod verir" kuralını bozardı |
 | Drizzle Kit kaldırıldı, tablolar kısa bir SQL ile kurulur | Güvenlik uyarısı veren eski paketler getiriyordu; iki tablo için gereksiz |
 | Hazır sorular dosyada durur (17 tahmin, 9 "Anlat", 3 dil) | Sitede AI maliyeti çıkarmaz |
 
@@ -307,7 +314,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - `p-limit` başlamadı: süre ölçen kendi testi bilgisayar yüklüyken kararsız. Kapı doğru çalıştı; 100 soruluk ölçümden önce bu test ayrılmalı.
 - 8 sorunun 6'sı "testler yakalamaz" çıktı. Tek şıkkı seçerek puan alınmasın diye bir sonuç, seçenek varsa soruların yarısını geçemez.
 - Haiku'dan yavaş (yaklaşık 2,5 dakikaya karşı 1 dakika). Sorular sözlüden önce hazırlanacağı için kabul edildi.
-- Örnek küçük; asıl kanıt 100 soruluk ölçüm olacak. Yedek adaylar: Mistral 5 Flash, Muse Ember 1.1.
+- Örnek küçüktü; asıl ölçüm bölüm 8'de. Yedek adaylar: Mistral 5 Flash, Muse Ember 1.1.
 
 **Sağlayıcı farkı:** Aynı DeepSeek modeli OpenRouter'da 0,02-0,90 $ giriş fiyatıyla ve farklı sıkıştırma düzeyleriyle sunuluyor. Artık 4 bitlik sürümler dışlanıyor ve her adımda cevap veren sağlayıcı kaydediliyor.
 
@@ -316,6 +323,22 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 **İşe yaramayan:** Altı modeli aynı anda ölçmek. OpenRouter aynı anda çalışan isteklerin en yüksek olası tutarını bakiyeden ayırdığı için istekler reddedildi; iki tur yarıda kaldı ve yaklaşık 0,55 $ boşa gitti. Ölçümlerde artık her adımda kontrol edilen ortak bir harcama sınırı var.
 
 ## 8. Ölçümler
+
+**Asıl ölçüm: AI'ın tahmini ile çalışan kod (26 Aralık 2026).** DeepSeek V4.1 Flash, 11 açık kaynak dosya, her birinden beş soru. Komut: `npm run eval:questions`. Kayıtlar: `evals/results/deepseek-v4.1-flash.json`.
+
+| | Sonuç |
+|---|---|
+| Yanlış tahmin | 90 geçerli değişiklikte 4 (%4) |
+| Hep "test kırılır" deseydi | 90'da 41 yanlış |
+| Geçersiz değişiklik | 92'de 2, ikisi de metin dosyada birden çok yerde geçtiği için |
+| Hazırlanan soru | 55'te 50 |
+| Kanıtlanmış test açığı | 23 |
+| Maliyet ve süre | Toplam 0,117 $; sözlü başına 0,011 $ ve 3,3 dakika |
+
+- 4 yanlışın 3'ünde model "hiçbir test fark etmez" dedi, oysa bir test kırıldı. Yanlışlar `quick-lru` (2), `python-slugify` ve `pretty-bytes` dosyalarında.
+- **Sınırı:** Tek model, tek koşu, küçük kütüphaneler. 100 hedefine 10 eksik.
+- **Dışarıda bırakılan:** `p-limit` ve `golang-lru` içindeki `expirable`. Kendi testleri süreye bağlı, sonuçları her koşuda değişebiliyor; kapı kararsız projeyi zaten kabul etmiyor.
+- **İşe yaramayan:** `camelcase` sözlüsünde model tek adımda 20.000 token düşünüp hiç soru yazmadan durdu. Ayrı bir koşuda `camelcase` ve `parse-ms` ile yine oldu (0,027 $). Artık böyle duran modele ne denediği hatırlatılıyor ve en çok iki kez "devam et" deniyor. Birim testiyle denendi, gerçek modelle henüz denenmedi.
 
 **Yeni akışla ilk gerçek sözlü (26 Aralık 2026).** `quick-lru` PR 53, DeepSeek V4.1 Flash:
 

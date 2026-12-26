@@ -1,6 +1,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type {
   Confidence,
+  PointMark,
   SelfRating,
   TellingReveal,
   TellingView,
@@ -86,6 +87,14 @@ function Tell({ exam, question, onChange }: CardProps<TellingView>) {
           onChange={(event) => setWords(event.target.value)}
         />
       </label>
+      {question.reader && (
+        <p className="muted small">
+          {say(
+            `Yazdığını, maddeleri ön işaretlemesi için AI okur: ${question.reader}`,
+            `The AI reads what you write, to suggest which points you made: ${question.reader}`,
+          )}
+        </p>
+      )}
       <ConfidenceScale value={confidence} onChange={setConfidence} />
       <div className="lock">
         <button type="submit" className="button" disabled={missing !== undefined || saving}>
@@ -105,7 +114,11 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
   const { exam, question, finished, reveal, onChange, onNext } = props;
   const { given } = question;
   const { explanation, points, check } = reveal;
-  const [said, setSaid] = useState<number[]>([]);
+  /** Undefined until the developer ticks something; then their choice stands. */
+  const [chosen, setChosen] = useState<number[]>();
+  const [marks, setMarks] = useState<PointMark[] | "reading" | "none">(
+    question.reader ? "reading" : "none",
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const result = useRef<HTMLDivElement>(null);
@@ -114,7 +127,24 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
   useEffect(() => {
     if (rated === null) result.current?.focus();
   }, [rated]);
+  const asked = question.reader !== undefined && rated === null;
+  useEffect(() => {
+    if (!asked) return;
+    let left = false;
+    api
+      .marks(exam.id, question.id)
+      .catch(() => ({ marks: undefined }))
+      .then((found) => {
+        if (!left) setMarks(found.marks ?? "none");
+      });
+    return () => {
+      left = true;
+    };
+  }, [asked, exam.id, question.id]);
   if (!given) return null;
+
+  const suggested = Array.isArray(marks) ? marks : [];
+  const said = chosen ?? suggested.flatMap((mark, index) => (mark.said ? [index] : []));
 
   const save = async () => {
     const selfRating: SelfRating = said.length === points.length ? 3 : said.length > 0 ? 2 : 1;
@@ -158,19 +188,23 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
         <>
           <fieldset className="points">
             <legend>{say("Hangilerini söyledin?", "Which of these did you say?")}</legend>
+            <p className="muted small" aria-live="polite">
+              {hint(marks, question.reader !== undefined)}
+            </p>
             {points.map((point, index) => (
               <label key={point}>
                 <input
                   type="checkbox"
                   checked={said.includes(index)}
                   onChange={() =>
-                    setSaid(
+                    setChosen(
                       said.includes(index) ? said.filter((i) => i !== index) : [...said, index],
                     )
                   }
                 />
                 <span>
                   <Prose text={point} />
+                  <Note mark={suggested[index]} />
                 </span>
               </label>
             ))}
@@ -212,5 +246,42 @@ function Compare(props: CardProps<TellingView> & { reveal: TellingReveal }) {
       </p>
       {error && <p role="alert">{error}</p>}
     </div>
+  );
+}
+
+function hint(marks: PointMark[] | "reading" | "none", hasReader: boolean): string {
+  if (marks === "reading") {
+    return say(
+      "AI cevabını okuyor. Beklemeden kendin de işaretleyebilirsin.",
+      "The AI is reading your answer. You can also tick the points yourself.",
+    );
+  }
+  if (marks !== "none") {
+    return say(
+      "AI ön işaretledi. Yanılmış olabilir, son sözü sen söylersin.",
+      "The AI ticked these for you. It can be wrong; you have the last word.",
+    );
+  }
+  return hasReader
+    ? say(
+        "AI cevabını okuyamadı. Maddelerle sen karşılaştır.",
+        "The AI could not read your answer. Compare it with the points yourself.",
+      )
+    : say(
+        "Cevabını maddelerle sen karşılaştır; burada puanı AI vermez.",
+        "Compare your answer with the points yourself; no AI grades it here.",
+      );
+}
+
+/** Why the AI ticked a point, or left it open. */
+function Note({ mark }: { mark: PointMark | undefined }) {
+  if (mark?.quote) {
+    return <small className="pen">{say(`Sözün: “${mark.quote}”`, `You: “${mark.quote}”`)}</small>;
+  }
+  if (!mark?.reason) return null;
+  return (
+    <small>
+      <Prose text={mark.reason} />
+    </small>
   );
 }

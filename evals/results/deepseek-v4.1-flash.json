@@ -1,0 +1,753 @@
+{
+  "date": "2026-12-26",
+  "results": [
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "exams": 11,
+      "failedExams": [],
+      "edits": 92,
+      "validEdits": 90,
+      "wrongPredictions": 4,
+      "wrongWhenAlwaysTheSame": 41,
+      "usd": 0.1171,
+      "all": [
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t&& (Number.isInteger(value) || value === Infinity);",
+          "replace": "\t&& (Number.isSafeInteger(value) || value === Infinity);",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t\tif (hasExpiry(item) && item.expiry <= Date.now()) {",
+          "replace": "\t\tif (hasExpiry(item) && item.expiry < Date.now()) {",
+          "prediction": "survived",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t\t// One lookup, so a stored `undefined` does not pay for a second round, and an item that expires during the call is treated as missing.\n\t\tconst item = this.#getLiveItem(key);",
+          "replace": "\t\t// One lookup, so a stored `undefined` does not pay for a second round, and an item that expires during the call is treated as missing.\n\t\tconst item = this.#liveItem(key);",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t\treturn this.#oldCache.delete(key) || deleted;",
+          "replace": "\t\treturn deleted || this.#oldCache.delete(key);",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t\tfor (const [key] of live.slice(0, evictCount)) {\n\t\t\t// A callback during the walk can change the cache, so report the current item, and only if it is still there.\n\t\t\tconst item = this.#cache.get(key) ?? this.#oldCache.get(key);\n\t\t\tif (item !== undefined && this.delete(key)) {\n\t\t\t\tevicted.push([key, item]);\n\t\t\t}\n\t\t}",
+          "replace": "\t\tfor (const [key, item] of live.slice(0, evictCount)) {\n\t\t\tif (this.delete(key)) {\n\t\t\t\tevicted.push([key, item]);\n\t\t\t}\n\t\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t#moveToRecent(key, item) {\n\t\tthis.#oldCache.delete(key);\n\t\tthis.#set(key, item);\n\t}",
+          "replace": "\t#moveToRecent(key, item) {\n\t\tthis.#set(key, item);\n\t\tthis.#oldCache.delete(key);\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\thas(key) {\n\t\tconst item = this.#cache.get(key) ?? this.#oldCache.get(key);\n\t\treturn item !== undefined && !this.#deleteIfExpired(key, item);\n\t}",
+          "replace": "\thas(key) {\n\t\treturn this.#getLiveItem(key) !== undefined;\n\t}",
+          "prediction": "survived",
+          "actual": "caught"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\tgetOrInsertComputed(key, callback) {\n\t\tconst item = this.#getLiveItem(key);",
+          "replace": "\tgetOrInsertComputed(key, callback) {\n\t\tconst item = this.#liveItem(key);",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\tgetOrInsertComputed(key, callback) {\n\t\tconst item = this.#getLiveItem(key);\n\t\tif (item === undefined) {",
+          "replace": "\tgetOrInsertComputed(key, callback) {\n\t\tconst item = this.#getLiveItem(key);\n\t\tif (item === undefined || item.value === undefined) {",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "quick-lru",
+          "file": "index.js",
+          "find": "\t\tconst evictions = [...cache].filter(([key]) => !this.#cache.has(key) && !this.#oldCache.has(key));\n\t\tfor (const [key, item] of evictions) {\n\t\t\tthis.#onEviction(key, item.value);\n\t\t}",
+          "replace": "\t\tfor (const [key, item] of cache) {\n\t\t\tif (this.#cache.has(key) || this.#oldCache.has(key)) {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\tthis.#onEviction(key, item.value);\n\t\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "        parts.append(delimiter + word[:remaining].rstrip(''.join(WORD_JOINERS)))",
+          "replace": "        parts.append(delimiter + word[:remaining])",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "    text = QUOTE_PATTERN.sub('', text)\n    text = NUMBERS_PATTERN.sub('', text)",
+          "replace": "    text = QUOTE_PATTERN.sub(DEFAULT_SEPARATOR, text)\n    text = NUMBERS_PATTERN.sub('', text)",
+          "prediction": "survived",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "            delimiter = separator * (index - previous_index) if words or first_word else ''",
+          "replace": "            delimiter = separator * (index - previous_index)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "    rules = tuple((old, new) for old, new in replacements) if replacements else ()",
+          "replace": "    rules = replacements if replacements else ()",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "    if '\\ufe00' <= char <= '\\ufe0f' or '\\U000e0100' <= char <= '\\U000e01ef':",
+          "replace": "    if '\\ufe00' <= char <= '\\ufe08' or '\\U000e0100' <= char <= '\\U000e01ef':",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "        if 0xD800 <= value <= 0xDFFF:",
+          "replace": "        if 0xD800 <= value < 0xDFFF:",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "    if entities:\n        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)\n    if decimal:\n        text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)",
+          "replace": "    if decimal:\n        text = DECIMAL_PATTERN.sub(lambda m: _numeric_reference(m, 10), text)\n    if entities:\n        text = CHAR_ENTITY_PATTERN.sub(lambda m: chr(name2codepoint[m.group(1)]), text)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "        elif in_word and char in WORD_JOINERS and index < last and (\n                text[index + 1].isalnum() or _is_combining_mark(text[index + 1])):",
+          "replace": "        elif in_word and char in WORD_JOINERS and index < last and (\n                text[index + 1].isalnum()):",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "            elif save_order:\n                break",
+          "replace": "            elif save_order:\n                continue",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "    output_length = len(text) + text.count(DEFAULT_SEPARATOR) * (len(separator) - 1)",
+          "replace": "    output_length = len(text)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "python-slugify",
+          "file": "slugify/slugify.py",
+          "find": "        excluded = {word.lower() if lowercase else word for word in stopwords}",
+          "replace": "        excluded = {word.lower() for word in stopwords}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if not largest_ordinal and rounded_value == powers[ordinal + 1] // power:",
+          "replace": "    if not largest_ordinal and rounded_value * power == powers[ordinal + 1]:",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if value is None:\n        return None",
+          "replace": "    if not value:\n        return None",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if floor is not None and value < floor:",
+          "replace": "    if floor is not None and value <= floor:",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if exponent < 30 and round(abs(value), digits) >= 10 ** (exponent % 3 + 1):",
+          "replace": "    if round(abs(value), digits) >= 10 ** (exponent % 3 + 1):",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if exponent >= 33 or exponent < -30:",
+          "replace": "    if exponent > 33 or exponent < -30:",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if exponent < 30 and round(abs(value), digits) >= 10 ** (exponent % 3 + 1):",
+          "replace": "    if exponent < 30 and round(value, digits) >= 10 ** (exponent % 3 + 1):",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "        value /= 10 ** (new_bucket - old_bucket)\n        digits = int(max(0, precision - exponent % 3 - 1))",
+          "replace": "        value /= 10 ** (new_bucket - old_bucket)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if exponent >= 3:\n        ordinal_ = \"kMGTPEZYRQ\"[exponent // 3 - 1]",
+          "replace": "    if exponent > 3:\n        ordinal_ = \"kMGTPEZYRQ\"[exponent // 3 - 1]",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if ndigits is not None:",
+          "replace": "    if ndigits:",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "        return f\"{whole_number + numerator:.0f}\"",
+          "replace": "        return f\"{whole_number:.0f}\"",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "        return scientific(value, precision - 1) + unit",
+          "replace": "        return scientific(value, precision - 1)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize",
+          "file": "src/humanize/number.py",
+          "find": "    if not (unit or ordinal_) or unit in (\"°\", \"′\", \"″\"):",
+          "replace": "    if not (unit and ordinal_) or unit in (\"°\", \"′\", \"″\"):",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tif size <= 0 {",
+          "replace": "\tif size < 0 {",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tif ent, ok := c.items[key]; ok {\n\t\tc.evictList.MoveToFront(ent)\n\t\tent.Value = value\n\t\treturn false\n\t}",
+          "replace": "\tif ent, ok := c.items[key]; ok {\n\t\tc.evictList.MoveToFront(ent)\n\t\treturn false\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tc.evictList.Init()\n}",
+          "replace": "}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tfor k, v := range c.items {\n\t\tif c.onEvict != nil {\n\t\t\tc.onEvict(k, v.Value)\n\t\t}\n\t\tdelete(c.items, k)\n\t}",
+          "replace": "\tfor k, v := range c.items {\n\t\tdelete(c.items, k)\n\t\tif c.onEvict != nil {\n\t\t\tc.onEvict(k, v.Value)\n\t\t}\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tc.evictList.Remove(e)\n\tdelete(c.items, e.Key)\n\tif c.onEvict != nil {\n\t\tc.onEvict(e.Key, e.Value)\n\t}",
+          "replace": "\tc.evictList.Remove(e)\n\tif c.onEvict != nil {\n\t\tc.onEvict(e.Key, e.Value)\n\t}\n\tdelete(c.items, e.Key)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tif ent, ok := c.items[key]; ok {\n\t\tc.evictList.MoveToFront(ent)\n\t\treturn ent.Value, true\n\t}",
+          "replace": "\tif ent, ok := c.items[key]; ok {\n\t\treturn ent.Value, true\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tevict := c.evictList.Length() > c.size",
+          "replace": "\tevict := c.evictList.Length() >= c.size",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tc.size = size\n\treturn diff",
+          "replace": "\treturn diff",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru",
+          "file": "simplelru/lru.go",
+          "find": "\tfor i := 0; i < diff; i++ {",
+          "replace": "\tfor i := 0; i < diff; {",
+          "prediction": "hangs",
+          "actual": "hangs"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "value < 0 || value > 100",
+          "replace": "value < 0 || value > 99",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "\tif (minimumFractionDigits > maximumFractionDigits) {\n\t\tthrow new RangeError(`Expected minimumFractionDigits (${minimumFractionDigits}) to not be greater than maximumFractionDigits (${maximumFractionDigits})`);\n\t}\n\n",
+          "replace": "",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "if (number >= 1e-6 && number < 1e21) {",
+          "replace": "if (number >= 1e-6 && number < 1e22) {",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "const maximumFractionDigits = Math.max(localeOptions.maximumFractionDigits ?? 3, minimumFractionDigits);",
+          "replace": "const maximumFractionDigits = Math.max(localeOptions.maximumFractionDigits ?? 2, minimumFractionDigits);",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": ".toString().padStart(maximumFractionDigits, '0');",
+          "replace": ".toString().padStart(maximumFractionDigits - 1, '0');",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "if (number >= base && exponent < UNITS.length - 1) {",
+          "replace": "if (number >= base && exponent <= UNITS.length - 1) {",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "if (typeof numberOrBigInt === 'number' || numberOrBigInt <= Number.MAX_SAFE_INTEGER) {",
+          "replace": "if (typeof numberOrBigInt === 'number' || numberOrBigInt < Number.MAX_SAFE_INTEGER) {",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "const minimumFractionDigits = localeOptions.minimumFractionDigits ?? 0;",
+          "replace": "const minimumFractionDigits = localeOptions.minimumFractionDigits ?? 1;",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "if (maximumFractionDigits > 100) {",
+          "replace": "if (maximumFractionDigits > 200) {",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "const maximumFractionDigits = pointIndex === -1 ? 0 : text.length - pointIndex - 1;",
+          "replace": "const maximumFractionDigits = pointIndex === -1 ? 0 : text.length - pointIndex;",
+          "prediction": "caught",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "return Number(integerPart) + (Number(remainder) / divisor);",
+          "replace": "return Number(integerPart) + (Number(remainder) / Number(bigintDivisor));",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "const minimumPrecision = Math.max(3, Math.floor(number).toString().length);",
+          "replace": "const minimumPrecision = Math.max(2, Math.floor(number).toString().length);",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "return number === 0 || number === 0n ? ' ' : '+';",
+          "replace": "return number === 0 ? ' ' : '+';",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-bytes",
+          "file": "index.js",
+          "find": "\t\t...(maximumFractionDigits !== undefined && {maximumFractionDigits}),\n\t\troundingMode: 'trunc',",
+          "replace": "\t\t...(maximumFractionDigits !== undefined && {maximumFractionDigits}),",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "if (typeof milliseconds === 'bigint' || Number.isInteger(milliseconds)) {",
+          "replace": "if (typeof milliseconds === 'bigint' || Number.isSafeInteger(milliseconds)) {",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "const maximumSteps = (1000n * stepsPerMillisecond) - 1n;",
+          "replace": "const maximumSteps = 1000n * stepsPerMillisecond;",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "if (steps === 0n && value > 0n && value < second) {",
+          "replace": "if (steps === 0n && value > 0n && value <= second) {",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "\t\toptions.secondsDecimalDigits = 0;\n\t\toptions.millisecondsDecimalDigits = 0;",
+          "replace": "\t\toptions.secondsDecimalDigits = 0;",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "\t\tresult = result.slice(0, Math.max(options.unitCount, 1) || Infinity);",
+          "replace": "\t\tresult = result.slice(0, options.unitCount || Infinity);",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "pretty-ms",
+          "file": "index.js",
+          "find": "const MAX_DECIMAL_DIGITS = 100;",
+          "replace": "const MAX_DECIMAL_DIGITS = 99;",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "            if not math.isfinite(value):\n                return str(value)\n            raise",
+          "replace": "            if math.isnan(value):\n                return str(value)\n            raise",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "            if min_unit == Unit.MICROSECONDS and delta.microseconds < 1000:",
+          "replace": "            if min_unit == Unit.MICROSECONDS and delta.microseconds <= 1000:",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "    if days >= 31 and MONTHS not in suppress_set:\n        days -= 31",
+          "replace": "    if days >= 30 and MONTHS not in suppress_set:\n        days -= 31",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "    if delta.days >= 5 * 365 / 12:",
+          "replace": "    if delta.days >= 5 * 30:",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "        if delta.seconds < 60:",
+          "replace": "        if delta.seconds <= 60:",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "            _fmt_value = 2 if 1 < fmt_value < 2 else int(fmt_value)",
+          "replace": "            _fmt_value = int(fmt_value)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "    q, r = divmod(value, divisor)\n    return q, int(r)",
+          "replace": "    q, r = divmod(value, divisor)\n    return q, r",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "    now = when or _now()",
+          "replace": "    now = _now()",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "    if isinstance(value, dt.datetime) and value.tzinfo is not None:\n        value = dt.datetime.fromtimestamp(value.timestamp())\n    return value",
+          "replace": "    return value",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-time",
+          "file": "src/humanize/time.py",
+          "find": "            if min_unit == Unit.MILLISECONDS or (\n                min_unit == Unit.MICROSECONDS and 1000 <= delta.microseconds < 1_000_000\n            ):",
+          "replace": "            if min_unit == Unit.MICROSECONDS and 1000 <= delta.microseconds < 1_000_000:",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-filesize",
+          "file": "src/humanize/filesize.py",
+          "find": "    if abs_bytes < base:\n        return f\"{int(bytes_)}B\" if gnu else _(\"%d Bytes\") % int(bytes_)",
+          "replace": "    if abs_bytes <= base:\n        return f\"{int(bytes_)}B\" if gnu else _(\"%d Bytes\") % int(bytes_)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-filesize",
+          "file": "src/humanize/filesize.py",
+          "find": "    if exp < len(suffix) and abs(float(format % (abs_bytes / (base**exp)))) >= base:\n        exp += 1",
+          "replace": "    if exp < len(suffix) and abs(float(format % (abs_bytes / (base**exp)))) > base:\n        exp += 1",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-filesize",
+          "file": "src/humanize/filesize.py",
+          "find": "    base = 1024 if (gnu or binary) else 1000",
+          "replace": "    base = 1024 if (gnu and binary) else 1000",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "humanize-filesize",
+          "file": "src/humanize/filesize.py",
+          "find": "    if gnu:\n        suffix = suffixes[\"gnu\"]\n    elif binary:\n        suffix = suffixes[\"binary\"]\n    else:\n        suffix = suffixes[\"decimal\"]",
+          "replace": "    if binary:\n        suffix = suffixes[\"binary\"]\n    elif gnu:\n        suffix = suffixes[\"gnu\"]\n    else:\n        suffix = suffixes[\"decimal\"]",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "humanize-filesize",
+          "file": "src/humanize/filesize.py",
+          "find": "    if abs_bytes == 1 and not gnu:\n        return _(\"%d Byte\") % int(bytes_)",
+          "replace": "    if abs_bytes == 1:\n        return _(\"%d Byte\") % int(bytes_)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}\n\tc.lock.Unlock()\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}\n\treturn\n}",
+          "replace": "\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t}\n\tc.lock.Unlock()\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}\n\treturn\n}",
+          "prediction": "survived",
+          "actual": "invalid: find-not-unique"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tc.lock.Unlock()\n\tif c.onEvictedCB != nil && present {\n\t\tc.onEvictedCB(k, v)\n\t}",
+          "replace": "\tc.lock.Unlock()\n\tif c.onEvictedCB != nil {\n\t\tc.onEvictedCB(k, v)\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}\n\tc.lock.Unlock()\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}\n\treturn\n}",
+          "replace": "\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}\n\tc.lock.Unlock()\n\treturn\n}",
+          "prediction": "survived",
+          "actual": "invalid: find-not-unique"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tif c.onEvictedCB != nil && evicted > 0 {\n\t\tfor i := 0; i < len(ks); i++ {\n\t\t\tc.onEvictedCB(ks[i], vs[i])\n\t\t}\n\t}",
+          "replace": "\tif c.onEvictedCB != nil && evicted > 0 {\n\t\tfor i := 0; i < len(ks)-1; i++ {\n\t\t\tc.onEvictedCB(ks[i], vs[i])\n\t\t}\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tprevious, ok = c.lru.Peek(key)",
+          "replace": "\tprevious, ok = c.lru.Get(key)",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tif c.onEvictedCB != nil && len(c.evictedKeys) > 0 {\n\t\tks, vs = c.evictedKeys, c.evictedVals\n\t\tc.initEvictBuffers()\n\t}",
+          "replace": "\tif c.onEvictedCB != nil && len(c.evictedKeys) > 0 {\n\t\tks, vs = c.evictedKeys, c.evictedVals\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tc.lock.Lock()\n\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}",
+          "replace": "\tc.lock.Lock()\n\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-cache",
+          "file": "lru.go",
+          "find": "\tc.lock.Lock()\n\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}\n\tc.lock.Unlock()\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}",
+          "replace": "\tc.lock.Lock()\n\tevicted = c.lru.Add(key, value)\n\tif c.onEvictedCB != nil && evicted {\n\t\tk, v = c.evictedKeys[0], c.evictedVals[0]\n\t\tc.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]\n\t}\n\tif c.onEvictedCB != nil && evicted {\n\t\tc.onEvictedCB(k, v)\n\t}\n\tc.lock.Unlock()",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tif val, ok := c.recent.Peek(key); ok {\n\t\tc.recent.Remove(key)\n\t\tc.frequent.Add(key, val)\n\t\treturn val, ok\n\t}",
+          "replace": "\tif val, ok := c.recent.Peek(key); ok {\n\t\tc.frequent.Add(key, val)\n\t\treturn val, ok\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tfor i := 0; i < diff; i++ {\n\t\tc.ensureSpace(true)\n\t}",
+          "replace": "\tfor i := 0; i < diff; i++ {\n\t\tc.ensureSpace(false)\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\treturn c.frequent.Contains(key) || c.recent.Contains(key)",
+          "replace": "\treturn c.recent.Contains(key)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tif val, ok := c.frequent.Peek(key); ok {\n\t\treturn val, ok\n\t}\n\treturn c.recent.Peek(key)",
+          "replace": "\tif val, ok := c.recent.Peek(key); ok {\n\t\treturn val, ok\n\t}\n\treturn c.recent.Peek(key)",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tif c.recentEvict.Contains(key) {\n\t\tc.ensureSpace(true)\n\t\tc.recentEvict.Remove(key)\n\t\tc.frequent.Add(key, value)\n\t\treturn\n\t}",
+          "replace": "\tif c.recentEvict.Contains(key) {\n\t\tc.ensureSpace(false)\n\t\tc.recentEvict.Remove(key)\n\t\tc.frequent.Add(key, value)\n\t\treturn\n\t}",
+          "prediction": "survived",
+          "actual": "survived"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tif recentLen+freqLen < c.size {\n\t\treturn\n\t}",
+          "replace": "\tif recentLen+freqLen <= c.size {\n\t\treturn\n\t}",
+          "prediction": "caught",
+          "actual": "caught"
+        },
+        {
+          "task": "golang-lru-2q",
+          "file": "2q.go",
+          "find": "\tfor i := 0; i < diff; i++ {\n\t\tc.ensureSpace(true)\n\t}",
+          "replace": "\tfor i := 0; i < diff; i-- {\n\t\tc.ensureSpace(true)\n\t}",
+          "prediction": "hangs",
+          "actual": "hangs"
+        }
+      ]
+    }
+  ]
+}

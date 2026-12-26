@@ -7,6 +7,7 @@ import type { Analysis } from "../../src/exam/analysis.ts";
 import type {
   ExamQuestion,
   ExamView,
+  PointMark,
   ProjectRecord,
   Scenario,
   Telling,
@@ -166,6 +167,62 @@ test("shows how something works only after the developer told it, and does not g
   expect([trend.length, graded]).toEqual([0, 0]);
   await call("PATCH", path, { selfRating: 3 });
   expect((await analysis()).untold).toEqual([]);
+});
+
+test("the AI only suggests, once, and only about answers it may read", async () => {
+  const workspaceId = crypto.randomUUID();
+  const marks: PointMark[] = [
+    { said: true, quote: "10 MB" },
+    { said: false, reason: "Eksik." },
+  ];
+  const read: string[] = [];
+  let works = false;
+  const own = createApp(db, {
+    workspaceId,
+    readTelling: async (_c, { id }, words) => {
+      read.push(`${id}: ${words}`);
+      if (!works) throw new Error("no connection");
+      return marks;
+    },
+  });
+  const id = await createExam(db, {
+    workspaceId,
+    kind: "own",
+    title: "files",
+    questions: [{ ...telling, reader: "AI" }, { ...telling, id: "ready" }, scenario],
+  });
+  const send = (method: string, path: string, body: unknown, from = own) =>
+    from.request(`/api/exams/${id}/answers/${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const ask = async (question: string) => (await send("POST", `${question}/marks`, {})).json();
+
+  // Before the answer is locked, a suggestion would give the points away.
+  expect((await send("POST", "t1/marks", {})).status).toBe(404);
+  for (const question of ["t1", "ready"]) {
+    await send("POST", question, { confidence: 2, rationale: "10 MB" });
+  }
+  await send("POST", "r1", { confidence: 2, option: 1 });
+  expect((await send("POST", "r1/marks", {})).status).toBe(404);
+  const stranger = createApp(db, { workspaceId: crypto.randomUUID() });
+  expect((await send("POST", "t1/marks", {}, stranger)).status).toBe(404);
+  expect(await ask("ready")).toEqual({});
+  expect(read).toEqual([]);
+
+  // A failure is no error for the developer, who then compares alone.
+  expect(await ask("t1")).toEqual({});
+  works = true;
+  expect(await Promise.all([ask("t1"), ask("t1")])).toEqual([{ marks }, { marks }]);
+  expect(await ask("t1")).toEqual({ marks });
+  expect(read).toEqual(["t1: 10 MB", "t1: 10 MB"]);
+
+  // Nothing is graded until the developer decides.
+  const exam = async () => (await (await own.request(`/api/exams/${id}`)).json()) as ExamView;
+  expect((await exam()).questions[0]?.given).toMatchObject({ selfRating: null, correct: false });
+  await send("PATCH", "t1", { selfRating: 3 });
+  expect((await exam()).questions[0]?.given).toMatchObject({ selfRating: 3, correct: true });
 });
 
 const scenario: Scenario = {

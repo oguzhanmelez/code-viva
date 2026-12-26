@@ -39,12 +39,14 @@ export const projects = pgTable(
   (table) => [primaryKey({ columns: [table.workspaceId, table.id] })],
 );
 
-/** One row for every exam the AI was paid for, or may still be paid for. */
+/** One row for everything the AI was paid for, or may still be paid for. */
 export const spending = pgTable("spending", {
   id: uuid().primaryKey(),
   /** A keyed hash, so that deleting an account does not hand out a new allowance. */
   person: text().notNull(),
   day: date().notNull(),
+  /** Reading an explanation costs money too, but does not use up an exam. */
+  kind: text().$type<"exam" | "reading">().default("exam").notNull(),
   costUsd: doublePrecision("cost_usd").notNull(),
 });
 
@@ -82,6 +84,7 @@ export const LIVE_SETUP_SQL = [
     day date NOT NULL,
     cost_usd double precision NOT NULL
   )`,
+  "ALTER TABLE spending ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'exam'",
   `CREATE TABLE IF NOT EXISTS machine_time (
     id uuid PRIMARY KEY,
     started_at timestamptz NOT NULL,

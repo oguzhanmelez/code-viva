@@ -75,7 +75,7 @@ function isInside(base: string, path: string): boolean {
 
 /** `viva.json` wins; otherwise the language is recognised from its manifest. */
 export async function detectConfig(root: string): Promise<ProjectConfig> {
-  const read = (file: string) => readFile(join(root, file), "utf8").catch(() => undefined);
+  const read = (file: string) => readProjectFile(root, file).catch(() => undefined);
   const custom = await read("viva.json");
   if (custom !== undefined) return parseConfig(custom);
 

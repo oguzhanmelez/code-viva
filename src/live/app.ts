@@ -6,6 +6,7 @@ import { createPreparations } from "../connector/preparations.ts";
 import type { OpenSandbox } from "../connector/prepare.ts";
 import { addProjectRoutes, attempt } from "../connector/project-routes.ts";
 import { createProjects, type ProjectStore } from "../connector/projects.ts";
+import { readerOf } from "../connector/telling-reader.ts";
 import type { Database } from "../db/database.ts";
 import { say } from "../exam/language.ts";
 import type { Session } from "../exam/types.ts";
@@ -158,6 +159,16 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
     addRoutes,
     signedInWorkspace: (c) => personOf(c)?.workspaceId,
     secureCookies: github.publicUrl.startsWith("https:"),
+    readTelling: async (c, question, words) => {
+      const person = personOf(c);
+      const read = readerOf(question);
+      if (!person || !read) return undefined;
+      const reservation = await spending.reserve(login.spenderName(person), "reading");
+      // When this throws it may still be billed, so the full amount stays set aside.
+      const { marks, costUsd } = await read(words);
+      await spending.settle(reservation, { steps: [{ costUsd }] });
+      return marks;
+    },
     onDelete: async (c) => {
       const person = personOf(c);
       if (person) await login.forget(c, person);

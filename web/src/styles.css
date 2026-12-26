@@ -753,6 +753,14 @@ textarea::placeholder {
   margin: 0.15rem 0 0;
   accent-color: var(--blue);
 }
+.points small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.points small.pen {
+  color: var(--blue);
+}
 .points label:has(:checked) {
   color: var(--blue);
 }

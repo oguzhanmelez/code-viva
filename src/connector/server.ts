@@ -30,6 +30,7 @@ import {
   pageKey,
   port,
 } from "./settings.ts";
+import { readerOf } from "./telling-reader.ts";
 
 const KEY_COOKIE = "viva_key";
 const IDLE_LIMIT_MS = 2 * 3_600_000;
@@ -158,7 +159,14 @@ export function createLocalApp(
       return view ? c.json(view, 202) : next();
     });
   };
-  app.route("/", createApp(db, { workspaceId, addRoutes }));
+  app.route(
+    "/",
+    createApp(db, {
+      workspaceId,
+      addRoutes,
+      readTelling: async (_c, question, words) => (await readerOf(question)?.(words))?.marks,
+    }),
+  );
   return { app, busy: preparations.busy };
 }
 
