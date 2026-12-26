@@ -31,7 +31,7 @@ Hazır projeler hesap, AI anahtarı ve Docker olmadan çalışır. Kendi projeni
 
 ## Tanıtım videosu
 
-Bir buçuk dakikada ne yaptığı, sesli ve altyazılı: **[Türkçe](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-tr.mp4)** · **[English](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-en.mp4)**
+İki dakikadan kısa sürede ne yaptığı, sesli ve altyazılı: **[Türkçe](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-tr.mp4)** · **[English](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-en.mp4)**
 
 Videoyu AI hazırladı: sahneler [HyperFrames](https://github.com/heygen-com/hyperframes) ile kuruldu, ekranlar uygulamanın gerçek kayıtları, ses yapay zekâ. Müzik: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Efektler: Kenney (CC0).
 

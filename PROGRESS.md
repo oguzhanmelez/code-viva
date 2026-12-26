@@ -1,7 +1,7 @@
 # İlerleme
 
-**Şu an:** Site iki dilde yayında: https://kod-sozlusu.onrender.com. AI'ın tahminleri 90 değişiklikte ölçüldü, 4'ü yanlış. Türkçe ve İngilizce tanıtım videosu hazırlanıyor.
-**Sıradaki iş:** güvenlik denemesi, videoların eklenmesi, son yayın ve teslim. Son tarih 28 Aralık 2026.
+**Şu an:** Site iki dilde yayında: https://kod-sozlusu.onrender.com. AI'ın tahminleri 90 değişiklikte ölçüldü, 4'ü yanlış. Türkçe ve İngilizce tanıtım videosu yayında.
+**Sıradaki iş:** güvenlik denemesi, son yayın ve teslim. Son tarih 28 Aralık 2026.
 
 ## 1. Mimari
 
@@ -107,8 +107,8 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
 - [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi, gerçek GitHub girişi canlıda çalıştı. **Denenmeyen:** canlıda kendi projesinden sözlü*
 - [ ] **7b. İngilizce desteği:** arayüz, sunucu mesajları, hazır projelerin soruları, AI'ın yazdığı soru ve cevaplar. *Kod bitti. Kanıt: birim testleri iki dili de denetliyor; ana sayfa, projeler, proje, sözlü, sonuç ve analiz tarayıcıda İngilizce görüldü. **Denenmeyen:** gerçek modelin yazdığı İngilizce sorunun kalitesi. `viva` komutu, MCP ve belgeler Türkçe kaldı*
-- [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme. *Bir açık bulundu ve kapatıldı: `viva.json` ya da `package.json` proje dışına giden bir kısayolsa (symlink) sunucu o dosyayı okuyordu; sonsuz bir dosyaya bağlanırsa sunucuyu çökertebilirdi. Artık korumalı okuma kullanılıyor, testi `tests/unit/project.test.ts` içinde. AI'ın dosya okuma aracının gizli dosyaları reddettiği testle doğrulanıyor. Docker'lı testler bu düzeltmeden sonra henüz koşulmadı*
-- [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video. *Kurulum: GitHub'daki depo boş bir klasöre indirildi, `npm install` 57 saniyede ve sıfır güvenlik uyarısıyla bitti, `npm start` açıldı (yalnız bu Mac'te). README bu denemede düzeltildi: adres, terminalde yazan anahtarla açılmalı. README ve eval sonucu yazıldı. Türkçe (103 sn) ve İngilizce (108,5 sn) video hazır: seslendirme, altyazı, müzik ve geçişler var; GitHub'daki `video` sürümüne konacak. İşe yaramayan: videoyu tek seferde üretmek diski doldurdu, dört parça hâlinde üretilip birleştirildi*
+- [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme. *Bir açık bulundu ve kapatıldı: `viva.json` ya da `package.json` proje dışına giden bir kısayolsa (symlink) sunucu o dosyayı okuyordu; sonsuz bir dosyaya bağlanırsa sunucuyu çökertebilirdi. Artık korumalı okuma kullanılıyor, testi `tests/unit/project.test.ts` içinde. AI'ın dosya okuma aracının gizli dosyaları reddettiği testle doğrulanıyor. Düzeltmeden sonra 165 birim ve 30 Docker'lı test GitHub'da geçti*
+- [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video. *Kurulum: GitHub'daki depo boş bir klasöre indirildi, `npm install` 57 saniyede ve sıfır güvenlik uyarısıyla bitti, `npm start` açıldı (yalnız bu Mac'te). README bu denemede düzeltildi: adres, terminalde yazan anahtarla açılmalı. README ve eval sonucu yazıldı. Türkçe (106,5 sn) ve İngilizce (107,5 sn) video hazır: seslendirme, altyazı, müzik ve geçişler var; GitHub'daki `video` sürümünde duruyor. İşe yaramayan: videoyu tek seferde üretmek diski doldurdu, dört parça hâlinde üretilip birleştirildi. Canlı ekran kaydı da takılıyordu (analizde saniyede 3-4 kareye düştü); sayfanın saati elle ilerletilip her kare tek tek çekildi. "Anlat" sahnesindeki işaretleri gerçek model koydu, cevabı biz yazdık*
 
 ## 5. Riskler
 
