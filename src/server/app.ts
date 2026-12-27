@@ -5,6 +5,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
+import { VivaError } from "../connector/errors.ts";
 import type { Database } from "../db/database.ts";
 import { analyse } from "../exam/analysis.ts";
 import { say } from "../exam/language.ts";
@@ -13,9 +14,12 @@ import {
   ANSWERS,
   type Confidence,
   type ExamQuestion,
+  type MissingTest,
   type PointMark,
+  type Prediction,
   type SelfRating,
   type Telling,
+  type TestWriting,
 } from "../exam/types.ts";
 import { exampleQuestions, exampleSummaries } from "./examples.ts";
 import { inLanguage, requestedLanguage } from "./language.ts";
@@ -25,15 +29,19 @@ import {
   deleteWorkspace,
   dueQuestions,
   findExplanation,
+  findGap,
   listRecords,
   rateExplanation,
   saveMarks,
+  saveTest,
   viewExam,
 } from "./store.ts";
 
 export const COOKIE = "viva_workspace";
 const QUESTIONS_PER_EXAM = 5;
 const TELLS_PER_EXAM = 2;
+/** Why no test could be written stays readable this long. */
+const KEEP_FAILED_MS = 600_000;
 const uuid = z.uuid();
 const rating = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 const newRating = z.object({
@@ -66,6 +74,11 @@ export interface AppOptions {
   onDelete?: (c: Context) => Promise<void>;
   /** Asks the AI which points an explanation contains. Undefined when it may not or cannot. */
   readTelling?: (c: Context, question: Telling, words: string) => Promise<PointMark[] | undefined>;
+  /**
+   * Writes the test for a proven gap, or throws an error whose message the developer may read.
+   * The request is over before this is, so whatever it needs from `c` it reads at once.
+   */
+  writeTest?: (c: Context, question: Prediction) => Promise<MissingTest>;
   /** Extra routes that go before the shared ones and use the same protections. */
   addRoutes?: (app: Hono) => void;
 }
@@ -229,6 +242,40 @@ export function createApp(db: Database, options: AppOptions = {}): Hono {
     }
     // Without a suggestion the developer compares alone, so this is no error.
     return c.json({ ...(marks && { marks }) });
+  });
+
+  const testWork = new Map<string, TestWriting>();
+  // Takes minutes, so the page starts the work and then asks how far it is.
+  app.on(["GET", "POST"], "/api/exams/:id/answers/:question/test", async (c) => {
+    const workspaceId = workspaceOf(c);
+    const id = uuid.safeParse(c.req.param("id"));
+    if (!workspaceId || !id.success) return missing(c);
+    const questionId = c.req.param("question");
+    const gap = await findGap(db, workspaceId, id.data, questionId);
+    if (!gap) return missing(c);
+    if (gap.test) return c.json({ state: "done", test: gap.test } satisfies TestWriting);
+    const key = `${id.data}/${questionId}`;
+    const known = testWork.get(key) ?? { state: "none" };
+    const { writeTest } = options;
+    if (c.req.method === "GET" || known.state === "writing" || !writeTest) return c.json(known);
+
+    // Remembered before any waiting, so that two clicks pay for one test.
+    testWork.set(key, { state: "writing" });
+    void writeTest(c, gap.question)
+      .then(async (test) => {
+        await saveTest(db, id.data, questionId, test);
+        testWork.delete(key);
+      })
+      .catch((cause: Error) => {
+        console.error(`Writing a test failed: ${cause.message}`);
+        const error =
+          cause instanceof VivaError
+            ? cause.message
+            : say("Beklenmeyen bir hata oldu.", "Something unexpected went wrong.");
+        testWork.set(key, { state: "failed", error });
+        setTimeout(() => testWork.delete(key), KEEP_FAILED_MS).unref();
+      });
+    return c.json({ state: "writing" } satisfies TestWriting, 202);
   });
 
   app.get("/api/analysis", async (c) => {

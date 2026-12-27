@@ -18,6 +18,8 @@ export interface Limits {
 
 /** Readings are small: enough for every explanation of a day, too few to empty the budget. */
 const READING = { usd: 0.01, perPerson: 30 };
+/** Every test also needs a virtual machine for some minutes, so there are fewer of them. */
+export const TEST = { usd: 0.02, perPerson: 3 };
 
 /** Any fixed number; it only has to be the same for every reservation. */
 const LOCK = 4_601;
@@ -38,8 +40,8 @@ export function createSpending(db: Database, limits: Limits) {
   return {
     left: async (person: string) => Math.max(0, limits.perPerson - (await used(person))),
 
-    async reserve(person: string, kind: "exam" | "reading" = "exam"): Promise<string> {
-      const amount = kind === "exam" ? limits.examUsd : READING.usd;
+    async reserve(person: string, kind: "exam" | "reading" | "test" = "exam"): Promise<string> {
+      const amount = { exam: limits.examUsd, reading: READING.usd, test: TEST.usd }[kind];
       return db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`);
         const [sums] = await tx
@@ -55,6 +57,14 @@ export function createSpending(db: Database, limits: Limits) {
             say(
               `Bugün en fazla ${READING.perPerson} anlatım AI'a okutulabilir.`,
               `The AI reads at most ${READING.perPerson} explanations a day.`,
+            ),
+          );
+        }
+        if (kind === "test" && own >= TEST.perPerson) {
+          throw new VivaError(
+            say(
+              `Bugün en fazla ${TEST.perPerson} test yazdırabilirsin. Yarın yeniden gel ya da Kod Sözlüsü'nü kendi bilgisayarına kur; orada sınır yok.`,
+              `You can have at most ${TEST.perPerson} tests written a day. Come back tomorrow, or install Code Viva on your own computer; there is no limit there.`,
             ),
           );
         }

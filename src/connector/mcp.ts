@@ -156,7 +156,11 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
           rationale,
         };
         const { given, reveal } = await api.answer(exam_id, question_id, input);
-        if (!("evidence" in reveal)) return { ...given, ...reveal };
+        if (!("evidence" in reveal)) {
+          // The test for a gap is asked for on the page, by the developer.
+          const { testWriter: _testWriter, ...rest } = reveal;
+          return { ...given, ...rest };
+        }
         const evidence = reveal.evidence.map(({ file, lines }) => ({
           file,
           lines: lines.map(({ number, text }) => `${number}| ${text}`).join("\n"),

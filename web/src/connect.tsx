@@ -18,6 +18,21 @@ const query = (choice: ScopeChoice | undefined) => {
 const MATCHES = 30;
 const same = (text: string) => lower(text.trim()).replaceAll("ı", "i");
 
+/** The two ways in: your own project, or a ready one that needs no account. */
+export function Start() {
+  return (
+    <div className="ways-in">
+      <ConnectForm />
+      <p className="actions">
+        <Link to="/projeler">
+          {say("Hesap açmadan hazır projeyle dene", "Try a ready project, no account needed")}
+        </Link>
+        <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
+      </p>
+    </div>
+  );
+}
+
 /** Where everything starts: the developer's own project. `known` turns on the list to pick from. */
 export function ConnectForm({ known }: { known?: string[] }) {
   const [source, setSource] = useState("");

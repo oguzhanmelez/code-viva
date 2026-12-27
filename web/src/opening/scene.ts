@@ -121,8 +121,8 @@ export async function createScene(
   const fly = (p: number) => {
     const narrow = camera.aspect < 1;
     // The lead stands below the title, so the title sits above the middle.
-    const far = distanceFor(TITLE_WIDTH, titleHeight, narrow ? 0.86 : 0.7);
-    const drop = far * TAN * (narrow ? 0.24 : 0.1);
+    const far = distanceFor(TITLE_WIDTH, titleHeight, narrow ? 0.86 : 0.66);
+    const drop = far * TAN * (narrow ? 0.46 : 0.17);
     const wide = narrow ? 11 : 9;
     const near = distanceFor(wide, 3, 0.9);
     const both = code.height + 4;

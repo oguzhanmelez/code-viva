@@ -91,6 +91,7 @@ export function addProjectRoutes(
         folder: project.folder,
         project: project.name,
         projectId,
+        choice: input.data.scope as ScopeChoice,
         scope,
         label,
         isPublic,

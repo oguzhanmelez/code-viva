@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { Diff, Prose } from "../components.tsx";
 import { walk } from "../content.ts";
 import { say } from "../language.ts";
-import { ScrollScene } from "./scroll-scene.tsx";
-import { STOPS } from "./stops.ts";
+import { useSeen } from "../motion.ts";
+import { useScene } from "./use-scene.ts";
 
 const KINDS: Record<string, string> = {
   tell: say("Anlat", "Explain"),
@@ -27,51 +27,64 @@ const load = async (canvas: HTMLCanvasElement) => {
   });
 };
 
-/** One real method, and the four things an exam makes of it. */
+/** One real method, and the four things an exam makes of it. The visitor picks which one. */
 export function CodeWalk({ scene, onFail }: { scene: boolean; onFail: () => void }) {
-  const [stop, setStop] = useState(-1);
-  const [told, setTold] = useState(false);
-  const progress = useCallback((value: number) => {
-    const current = STOPS.findLastIndex((at) => value >= at);
-    const begin = STOPS[current] ?? 0;
-    const size = (STOPS[current + 1] ?? 1) - begin;
-    setStop(current);
-    setTold(value > begin + size * (current === 3 ? 0.3 : 0.55));
-  }, []);
-
-  const steps = walk.steps.map(({ kind, question, answer, rows }, index) => (
-    <li key={kind} className={index === stop ? (told ? "on told" : "on") : undefined}>
-      <h3>{KINDS[kind]}</h3>
-      <p className="asks">
-        <Prose text={question} />
-      </p>
-      {!scene && kind !== "brief" && (
+  const [stop, setStop] = useState(0);
+  const { ref, seen } = useSeen<HTMLElement>();
+  const step = walk.steps[stop];
+  return (
+    <section ref={ref} className={scene ? "scene walk" : "walk still"} aria-labelledby="walk">
+      {scene && <Marked stop={seen ? stop : undefined} onFail={onFail} />}
+      <h2 id="walk">{say("Sorular kodundan çıkar", "The questions come from your code")}</h2>
+      <div className="words">
+        <fieldset className="views">
+          <legend className="visually-hidden">
+            {say("Sözlüde neler sorulur?", "What does a viva ask?")}
+          </legend>
+          {walk.steps.map(({ kind }, index) => (
+            <label key={kind}>
+              <input
+                type="radio"
+                name="walk"
+                checked={index === stop}
+                onChange={() => setStop(index)}
+              />
+              {KINDS[kind]}
+            </label>
+          ))}
+        </fieldset>
+        <div aria-live="polite">
+          {step && (
+            <div key={step.kind} className={seen ? "step on" : "step"}>
+              <p className="asks">
+                <Prose text={step.question} />
+              </p>
+              <p className="answers-it">
+                <Prose text={step.answer} />
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+      {!scene && (
         <Diff
           file={`${walk.project}/${walk.file}`}
           lines={walk.lines.map((line, row) => ({
             ...line,
-            kind: row >= (rows[0] ?? 0) && row <= (rows[1] ?? 0) ? "quoted" : "same",
+            kind: row >= (step?.rows[0] ?? 0) && row <= (step?.rows[1] ?? 0) ? "quoted" : "same",
           }))}
         />
       )}
-      <p className="answers-it">
-        <Prose text={answer} />
-      </p>
-    </li>
-  ));
-  const title = say("Sorular kodundan çıkar", "The questions come from your code");
-  if (!scene) {
-    return (
-      <section className="walk still">
-        <h2>{title}</h2>
-        <ol>{steps}</ol>
-      </section>
-    );
-  }
-  return (
-    <ScrollScene className="walk" load={load} onFail={onFail} onProgress={progress}>
-      <h2 className={stop < 0 ? undefined : "away"}>{title}</h2>
-      <ol>{steps}</ol>
-    </ScrollScene>
+    </section>
   );
+}
+
+/** The method on the board; the camera goes to what is being asked and the chalk marks it. */
+function Marked({ stop, onFail }: { stop: number | undefined; onFail: () => void }) {
+  const { canvas, scene } = useScene(load, onFail);
+  useEffect(() => {
+    if (stop !== undefined) scene?.show(stop);
+  }, [scene, stop]);
+  // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas takes no focus
+  return <canvas ref={canvas} aria-hidden="true" />;
 }

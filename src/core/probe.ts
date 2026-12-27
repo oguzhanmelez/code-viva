@@ -1,6 +1,6 @@
 import { applyMutation, type Mutation } from "./mutation.ts";
 import { readProjectFile } from "./project.ts";
-import type { Sandbox } from "./sandbox.ts";
+import { quote, type Sandbox } from "./sandbox.ts";
 
 /** A throwaway program that prints `PROBE:` lines, to compare two versions of the code. */
 export interface Probe {
@@ -72,5 +72,3 @@ export async function runProbe(
 // Only at the start of a line: a stack trace may quote the source of the probe itself.
 const probeLines = (output: string): string =>
   [...output.matchAll(/^PROBE:[ \t]*(.*)$/gm)].map((match) => match[1]?.trim()).join("\n");
-
-const quote = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;

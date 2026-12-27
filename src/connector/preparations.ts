@@ -6,7 +6,7 @@ import { createLimiter } from "../core/limiter.ts";
 import type { Database } from "../db/database.ts";
 import { analyse } from "../exam/analysis.ts";
 import { say } from "../exam/language.ts";
-import type { Preparation } from "../exam/types.ts";
+import type { ExamQuestion, Preparation, ScopeChoice } from "../exam/types.ts";
 import { createExam, listRecords } from "../server/store.ts";
 import { VivaError } from "./errors.ts";
 import { fileVersions, findProjectRoot } from "./pending-change.ts";
@@ -43,6 +43,8 @@ export interface ExamRequest {
   /** What is examined, in words. */
   label?: string;
   projectId?: string;
+  /** What was picked in that project, to find the same code again. */
+  choice?: ScopeChoice;
   project?: string;
   focus?: string | undefined;
   /** Published code needs no permission to be read. */
@@ -58,6 +60,15 @@ interface Entry {
   /** The folder the developer's permission is kept for. */
   home: string;
   ai: ConfiguredModel;
+}
+
+/** Whoever was allowed to see the code may also read what is said about it, or add a test. */
+function withAi(question: ExamQuestion, request: ExamRequest, destination: string): ExamQuestion {
+  if (question.type === "tell") return { ...question, reader: destination };
+  if (question.type === "run" || !question.edit) return question;
+  const { folder, projectId, choice } = request;
+  const from = projectId && choice ? { projectId, choice } : { folder };
+  return { ...question, origin: { writer: destination, from } };
 }
 
 /** Keeps track of exams whose questions are still being written and proven. */
@@ -98,10 +109,7 @@ export function createPreparations(db: Database, host: PreparationHost) {
         workspaceId,
         kind: "own",
         title: view.project,
-        // Whoever was allowed to see the code may also read what is said about it.
-        questions: questions.map((question) =>
-          question.type === "tell" ? { ...question, reader: ai.destination } : question,
-        ),
+        questions: questions.map((question) => withAi(question, request, ai.destination)),
         details: {
           ...details,
           ...(request.projectId && { projectId: request.projectId }),

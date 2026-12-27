@@ -18,6 +18,10 @@ export type Verdict =
 const RUNS = 2;
 const MAX_BASELINE_MS = 120_000;
 
+/** Generous: a slow run must not be mistaken for an endless loop. */
+export const timeoutFor = (baselineMs: number): number =>
+  Math.min(Math.max(baselineMs * 5, 15_000), MAX_BASELINE_MS);
+
 /** An exam only starts on a project whose own tests pass, repeatedly. */
 export async function verifyBaseline(
   sandbox: Sandbox,
@@ -53,8 +57,7 @@ export async function verifyMutation(
   if (!applied.ok) return { valid: false, reason: applied.reason };
 
   const overlay = { file: mutation.file, content: applied.content };
-  // Generous: a slow run must not be mistaken for an endless loop.
-  const timeoutMs = Math.min(Math.max(baselineMs * 5, 15_000), MAX_BASELINE_MS);
+  const timeoutMs = timeoutFor(baselineMs);
   if (config.check) {
     const command = config.check.replaceAll("{file}", "$VIVA_FILE");
     const check = await sandbox.run({ command, overlay, timeoutMs });

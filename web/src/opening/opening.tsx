@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import type { DiffLine } from "../../../src/core/diff-view.ts";
-import { ConnectForm } from "../connect.tsx";
+import { Start } from "../connect.tsx";
 import { teaser } from "../content.ts";
 import { say } from "../language.ts";
 import { calm } from "../motion.ts";
@@ -61,7 +61,7 @@ export function Opening({ onFail }: { onFail: () => void }) {
       <h1 className="visually-hidden">{TITLE.join(" ")}</h1>
       <div className={away ? "opening-text wall away" : "opening-text wall"}>
         <p className="lead">{PROMISE}</p>
-        <ConnectForm />
+        <Start />
       </div>
     </ScrollScene>
   );

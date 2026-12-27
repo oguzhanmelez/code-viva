@@ -35,7 +35,9 @@ import {
 } from "../exam-parts.tsx";
 import { ANSWER_LABELS, CONFIDENCE_LABELS, count, RATING_LABELS } from "../labels.ts";
 import { say } from "../language.ts";
+import { MissingTestOffer } from "../missing-test.tsx";
 import { transition } from "../motion.ts";
+import { useReadyNotice } from "../notice.ts";
 import { Grade, Mark } from "../pen.tsx";
 import { Link } from "../router.tsx";
 import { Preparing } from "./preparing.tsx";
@@ -47,6 +49,7 @@ export function ExamPage({ id }: { id: string }) {
     load,
     openedExams.get(id),
   );
+  useReadyNotice(data);
   // Undefined until the developer moves: a reopened exam continues where it stopped.
   const [chosen, setChosen] = useState<number>();
   // The sheet with the answers is sent only once every question is answered.
@@ -229,11 +232,20 @@ function ChoiceCard(props: CardProps<PredictionView | ScenarioView>) {
             ) : (
               question.given &&
               question.reveal && (
-                <Verdict
-                  correct={given.correct}
-                  answer={question.given.answer}
-                  reveal={question.reveal}
-                />
+                <>
+                  <Verdict
+                    correct={given.correct}
+                    answer={question.given.answer}
+                    reveal={question.reveal}
+                  />
+                  {question.reveal.testWriter && (
+                    <MissingTestOffer
+                      exam={exam.id}
+                      question={question.id}
+                      writer={question.reveal.testWriter}
+                    />
+                  )}
+                </>
               )
             )}
             {given.rationale && (

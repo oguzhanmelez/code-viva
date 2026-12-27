@@ -45,8 +45,8 @@ export const spending = pgTable("spending", {
   /** A keyed hash, so that deleting an account does not hand out a new allowance. */
   person: text().notNull(),
   day: date().notNull(),
-  /** Reading an explanation costs money too, but does not use up an exam. */
-  kind: text().$type<"exam" | "reading">().default("exam").notNull(),
+  /** Reading an explanation and writing a test cost money too, but do not use up an exam. */
+  kind: text().$type<"exam" | "reading" | "test">().default("exam").notNull(),
   costUsd: doublePrecision("cost_usd").notNull(),
 });
 

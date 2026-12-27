@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Hono } from "hono";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
+import { VivaError } from "../../src/connector/errors.ts";
 import { answers, type Database } from "../../src/db/database.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
 import type { Analysis } from "../../src/exam/analysis.ts";
@@ -363,4 +364,74 @@ test("rejects bad input", async () => {
   expect((await call("POST", "/api/exams", { example: "x".repeat(20_000) })).status).toBe(413);
   const form = await app.request("/api/exams", { method: "POST", body: "example=quick-lru" });
   expect(form.status).toBe(415);
+});
+
+test("writes the test for a gap once, only for its owner and only after the answer", async () => {
+  const gap = exampleQuestions("quick-lru")?.find((q) => q.type === undefined && q.proof);
+  if (!gap || gap.type !== undefined) throw new Error("The ready project has a proven gap.");
+  const workspaceId = "7f0c6f0e-0f53-4b1c-9b57-0c4f1c0a9d11";
+  const edit = { file: gap.file, find: "a", replace: "secret edit" };
+  const origin = { writer: "some AI", from: { folder: "/secret/folder" } };
+  const id = await createExam(db, {
+    workspaceId,
+    kind: "own",
+    title: "x",
+    questions: [{ ...gap, edit, origin }],
+  });
+  const test = { file: "gap.test.js", content: "x", failingTests: ["notices it"] };
+  const finish: ((error?: Error) => void)[] = [];
+  const writeTest = () =>
+    new Promise<typeof test>((done, fail) => {
+      finish.push((error) => (error ? fail(error) : done(test)));
+    });
+  const own = createApp(db, { workspaceId, writeTest });
+  const other = createApp(db, { workspaceId: "11111111-1111-4111-8111-111111111111", writeTest });
+  const path = `/api/exams/${id}/answers/${gap.id}`;
+  const call = async (method: string, at: string, body?: unknown, target = own) => {
+    const response = await target.request(at, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, body: await response.json() };
+  };
+
+  expect((await call("POST", `${path}/test`, {})).status).toBe(404);
+  const answered = await call("POST", path, { answer: "survived", confidence: 2 });
+  expect(answered.body.reveal.testWriter).toBe("some AI");
+  expect(JSON.stringify(answered.body)).not.toMatch(/secret/);
+  expect((await call("POST", `${path}/test`, {}, other)).status).toBe(404);
+  expect((await call("GET", `${path}/test`)).body).toEqual({ state: "none" });
+  expect(finish).toHaveLength(0);
+
+  expect((await call("POST", `${path}/test`, {})).body).toEqual({ state: "writing" });
+  expect((await call("POST", `${path}/test`, {})).body).toEqual({ state: "writing" });
+  expect(finish).toHaveLength(1);
+  finish[0]?.(new VivaError("Kod değişmiş."));
+  const settled = (state: string) =>
+    vi.waitFor(async () => {
+      const { body } = await call("GET", `${path}/test`);
+      expect(body.state).toBe(state);
+      return body;
+    });
+  expect(await settled("failed")).toEqual({ state: "failed", error: "Kod değişmiş." });
+
+  await call("POST", `${path}/test`, {});
+  finish[1]?.();
+  expect(await settled("done")).toEqual({ state: "done", test });
+  await call("POST", `${path}/test`, {});
+  expect(finish).toHaveLength(2);
+});
+
+test("offers no test for the ready projects", async () => {
+  const call = visitor();
+  const { id, exam } = await start(call);
+  for (const { id: question } of exam.questions) {
+    const path = `/api/exams/${id}/answers/${question}`;
+    const body = { answer: "survived", option: 0, confidence: 1, rationale: "bilmem" };
+    expect(JSON.stringify(await (await call("POST", path, body)).json())).not.toContain(
+      "testWriter",
+    );
+    expect((await call("POST", `${path}/test`, {})).status).toBe(404);
+  }
 });

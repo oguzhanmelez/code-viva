@@ -2,17 +2,19 @@ import { and, eq } from "drizzle-orm";
 import type { Context, Hono } from "hono";
 import { VivaError } from "../connector/errors.ts";
 import { listRepos, parseRepoLink, repoFolder } from "../connector/github.ts";
+import { writeMissingTest } from "../connector/missing-test.ts";
 import { createPreparations } from "../connector/preparations.ts";
 import type { OpenSandbox } from "../connector/prepare.ts";
 import { addProjectRoutes, attempt } from "../connector/project-routes.ts";
 import { createProjects, type ProjectStore } from "../connector/projects.ts";
 import { readerOf } from "../connector/telling-reader.ts";
+import { createLimiter } from "../core/limiter.ts";
 import type { Database } from "../db/database.ts";
 import { say } from "../exam/language.ts";
 import type { Session } from "../exam/types.ts";
 import { createApp } from "../server/app.ts";
 import { createLogin, type GitHubApp, type Person } from "./login.ts";
-import { createSpending, type Limits } from "./spending.ts";
+import { createSpending, type Limits, TEST } from "./spending.ts";
 import { projects } from "./tables.ts";
 
 /** The server is small, so repositories are too. */
@@ -55,6 +57,8 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
       console.log(JSON.stringify({ exam: id, costUsd, steps: steps.length, rejected, durationMs }));
     },
   });
+
+  const oneTestAtATime = createLimiter(1);
 
   let hour = 0;
   let examples = 0;
@@ -168,6 +172,24 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
       const { marks, costUsd } = await read(words);
       await spending.settle(reservation, { steps: [{ costUsd }] });
       return marks;
+    },
+    writeTest: async (c, question) => {
+      const person = signedIn(c);
+      const steps: { costUsd: number }[] = [];
+      const reservation = await spending.reserve(login.spenderName(person), "test");
+      try {
+        return await oneTestAtATime(() =>
+          writeMissingTest({
+            question,
+            projects: createProjects(storeFor(db, person.workspaceId)),
+            openSandbox,
+            budgetUsd: TEST.usd,
+            onCost: (costUsd) => steps.push({ costUsd }),
+          }),
+        );
+      } finally {
+        await spending.settle(reservation, { steps });
+      }
     },
     onDelete: async (c) => {
       const person = personOf(c);

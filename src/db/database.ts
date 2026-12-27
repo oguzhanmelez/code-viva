@@ -10,7 +10,14 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { Answer, ExamDetails, ExamKind, ExamQuestion, PointMark } from "../exam/types.ts";
+import type {
+  Answer,
+  ExamDetails,
+  ExamKind,
+  ExamQuestion,
+  MissingTest,
+  PointMark,
+} from "../exam/types.ts";
 
 export const exams = pgTable(
   "exams",
@@ -45,6 +52,8 @@ export const answers = pgTable(
     pointsSaid: integer("points_said"),
     /** What the AI suggested, kept so that it is asked only once. */
     marks: jsonb().$type<PointMark[]>(),
+    /** The test the AI wrote for this gap, if the developer asked for one. */
+    test: jsonb().$type<MissingTest>(),
     answeredAt: timestamp("answered_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.examId, table.questionId] })],
@@ -75,6 +84,7 @@ export const SETUP_SQL = [
   )`,
   "ALTER TABLE answers ADD COLUMN IF NOT EXISTS marks jsonb",
   "ALTER TABLE answers ADD COLUMN IF NOT EXISTS points_said integer",
+  "ALTER TABLE answers ADD COLUMN IF NOT EXISTS test jsonb",
 ];
 
 /** PGlite on a laptop and Neon in the cloud both satisfy this. */

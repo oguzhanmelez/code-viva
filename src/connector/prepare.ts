@@ -179,7 +179,7 @@ export async function prepareQuestions(options: PrepareOptions): Promise<Prepare
 }
 
 /** Undefined when the project cannot be installed. Questions about the code still work then. */
-async function openIfPossible(
+export async function openIfPossible(
   open: OpenSandbox,
   root: string,
   config: ProjectConfig,
@@ -213,7 +213,7 @@ const changedLines = (change: Change) =>
     .flatMap(({ ranges }) => ranges)
     .reduce((total, { start, end }) => total + end - start + 1, 0);
 
-async function copySnapshot(root: string): Promise<string> {
+export async function copySnapshot(root: string): Promise<string> {
   const folder = await mkdtemp(join(tmpdir(), "code-viva-snapshot-"));
   await copyProject(root, await listProjectFiles(root), folder);
   // The copy holds exactly the listed files; as a repository it keeps listing all of them.
@@ -239,6 +239,7 @@ async function toPrediction(
     explanation,
     ...(probe?.kind === "differs" && {
       proof: { original: probe.original, mutated: probe.mutated },
+      edit: mutation,
     }),
   };
 }

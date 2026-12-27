@@ -1,5 +1,6 @@
 /** Shapes shared by the server and the web app. */
 import type { DiffLine } from "../core/diff-view.ts";
+import type { Mutation } from "../core/mutation.ts";
 
 export const ANSWERS = ["caught", "survived", "hangs"] as const;
 export type Answer = (typeof ANSWERS)[number];
@@ -75,6 +76,32 @@ export interface Reveal {
   explanation: string;
   /** Output of the same small program on both versions, when no test noticed the edit. */
   proof?: { original: string; mutated: string };
+  /** The AI that can write the missing test if the developer asks. Absent when none can. */
+  testWriter?: string;
+}
+
+/** A test the AI wrote for a gap. It passed on the real code and failed on the edited code. */
+export interface MissingTest {
+  file: string;
+  content: string;
+  failingTests: string[];
+}
+
+/** How far that test is. "none" also after a restart of the server, which forgets the work. */
+export type TestWriting =
+  | { state: "none" }
+  | { state: "writing" }
+  | { state: "done"; test: MissingTest }
+  | { state: "failed"; error: string };
+
+/** Never sent to the page: how to find the code of a proven gap again. */
+interface GapSource {
+  edit?: Mutation;
+  origin?: {
+    /** Who was allowed to see the code. */
+    writer: string;
+    from: { folder: string } | { projectId: string; choice: ScopeChoice };
+  };
 }
 
 /** The same for a "tell" question. The quoted lines were found in the project by code. */
@@ -96,7 +123,7 @@ export interface ScenarioReveal {
   evidence: { file: string; lines: DiffLine[] }[];
 }
 
-export type Prediction = PublicPrediction & Reveal;
+export type Prediction = PublicPrediction & Omit<Reveal, "testWriter"> & GapSource;
 export type Telling = PublicTelling & TellingReveal;
 export type Scenario = PublicScenario & ScenarioReveal;
 export type ExamQuestion = Prediction | Telling | Scenario;

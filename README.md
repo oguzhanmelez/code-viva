@@ -44,7 +44,7 @@ GitHub linkini ya da bilgisayarındaki klasörü bağlarsın, neyin sorulacağı
 - **Nasıl yaptık?** "Kayıtları sayfa sayfa mı getiriyoruz, yoksa hepsini birden mi?" Her sözlü bununla başlar. Kod adı geçmez, ürünü bilen herkes sorabilir. Önce sen anlatırsın, sonra cevabı dayandığı satırlarla görürsün.
 - **Ne olur?** "Sınırdan büyük dosya yüklenirse ne olur?" Doğru şıkkı, projenin kodunu çalıştıran küçük bir programın çıktısı belirler.
 - **Anlat:** "Sınırı ne, ters giderse ne olur, neden böyle?" Bunu da kendi cümlenle anlatırsın. "Nasıl yaptık?" ve "Anlat" cevaplarını AI yazar; satırların ve sayıların kodda gerçekten bulunduğu denetlenir.
-- **Testler görür mü?** "Bu satır böyle değişse bir test kırılır mı?" Sonucu çalışan testler verir. Testi olmayan projede bu tür sorulmaz.
+- **Testler görür mü?** "Bu satır böyle değişse bir test kırılır mı?" Sonucu çalışan testler verir. Testi olmayan projede bu tür sorulmaz. Hiçbir testin görmediği bir yer çıkarsa istersen AI o testi yazar; kodunda geçip bozuk hâlinde kırıldığı çalıştırılarak denenmeden sana gösterilmez.
 
 Sözlü bitince projenin sayfasında **"Sorarlarsa"** bölümü açılır: birinin o iş hakkında soracağı şeyler, cevapları ve kodun ilgili satırları.
 
@@ -56,6 +56,7 @@ Sözlü bitince projenin sayfasında **"Sorarlarsa"** bölümü açılır: birin
 | Soru üreten agent | Hazır ([10 açık kaynak dosyada ölçüldü](#ölçüm-ai-kendi-sorusunda-ne-kadar-yanılıyor)) |
 | Web uygulaması ve analiz | Hazır |
 | Bağlayıcı: `viva` komutu, MCP sunucusu, Skill, hook | Hazır (macOS'ta denendi, Windows ve Linux'ta denenmedi) |
+| Eksik testi yazma (isteğe bağlı) | Hazır; gerçek model üç açık kaynak projedeki 7 açığın 7'sine çalışan test yazdı ([sonuçlar](evals/results/missing-tests.json)) |
 | GitHub linkiyle bağlama | Hazır, yalnız herkese açık depolar |
 | Canlı site: GitHub ile giriş, günlük hak, harcama sınırı | Yayında: [kod-sozlusu.onrender.com](https://kod-sozlusu.onrender.com). Canlıda kendi projesinden sözlü henüz denenmedi |
 | İngilizce arayüz ve sorular | Hazır; gerçek modelin yazdığı İngilizce sorular henüz denenmedi. `viva` komutunun çıktısı Türkçe |

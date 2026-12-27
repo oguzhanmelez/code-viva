@@ -32,6 +32,74 @@ const nameOf = (choice: ScopeChoice) => {
   }
 };
 
+type Exam = ProjectRecord["exams"][number];
+const unfinished = ({ answered, questions }: Exam) => answered < questions;
+const standing = ({ answered, questions, known, ...exam }: Exam) =>
+  unfinished({ answered, questions, known, ...exam })
+    ? say(
+        `${questions} sorudan ${answered} tanesi cevaplandı`,
+        `${answered} of ${count(questions, "question", "questions")} answered`,
+      )
+    : say(
+        `${questions} sorudan ${known} tanesini bildin`,
+        `${known} of ${count(questions, "question", "questions")} right`,
+      );
+
+/** How many exams stand at the top; with more, all of them are listed further down. */
+const RECENT = 3;
+const ALL_EXAMS = "sozluler";
+
+/** What somebody who comes back looks for: first what was left half done, then the newest. */
+function Recent({ exams, sheets }: ProjectRecord) {
+  if (exams.length === 0) return null;
+  const first = [...exams.filter(unfinished), ...exams.filter((exam) => !unfinished(exam))];
+  return (
+    <section className="recent" aria-labelledby="recent">
+      <h2 id="recent">{say("Sözlülerin", "Your vivas")}</h2>
+      <ul>
+        {first.slice(0, RECENT).map((exam) => (
+          <li key={exam.id}>
+            <Link to={`/sozlu/${exam.id}`}>
+              <span className="recent-name">
+                <Prose text={exam.change} />
+              </span>
+              <span className="muted">
+                {unfinished(exam) ? (
+                  <>
+                    <b>{say("Devam et", "Continue")}</b> {exam.answered}/{exam.questions}
+                  </>
+                ) : (
+                  say(
+                    `${exam.known}/${exam.questions} bildin`,
+                    `${exam.known}/${exam.questions} right`,
+                  )
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {exams.length > RECENT && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => document.getElementById(ALL_EXAMS)?.scrollIntoView()}
+        >
+          {say(`Hepsini gör (${exams.length})`, `See all (${exams.length})`)}
+        </button>
+      )}
+      {sheets.length === 0 && (
+        <p className="muted small">
+          {say(
+            "Birini bitirince, insanların soracağı şeyler ve cevapları bu sayfada açılır.",
+            "Finish one, and what people will ask opens on this page together with the answers.",
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** One connected project: what to be asked about, and what earlier exams left behind. */
 export function ProjectPage({ id, suggested }: { id: string; suggested?: ScopeChoice }) {
   const load = useCallback(() => api.project(id), [id]);
@@ -52,23 +120,28 @@ export function ProjectPage({ id, suggested }: { id: string; suggested?: ScopeCh
     return <p className="message muted">{say("Proje okunuyor…", "Reading the project…")}</p>;
   return (
     <div className="home">
-      <Desk project={project} suggested={suggested} />
+      <Desk project={project} suggested={suggested} record={record} />
       {record && <Record record={record} />}
     </div>
   );
 }
 
-const BESIDE = { left: 0, right: 0.44, bottom: 0.12 };
-/** The map stays below the title, but keeps half of a low window. */
-const belowTitle = (title: HTMLElement | null) => ({
-  ...BESIDE,
-  top: Math.min(0.5, title ? (title.offsetTop + title.offsetHeight) / window.innerHeight : 0.24),
-});
+const BESIDE = { left: 0, right: 0.44, bottom: 0.08 };
+/** The map stays below the title and the exams, but keeps a third of the board. */
+const belowTitle = (title: HTMLElement | null) => {
+  const board = title?.parentElement?.offsetHeight;
+  const top = title && board ? (title.offsetTop + title.offsetHeight) / board : 0.24;
+  return { ...BESIDE, top: Math.min(0.66, top) };
+};
 const ABOVE = { left: 0, right: 0, top: 0.02, bottom: 0.02 };
 
 /** The map of the project with the sheet beside it: choosing in one shows in the other. */
-function Desk(props: { project: ProjectView; suggested?: ScopeChoice | undefined }) {
-  const { project, suggested } = props;
+function Desk(props: {
+  project: ProjectView;
+  suggested?: ScopeChoice | undefined;
+  record: ProjectRecord | undefined;
+}) {
+  const { project, suggested, record } = props;
   const [choice, setChoice] = useState<ScopeChoice | undefined>(
     suggested ?? (project.pending.length > 0 ? { kind: "pending" } : undefined),
   );
@@ -119,6 +192,7 @@ function Desk(props: { project: ProjectView; suggested?: ScopeChoice | undefined
             "Which work do you want to be able to explain? Choose it on the map or in the list.",
           )}
         </p>
+        {record && <Recent {...record} />}
       </div>
       <ProjectMap
         files={project.files}
@@ -348,27 +422,20 @@ function Record({ record: { exams, sheets, unclear, gaps } }: { record: ProjectR
   }
   return (
     <>
-      <section className="page">
-        <div className="section-title">
-          <h2>{say("Sorarlarsa", "If they ask")}</h2>
-          <p>
-            {say(
-              "Biri bu iş hakkında soru sorduğunda buraya bak.",
-              "Look here when somebody asks about this work.",
-            )}
-          </p>
-        </div>
-        {sheets.length > 0 ? (
+      {sheets.length > 0 && (
+        <section className="page">
+          <div className="section-title">
+            <h2>{say("Sorarlarsa", "If they ask")}</h2>
+            <p>
+              {say(
+                "Biri bu iş hakkında soru sorduğunda buraya bak.",
+                "Look here when somebody asks about this work.",
+              )}
+            </p>
+          </div>
           <Sheets sheets={sheets.map(({ change, entries }) => ({ title: change, entries }))} />
-        ) : (
-          <p>
-            {say(
-              "Bir sözlüyü sonuna kadar bitirince cevaplar burada açılır.",
-              "The answers open here when you finish a viva.",
-            )}
-          </p>
-        )}
-      </section>
+        </section>
+      )}
       {unclear.length + gaps.length > 0 && (
         <section className="page pinned">
           {unclear.length > 0 && (
@@ -411,35 +478,32 @@ function Record({ record: { exams, sheets, unclear, gaps } }: { record: ProjectR
           )}
         </section>
       )}
-      <section className="page">
-        <div className="section-title">
-          <h2>{say("Sözlülerin", "Your vivas")}</h2>
-        </div>
-        <ul className="held">
-          {exams.map(({ id, change, date, questions, answered, known }) => (
-            <li key={id}>
-              <Link to={`/sozlu/${id}`}>
-                <span className="held-name">
-                  <Prose text={change} />
-                </span>
-                <Marks known={known} wrong={answered - known} open={questions - answered} />
-                <span className="muted">
-                  {formatDate(date)},{" "}
-                  {answered < questions
-                    ? say(
-                        `${questions} sorudan ${answered} tanesi cevaplandı`,
-                        `${answered} of ${count(questions, "question", "questions")} answered`,
-                      )
-                    : say(
-                        `${questions} sorudan ${known} tanesini bildin`,
-                        `${known} of ${count(questions, "question", "questions")} right`,
-                      )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {exams.length > RECENT && (
+        <section className="page" id={ALL_EXAMS}>
+          <div className="section-title">
+            <h2>{say("Bütün sözlülerin", "All your vivas")}</h2>
+          </div>
+          <ul className="held">
+            {exams.map((exam) => (
+              <li key={exam.id}>
+                <Link to={`/sozlu/${exam.id}`}>
+                  <span className="held-name">
+                    <Prose text={exam.change} />
+                  </span>
+                  <Marks
+                    known={exam.known}
+                    wrong={exam.answered - exam.known}
+                    open={exam.questions - exam.answered}
+                  />
+                  <span className="muted">
+                    {formatDate(exam.date)}, {standing(exam)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

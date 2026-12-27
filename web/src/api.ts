@@ -15,6 +15,7 @@ import type {
   SelfRating,
   Session,
   TellingReveal,
+  TestWriting,
 } from "../../src/exam/types.ts";
 import type { AnswerResult } from "../../src/server/store.ts";
 import { say } from "./language.ts";
@@ -88,6 +89,11 @@ export const api = {
   /** Which points the AI found in the explanation. Empty when it could not read it. */
   marks: (exam: string, question: string) =>
     request<{ marks?: PointMark[] }>("POST", `/exams/${exam}/answers/${question}/marks`, {}),
+  /** Asks for the test that would notice a proven gap, and how far it is. */
+  writeTest: (exam: string, question: string) =>
+    request<TestWriting>("POST", `/exams/${exam}/answers/${question}/test`, {}),
+  testOf: (exam: string, question: string) =>
+    request<TestWriting>("GET", `/exams/${exam}/answers/${question}/test`),
   rate: (exam: string, question: string, selfRating: SelfRating, pointsSaid?: number) =>
     request<void>("PATCH", `/exams/${exam}/answers/${question}`, { selfRating, pointsSaid }),
   analysis: (sample: boolean) => request<Analysis>("GET", `/analysis${sample ? "/sample" : ""}`),

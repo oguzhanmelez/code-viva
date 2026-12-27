@@ -9,7 +9,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import type { Trace } from "../../src/agent/question-agent.ts";
 import type { Database } from "../../src/db/database.ts";
 import { openLocalDatabase } from "../../src/db/local.ts";
-import type { Preparation, Session, Telling } from "../../src/exam/types.ts";
+import type {
+  Prediction,
+  Preparation,
+  Session,
+  Telling,
+  TestWriting,
+} from "../../src/exam/types.ts";
 import { createLiveApp } from "../../src/live/app.ts";
 import { limitMachineTime } from "../../src/live/machine-time.ts";
 import { createSpending } from "../../src/live/spending.ts";
@@ -370,6 +376,52 @@ test("sets money aside before an explanation is read, and keeps it when that fai
   expect(atCall).toEqual([0.01]);
   expect(await db.select().from(spending)).toMatchObject([{ kind: "reading", costUsd: 0.01 }]);
   expect(await ada.session()).toMatchObject({ left: 2 });
+});
+
+test("writing a test is paid from the same budget, at most three times a day", async () => {
+  const money = createSpending(db, limits);
+  for (let count = 0; count < 3; count++) await money.reserve("ada", "test");
+  await expect(money.reserve("ada", "test")).rejects.toThrow("3 test");
+  await money.reserve("can", "test");
+  expect(await money.left("ada")).toBe(2);
+  expect((await db.select().from(spending))[0]).toMatchObject({ kind: "test", costUsd: 0.02 });
+  const poor = createSpending(db, { ...limits, dayUsd: 0.09 });
+  await expect(poor.reserve("eve", "test")).rejects.toThrow("bugünkü AI bütçesi");
+});
+
+test("a test that never reached the AI costs nothing, and its failure names no path", async () => {
+  const ada = browser();
+  await ada.signIn("code-ada");
+  await giveProject(ada);
+  const [{ workspaceId } = { workspaceId: "" }] = await db.select().from(projects);
+  const gap: Prediction = {
+    id: "g1",
+    project: "cart",
+    topic: "boundary",
+    file: "cart.js",
+    question: "Sınır değişirse testler fark eder mi?",
+    diff: [],
+    outcome: "survived",
+    failingTests: [],
+    explanation: "Sınırı deneyen bir test yok.",
+    proof: { original: "10", mutated: "11" },
+    edit: { file: "cart.js", find: "10", replace: "11" },
+    origin: {
+      writer: "127.0.0.1:1 (some-model)",
+      from: { projectId: "cart", choice: { kind: "part", paths: ["cart.js"] } },
+    },
+  };
+  const id = await createExam(db, { workspaceId, kind: "own", title: "cart", questions: [gap] });
+  const path = `/api/exams/${id}/answers/g1`;
+  await ada.call("POST", path, { answer: "survived", confidence: 2 });
+  expect((await ada.call("POST", `${path}/test`, {})).status).toBe(202);
+  await vi.waitFor(async () => {
+    const work = (await (await ada.call("GET", `${path}/test`)).json()) as TestWriting;
+    expect(work).toMatchObject({ state: "failed" });
+    expect(JSON.stringify(work)).toContain("kapalı ortamda çalışmıyor");
+    expect(JSON.stringify(work)).not.toContain(home);
+  });
+  expect(await db.select().from(spending)).toEqual([]);
 });
 
 test("virtual machines stay below the monthly limit", async () => {

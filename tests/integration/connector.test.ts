@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
 const MAIN = resolve("src/connector/main.ts");
 const FILE = "cart.js";
@@ -112,11 +112,24 @@ const SCRIPT: [tool: string, input: unknown][][] = [
   ],
 ];
 
+const newTest = (expected: number) => ({
+  file: "shipping-limit.test.js",
+  content: `import assert from "node:assert/strict";
+import test from "node:test";
+import { shipping } from "./cart.js";
+
+test("shipping is free at the limit", () => assert.equal(shipping(500), ${expected}));
+`,
+});
+/** When it is asked for a test: first a wrong one, then one that works. */
+const TEST_SCRIPT: typeof SCRIPT = [[["try_test", newTest(40)]], [["try_test", newTest(0)]]];
+
 let folder: string;
 let project: string;
 let model: Server;
 let env: Record<string, string>;
 const requests: string[] = [];
+let examined: string;
 const git = (...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
     cwd: project,
@@ -145,13 +158,19 @@ beforeAll(async () => {
     let body = "";
     for await (const chunk of request) body += chunk;
     requests.push(body);
-    const { messages } = JSON.parse(body) as { messages: { role: string }[] };
+    const { messages, tools } = JSON.parse(body) as {
+      messages: { role: string }[];
+      tools: { function: { name: string } }[];
+    };
     const turn = messages.filter(({ role }) => role === "assistant").length;
-    const toolCalls = (SCRIPT[turn] ?? []).map(([name, input], index) => ({
-      id: `call-${turn}-${index}`,
-      type: "function",
-      function: { name, arguments: JSON.stringify(input) },
-    }));
+    const writing = tools.some((tool) => tool.function.name === "try_test");
+    const toolCalls = ((writing ? TEST_SCRIPT : SCRIPT)[turn] ?? []).map(
+      ([name, input], index) => ({
+        id: `call-${turn}-${index}`,
+        type: "function",
+        function: { name, arguments: JSON.stringify(input) },
+      }),
+    );
     response.setHeader("Content-Type", "application/json");
     response.end(
       JSON.stringify({
@@ -198,6 +217,7 @@ test("takes a developer from a local change to a proven result over MCP", async 
   try {
     const { exam_id, files } = await call("start_viva");
     expect(files).toEqual([FILE]);
+    examined = exam_id;
     const outcomes: string[] = [];
     for (;;) {
       const next = await call("next_question", { exam_id });
@@ -246,6 +266,45 @@ test("takes a developer from a local change to a proven result over MCP", async 
   // The model saw the change, but never a finding it did not earn through the sandbox.
   expect(requests[0]).toContain("cart.js");
   expect(requests).toHaveLength(SCRIPT.length);
+});
+
+test("writes the test for a gap only when asked, and leaves the project alone", async () => {
+  const { token } = JSON.parse(await readFile(join(folder, "home", "settings.json"), "utf8"));
+  const call = async (method: string, path: string) =>
+    (
+      await fetch(`http://localhost:4687/api${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        ...(method === "POST" && { body: "{}" }),
+      })
+    ).json();
+  const exam = await call("GET", `/exams/${examined}`);
+  const gap = exam.questions.find((q: { reveal: { proof?: unknown } }) => q.reveal.proof);
+  const path = `/exams/${examined}/answers/${gap.id}/test`;
+  const before = requests.length;
+  expect(await call("GET", path)).toEqual({ state: "none" });
+  expect(requests).toHaveLength(before);
+
+  const status = git("status", "--porcelain").toString();
+  expect(await call("POST", path)).toEqual({ state: "writing" });
+  const done = await vi.waitFor(
+    async () => {
+      const work = await call("GET", path);
+      expect(work.state).not.toBe("writing");
+      return work;
+    },
+    { timeout: 100_000, interval: 500 },
+  );
+  expect(done).toEqual({
+    state: "done",
+    test: { ...newTest(0), failingTests: ["shipping is free at the limit"] },
+  });
+  expect(requests).toHaveLength(before + 2);
+  expect(requests.at(-1)).toContain("fails-on-the-real-code");
+  expect(git("status", "--porcelain").toString()).toBe(status);
+  // It is kept, so asking again costs nothing.
+  expect((await call("POST", path)).state).toBe("done");
+  expect(requests).toHaveLength(before + 2);
 });
 
 test("reminds before a push only when the code was not examined, and never blocks", async () => {

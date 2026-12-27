@@ -12,7 +12,9 @@ import {
   type GivenAnswer,
   type GivenScenario,
   type GivenTelling,
+  type MissingTest,
   type PointMark,
+  type Prediction,
   type ProjectRecord,
   type PublicQuestion,
   type Reveal,
@@ -88,10 +90,16 @@ function split(question: ExamQuestion): { open: PublicQuestion; reveal: AnyRevea
       reveal: { correctOption, program, output, explanation, evidence },
     };
   }
-  const { diff, outcome, failingTests, proof } = question;
+  const { diff, outcome, failingTests, proof, edit, origin } = question;
   return {
     open: { ...shared, diff },
-    reveal: { outcome, failingTests, explanation, ...(proof && { proof }) },
+    reveal: {
+      outcome,
+      failingTests,
+      explanation,
+      ...(proof && { proof }),
+      ...(proof && edit && origin && { testWriter: origin.writer }),
+    },
   };
 }
 
@@ -208,6 +216,29 @@ export async function saveMarks(
   marks: PointMark[],
 ): Promise<void> {
   await db.update(answers).set({ marks }).where(answerKey(examId, questionId));
+}
+
+/** A gap in the tests that the developer has already seen, with the test written for it. */
+export async function findGap(
+  db: Database,
+  workspaceId: string,
+  examId: string,
+  questionId: string,
+): Promise<{ question: Prediction; test?: MissingTest } | undefined> {
+  const exam = await findExam(db, workspaceId, examId);
+  const question = exam?.questions.find((candidate) => candidate.id === questionId);
+  if (!question || question.type !== undefined || !question.origin) return undefined;
+  const [row] = await db.select().from(answers).where(answerKey(examId, questionId));
+  return row && { question, ...(row.test && { test: row.test }) };
+}
+
+export async function saveTest(
+  db: Database,
+  examId: string,
+  questionId: string,
+  test: MissingTest,
+): Promise<void> {
+  await db.update(answers).set({ test }).where(answerKey(examId, questionId));
 }
 
 async function listAnswers(db: Database, workspaceId: string) {

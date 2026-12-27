@@ -17,3 +17,6 @@ export interface Sandbox {
   run(options: RunOptions): Promise<RunResult>;
   dispose(): Promise<void>;
 }
+
+/** Makes any text one word for the shell, so that nothing in it is ever run as a command. */
+export const quote = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;

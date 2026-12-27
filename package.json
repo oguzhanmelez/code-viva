@@ -20,6 +20,7 @@
     "test:integration": "vitest run --project integration",
     "check": "npm run lint && npm run typecheck && npm test",
     "eval:questions": "node --env-file=.env evals/questions.ts",
+    "eval:tests": "node --env-file=.env evals/tests.ts",
     "prepare": "vite build"
   },
   "devDependencies": {

@@ -174,9 +174,12 @@ nav .account {
   cursor: pointer;
 }
 @media (max-width: 30rem) {
+  .brand {
+    font-size: 1.2rem;
+  }
   nav {
-    gap: 1rem;
-    font-size: 0.95rem;
+    gap: 0.8rem;
+    font-size: 0.9rem;
   }
 }
 .board {
@@ -812,6 +815,34 @@ main > .message .button:hover {
   color: var(--muted);
   cursor: not-allowed;
 }
+.sheet .button.outline {
+  justify-self: start;
+  padding: 0.6rem 1.1rem;
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--blue);
+  color: var(--blue);
+}
+.sheet .button.outline:hover {
+  background: color-mix(in oklab, var(--blue) 10%, transparent);
+}
+.evidence.missing-test {
+  gap: 0.75rem;
+  border-color: var(--blue);
+}
+.missing-test [role="alert"],
+.missing-test p + p {
+  margin-top: 0.75rem;
+}
+.missing-test figure {
+  min-width: 0;
+}
+.missing-test pre {
+  max-height: 24rem;
+  margin-top: 0.5rem;
+  overflow: auto;
+  font-size: 0.85rem;
+  tab-size: 2;
+}
 .link {
   justify-self: start;
   padding: 0;
@@ -833,6 +864,9 @@ main > .message .button:hover {
 /* Waiting for questions about the developer's own code */
 .preparing h1 {
   margin-bottom: 2rem;
+}
+.preparing .lead + p {
+  margin-top: 1rem;
 }
 .progress {
   display: grid;
@@ -1679,7 +1713,7 @@ html {
 
 /* The opening: a board the camera moves along while the page scrolls */
 .scene {
-  height: 420vh;
+  position: relative;
   background: var(--board);
   color: var(--chalk);
 }
@@ -1695,6 +1729,9 @@ html {
   width: 100%;
   height: 100%;
   mask: linear-gradient(#000 78%, transparent);
+}
+.opening {
+  height: 240vh;
 }
 @media (hover: hover) {
   .opening canvas {
@@ -1733,61 +1770,54 @@ html {
   scroll-margin-top: 5rem;
 }
 
-/* The camera walks along real code; the words stand beside it */
+/* One method of a real project; the words choose what the chalk marks in it */
 .walk {
-  height: 620vh;
+  display: grid;
+  gap: 2.5rem 3.5rem;
+  align-content: center;
+  padding: 6rem var(--side);
+  color: var(--chalk);
+}
+.scene.walk {
+  min-height: 100svh;
 }
 .scene.walk canvas {
   mask: linear-gradient(transparent, #000 14% 86%, transparent);
 }
 .walk h2 {
-  position: absolute;
-  inset: auto var(--side) 12vh;
-  max-width: 8ch;
-  font-size: clamp(3.5rem, 11vw, 10.5rem);
+  max-width: 9ch;
+  font-size: clamp(3rem, 6vw, 6rem);
   font-weight: 900;
-  line-height: 0.9;
+  line-height: 0.92;
   letter-spacing: -0.035em;
 }
-.walk h2,
-.walk li,
-.walk .answers-it {
-  transition:
-    opacity 0.45s,
-    translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0.45s;
-}
-.walk h2.away {
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 -3rem;
-}
-.scene.walk li {
-  position: absolute;
-  inset: 50% auto auto var(--side);
-  display: grid;
-  gap: 1.5rem;
+.scene.walk > :is(h2, .words) {
+  position: relative;
   width: min(35rem, 40vw);
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 calc(-50% + 3rem);
 }
-.scene.walk li.on {
-  visibility: visible;
-  opacity: 1;
-  translate: 0 -50%;
+.scene.walk > h2 {
+  z-index: 1;
 }
 /* The board is wiped where the words stand. */
-.scene.walk li::before {
+.scene.walk .words::before {
   content: "";
   position: absolute;
-  inset: -5rem -4rem -5rem -12rem;
+  inset: -14rem -4rem -5rem -12rem;
   z-index: -1;
   background: radial-gradient(closest-side, var(--board) 72%, transparent);
 }
-.walk h3 {
-  color: var(--yellow);
-  font: 700 clamp(3.25rem, 6.6vw, 6.25rem) / 1 var(--hand);
+.scene.walk .words {
+  isolation: isolate;
+}
+.walk .views {
+  gap: 0.25rem 1.75rem;
+}
+.walk .step {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  min-height: 15rem;
+  margin-top: 1.75rem;
 }
 .walk .asks {
   font: 600 clamp(1.5rem, 2.5vw, 2.4rem) / 1.3 var(--hand);
@@ -1797,30 +1827,33 @@ html {
   max-width: 34ch;
   padding-left: 1.25rem;
   border-left: 3px solid var(--yellow);
-  font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
   line-height: 1.5;
 }
-.scene.walk .answers-it {
-  opacity: 0;
-  translate: -1rem 0;
+/* The answer comes once the chalk has marked the place. */
+.scene.walk .step:not(.on) {
+  visibility: hidden;
 }
-.scene.walk .told .answers-it {
-  opacity: 1;
-  translate: 0;
+.scene.walk .on .asks {
+  animation: step-in 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.walk.still {
-  padding: 6rem var(--side);
-  color: var(--chalk);
+.scene.walk .on .answers-it {
+  animation: step-in 0.6s 1.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.walk.still h2 {
-  position: static;
-  max-width: none;
-  margin-bottom: 4rem;
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
 }
-.walk.still li {
-  display: grid;
-  gap: 1.5rem;
-  padding-block: 3rem;
+@media (min-width: 56rem) {
+  .walk.still {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .walk.still h2 {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
 }
 
 /* The model's answer, struck out by what really happened */
@@ -1833,12 +1866,16 @@ html {
 }
 .proof {
   display: grid;
-  gap: 5rem;
-  padding: 8rem var(--side) 9rem;
+  gap: 3.5rem;
+  padding: 6rem var(--side);
+}
+.proof-why {
+  display: grid;
+  gap: 1.75rem;
 }
 .proof h2 {
   max-width: 11ch;
-  font-size: clamp(3.25rem, 10vw, 9.5rem);
+  font-size: clamp(3rem, 6vw, 6rem);
   font-weight: 900;
   line-height: 0.92;
   letter-spacing: -0.035em;
@@ -1856,7 +1893,7 @@ html {
   position: relative;
   width: fit-content;
   margin-top: 1rem;
-  font-size: clamp(3.25rem, 11.5vw, 11rem);
+  font-size: clamp(3rem, 7.5vw, 7rem);
   text-wrap: balance;
 }
 .claim > p {
@@ -1881,8 +1918,18 @@ html {
   height: 2.5rem;
   margin: 0.75rem 0 1.25rem auto;
 }
-.proof > .lead {
-  max-width: 46ch;
+.proof .lead {
+  max-width: 40ch;
+}
+@media (min-width: 56rem) {
+  .proof {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+  }
+  .claim,
+  .truth {
+    grid-column: 1 / -1;
+  }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -1904,17 +1951,32 @@ html {
   }
 }
 @media (max-width: 56rem) {
-  .scene.walk li {
-    inset: auto var(--side) 5vh;
-    width: auto;
-    gap: 0.9rem;
-    translate: 0 3rem;
+  /* The code shows between the title and the words. */
+  .scene.walk canvas {
+    mask: linear-gradient(transparent 22%, #000 30% 52%, transparent 60%);
   }
-  .scene.walk li.on {
-    translate: 0;
+  .scene.walk .words::before {
+    content: none;
   }
-  .walk .answers-it {
+  .walk .views {
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+  }
+  .walk .views label {
     font-size: 1.0625rem;
+  }
+  .scene.walk {
+    align-content: space-between;
+    min-height: max(100svh, 46rem);
+    padding-block: 4.5rem 2rem;
+  }
+  .scene.walk > :is(h2, .words) {
+    width: auto;
+  }
+  .walk .step {
+    gap: 0.9rem;
+    min-height: 12.5rem;
+    margin-top: 1rem;
   }
 }
 
@@ -2018,14 +2080,17 @@ html {
 .repos span {
   color: var(--chalk-dim);
 }
-.opening-text .connect {
+.ways-in {
+  width: min(100%, 38rem);
+}
+.ways-in .actions {
+  margin-top: 1.25rem;
+}
+.opening-text .ways-in {
   pointer-events: auto;
 }
-.hero .connect {
-  margin-block: 1.75rem 2.5rem;
-}
-.closing .actions {
-  margin-top: 1.5rem;
+.hero .ways-in {
+  margin-block: 1.75rem 3.5rem;
 }
 
 /* A project drawn on the board */
@@ -2069,6 +2134,24 @@ html {
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
+.shelf h1 {
+  font-size: clamp(3rem, 5.4vw, 5.5rem);
+}
+.desk h1 {
+  font-size: clamp(2.75rem, 4.8vw, 4.75rem);
+}
+@media (min-width: 56rem) {
+  .desk .map {
+    height: 100%;
+  }
+}
+.shelf.bare {
+  min-height: 0;
+  padding-bottom: 1rem;
+}
+.shelf.bare .wall {
+  min-height: 0;
+}
 .shelf .wall,
 .desk .wall {
   position: relative;
@@ -2109,7 +2192,7 @@ html {
   display: block;
   padding-block: 0.6rem;
   color: var(--chalk-dim);
-  font: 700 clamp(2rem, 3.6vw, 3.5rem) / 1.1 var(--hand);
+  font: 700 clamp(1.6rem, 2.3vw, 2.25rem) / 1.15 var(--hand);
   text-decoration: none;
   overflow-wrap: anywhere;
   transition:
@@ -2346,6 +2429,47 @@ html {
 }
 
 /* Earlier exams, one chalk mark per question */
+.recent {
+  max-width: 34rem;
+  margin-top: 1.5rem;
+}
+.recent h2 {
+  color: var(--chalk-dim);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.recent a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.18);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.recent-name {
+  overflow: hidden;
+  font: 600 1.375rem / 1.3 var(--hand);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent a:hover .recent-name {
+  color: var(--yellow);
+}
+.recent .muted {
+  flex: none;
+  color: var(--chalk-dim);
+  font-size: 0.95rem;
+}
+.recent b {
+  margin-right: 0.5rem;
+  color: var(--yellow);
+}
+.recent .link,
+.recent p {
+  margin-top: 0.6rem;
+}
 .held a {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2380,7 +2504,7 @@ html {
 }
 @media (max-width: 56rem) {
   .opening-text .lead {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
   }
 }
 @media (max-width: 34rem) {
@@ -2616,6 +2740,9 @@ html {
   border: 0;
   background: none;
   color: var(--chalk);
+}
+.analysis .report :is(.mark-key, summary) {
+  color: var(--chalk-dim);
 }
 .analysis .cell h2 {
   margin-bottom: 1rem;

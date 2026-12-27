@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-27",
+  "model": "OpenRouter (deepseek/deepseek-v4.1-flash-1214)",
+  "totalUsd": 0.007866456,
+  "results": [
+    {
+      "id": "quick-lru-1",
+      "works": true,
+      "steps": 3,
+      "costUsd": 0.000869722,
+      "seconds": 17,
+      "test": {
+        "file": "resize.test.js",
+        "content": "import {test} from 'node:test';\nimport assert from 'node:assert/strict';\nimport QuickLRU from './index.js';\n\ntest('resize() to the current size keeps the order of items that were in the old cache', () => {\n\tconst lru = new QuickLRU({maxSize: 3});\n\tlru.set('a', 1);\n\tlru.set('b', 2);\n\tlru.set('c', 3);\n\t// The rotation moved `a`, `b` and `c` to the old cache.\n\tlru.resize(3);\n\t// Reading `a` promotes it, so only `b` and `c` stay in the old cache.\n\tassert.equal(lru.get('a'), 1);\n\tassert.deepEqual([...lru.entriesAscending()], [['b', 2], ['c', 3], ['a', 1]]);\n});\n",
+        "failingTests": [
+          "resize() to the current size keeps the order of items that were in the old cache"
+        ]
+      }
+    },
+    {
+      "id": "quick-lru-2",
+      "works": true,
+      "steps": 10,
+      "costUsd": 0.003159191,
+      "seconds": 36,
+      "test": {
+        "file": "get-or-insert-computed-undefined.test.js",
+        "content": "import {test} from 'node:test';\nimport assert from 'node:assert/strict';\nimport QuickLRU from './index.js';\n\ntest('.getOrInsertComputed() over an existing `undefined` value', () => {\n\tconst lru = new QuickLRU({maxSize: 5});\n\tlru.set('a', undefined);\n\tlet calls = 0;\n\n\t// `undefined` is a value, not a miss, so the callback must not run.\n\tconst returned = lru.getOrInsertComputed('a', () => {\n\t\tcalls++;\n\t\treturn 'computed';\n\t});\n\n\tassert.equal(returned, undefined);\n\tassert.equal(calls, 0);\n\tassert.equal(lru.get('a'), undefined);\n\tassert.equal(lru.size, 1);\n});\n",
+        "failingTests": [".getOrInsertComputed() over an existing `undefined` value"]
+      }
+    },
+    {
+      "id": "python-slugify-3",
+      "works": true,
+      "steps": 1,
+      "costUsd": 0.00052506,
+      "seconds": 13,
+      "test": {
+        "file": "tests/test_modern_joiner_combining_mark.py",
+        "content": "import unittest\n\nfrom slugify import slugify\n\n\nclass ModernJoinerCombiningMarkTests(unittest.TestCase):\n    def test_joiner_followed_by_combining_mark_stays_inside_word(self):\n        self.assertEqual(\n            slugify('a\\u200d\\u0301b', allow_unicode=True, algorithm='modern'),\n            'a\\u200d\\u0301b',\n        )\n",
+        "failingTests": [
+          "tests/test_modern_joiner_combining_mark.py::ModernJoinerCombiningMarkTests::test_joiner_followed_by_combining_mark_stays_inside_word"
+        ]
+      }
+    },
+    {
+      "id": "python-slugify-4",
+      "works": true,
+      "steps": 1,
+      "costUsd": 0.000195833,
+      "seconds": 12,
+      "test": {
+        "file": "tests/test_modern_joiner_truncation.py",
+        "content": "import unittest\n\nfrom slugify import slugify\n\n\nclass ModernJoinerTruncationTests(unittest.TestCase):\n    def test_hard_cut_at_limit_does_not_leave_a_trailing_joiner(self):\n        self.assertEqual(\n            slugify('a\\u200db', allow_unicode=True, algorithm='modern', max_length=2),\n            'a',\n        )\n",
+        "failingTests": [
+          "tests/test_modern_joiner_truncation.py::ModernJoinerTruncationTests::test_hard_cut_at_limit_does_not_leave_a_trailing_joiner"
+        ]
+      }
+    },
+    {
+      "id": "golang-lru-1",
+      "works": true,
+      "steps": 1,
+      "costUsd": 0.002812375,
+      "seconds": 6,
+      "test": {
+        "file": "simplelru/lru_zero_size_test.go",
+        "content": "// Copyright IBM Corp. 2014, 2026\n// SPDX-License-Identifier: MPL-2.0\n\npackage simplelru\n\nimport (\n\t\"testing\"\n)\n\nfunc TestLRU_NewLRUZeroSize(t *testing.T) {\n\tl, err := NewLRU[int, int](0, nil)\n\tif err == nil {\n\t\tt.Fatalf(\"expected error for zero size, got cache with cap %d\", l.Cap())\n\t}\n\tif l != nil {\n\t\tt.Fatalf(\"expected nil cache, got %v\", l)\n\t}\n}\n",
+        "failingTests": ["TestLRU_NewLRUZeroSize"]
+      }
+    },
+    {
+      "id": "golang-lru-2",
+      "works": true,
+      "steps": 1,
+      "costUsd": 0.0001325,
+      "seconds": 5,
+      "test": {
+        "file": "simplelru/lru_update_test.go",
+        "content": "// Copyright IBM Corp. 2014, 2026\n// SPDX-License-Identifier: MPL-2.0\n\npackage simplelru\n\nimport \"testing\"\n\n// Test that Add updates the value of an existing key\nfunc TestLRU_AddUpdatesValue(t *testing.T) {\n\tl, err := NewLRU[int, string](2, nil)\n\tif err != nil {\n\t\tt.Fatalf(\"err: %v\", err)\n\t}\n\n\tl.Add(1, \"old\")\n\tl.Add(1, \"new\")\n\n\tif v, ok := l.Peek(1); !ok || v != \"new\" {\n\t\tt.Errorf(\"Peek should return updated value: got %q, %v\", v, ok)\n\t}\n\tif v, ok := l.Get(1); !ok || v != \"new\" {\n\t\tt.Errorf(\"Get should return updated value: got %q, %v\", v, ok)\n\t}\n}\n",
+        "failingTests": ["TestLRU_AddUpdatesValue"]
+      }
+    },
+    {
+      "id": "golang-lru-3",
+      "works": true,
+      "steps": 1,
+      "costUsd": 0.000171775,
+      "seconds": 7,
+      "test": {
+        "file": "simplelru/lru_purge_test.go",
+        "content": "// Copyright IBM Corp. 2014, 2025\n// SPDX-License-Identifier: MPL-2.0\n\npackage simplelru\n\nimport (\n\t\"testing\"\n)\n\n// Test that Purge invokes the eviction callback for every entry.\nfunc TestLRU_PurgeCallsEvictCallback(t *testing.T) {\n\tevictCounter := 0\n\tonEvicted := func(k int, v int) {\n\t\tevictCounter++\n\t}\n\n\tl, err := NewLRU(2, onEvicted)\n\tif err != nil {\n\t\tt.Fatalf(\"err: %v\", err)\n\t}\n\n\tl.Add(1, 1)\n\tl.Add(2, 2)\n\n\tl.Purge()\n\n\tif evictCounter != 2 {\n\t\tt.Fatalf(\"bad evict count: %v\", evictCounter)\n\t}\n\tif l.Len() != 0 {\n\t\tt.Fatalf(\"bad len: %v\", l.Len())\n\t}\n}\n",
+        "failingTests": ["TestLRU_PurgeCallsEvictCallback"]
+      }
+    }
+  ]
+}

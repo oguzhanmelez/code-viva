@@ -185,6 +185,8 @@ export function writeTitle(
   };
 
   const paintLetter = (letter: Letter, age: number) => {
+    // A heading that is not laid out yet has no size, and an empty canvas cannot be copied.
+    if (scratch.width === 0 || scratch.height === 0) return;
     const ratio = pixelRatio();
     const left = letter.x - size * 0.2;
     ink.setTransform(1, 0, 0, 1, 0, 0);

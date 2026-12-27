@@ -105,6 +105,7 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 - [x] **6c. Açılış sahnesi:** kaydırdıkça ilerleyen tek 3B sahne. *Kanıt: masaüstü, telefon boyutu, koyu tema ve sahnesiz hâl tarayıcıda görüldü*
 - [x] **6d. Proje bağlama ve kapsam:** GitHub linki ya da klasör; PR, commit, dal, bölüm, gönderilmemiş değişiklik; "Ne olur?" soruları ve "Sorarlarsa". *Kanıt: `quick-lru` ve `zod` gerçek GitHub linkiyle bağlandı; akış gerçek süreç, git ve Docker ile uçtan uca test ediliyor; gerçek modelle bir sözlü hazırlandı (bölüm 8)*
 - [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
+- [ ] **6f. Eksik testi yazma ve bildirim:** test açığının altında isteğe bağlı "Testi yaz" düğmesi; sorular hazır olunca bildirim. *Kod bitti. Kanıt: gerçek süreç, git ve Docker ile uçtan uca test, tarayıcıda Türkçe ve İngilizce denendi (model sahte). Gerçek model, hazır projelerdeki 7 kanıtlanmış açığın 7'si için işe yarayan test yazdı. **Denenmeyen:** gerçek işletim sistemi bildirimi, Vercel Sandbox'ta test yazma*
 - [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi, gerçek GitHub girişi canlıda çalıştı. **Denenmeyen:** canlıda kendi projesinden sözlü*
 - [ ] **7b. İngilizce desteği:** arayüz, sunucu mesajları, hazır projelerin soruları, AI'ın yazdığı soru ve cevaplar. *Kod bitti. Kanıt: birim testleri iki dili de denetliyor; ana sayfa, projeler, proje, sözlü, sonuç ve analiz tarayıcıda İngilizce görüldü. **Denenmeyen:** gerçek modelin yazdığı İngilizce sorunun kalitesi. `viva` komutu, MCP ve belgeler Türkçe kaldı*
 - [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme. *Bir açık bulundu ve kapatıldı: `viva.json` ya da `package.json` proje dışına giden bir kısayolsa (symlink) sunucu o dosyayı okuyordu; sonsuz bir dosyaya bağlanırsa sunucuyu çökertebilirdi. Artık korumalı okuma kullanılıyor, testi `tests/unit/project.test.ts` içinde. AI'ın dosya okuma aracının gizli dosyaları reddettiği testle doğrulanıyor. Düzeltmeden sonra 165 birim ve 30 Docker'lı test GitHub'da geçti*
@@ -220,6 +221,21 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
   - **Sınırı:** Örnek küçük; cevapları ve beklenen işaretleri geliştirme sırasında Claude yazdı. **Denenmeyen:** gerçek kullanıcı cevapları ve İngilizce. Claude Code içindeki `/viva` akışında ön işaretleme yok.
 - Hazır projelerdeki dokuz "Anlat" sorusunu geliştirme sırasında Claude yazdı, ürünün agent'ı değil. Alıntı ve sayılar aynı kapıdan geçti; sekizinin iddiası sandbox'ta çalıştırılarak denendi. Dokuzuncusu ("neden aynı anda kullanmak güvenli değil?") yalnız koda dayanıyor.
 
+### Eksik testi yazma
+
+| Karar | Neden |
+|---|---|
+| Yalnız düğmeye basınca yazılır, kendiliğinden yazılmaz | Herkes test istemez; istenmeyen iş için AI'a para ve kod gitmesin |
+| Testin işe yaradığına AI değil, çalıştırma karar verir: gerçek kodda iki kez geçmeli, değişiklikte iki kez kırılmalı (`src/core/gap-test.ts`) | "Test hazır" demek kolay; çoğu zaman yanlış ya da hiçbir şey denemeyen test çıkabilir |
+| Önce projenin testleri yeniden çalışır; kod değişmişse ya da açık kapanmışsa test yazılmaz, nedeni söylenir | Sözlüden sonra kod ilerlemiş olabilir. Kırılmanın yeni testten geldiği de böyle bilinir |
+| Dosyalara dokunulmaz, PR'a bir şey yazılmaz; test okunur ve kopyalanır | Projeye ne gireceğine geliştirici karar verir |
+| Soruyu yazan model yazar, en çok dört deneme | Kodu görmesine izin verilen model o |
+| Canlıda önce 0,02 $ ayrılır, sözlü hakkından düşmez, kişi başına günde en fazla 3 | Her test ayrıca birkaç dakika sanal makine ister |
+
+- **Sınırı:** Testin kaynak dosyayı okuyup satıra bakması yönergeyle yasak ama kodla denetlenmiyor; ekranda "eklemeden önce oku" yazar. Test komutu tek tek dosya adı veriyorsa (`node --test test.js`) yeni dosya hiç çalışmaz, o projede test yazılamaz. Hazır projelerde ve bu değişiklikten önceki sözlülerde düğme yok. Sunucu yeniden başlarsa yarım kalan iş unutulur, düğme geri gelir.
+- **Ölçüm (27 Aralık 2026):** DeepSeek V4.1 Flash, `quick-lru`, `python-slugify` ve `golang-lru`'da önceden kanıtlanmış 7 açık (`npm run eval:tests`, sonuçlar `evals/results/missing-tests.json`). 7'si de işe yaradı; beşi ilk adımda, en uzunu 10 adımda bitti. Test başına 5-36 saniye, toplam 0,008 $. Claude testleri tek tek okudu: hepsi davranışı deniyor, kaynak dosyayı okuyan yok. **Sınırı:** örnek küçük, projeler küçük ve testleri düzenli; açıkların açıklaması da modele hazır verildi.
+- **Vazgeçilen:** Sözlünün özetini PR açıklamasına kopyalama. Kullanıcı PR'ın şişirilmesini istemedi.
+
 ### Proje bağlama ve kapsam
 
 | Karar | Neden |
@@ -270,9 +286,13 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 
 **Tahta sayfanın sonuna kadar sürüyor.** Kullanıcı üst tarafı beğendi, altını basit buldu. Aynı 3B sahne artık her sayfada:
 
-- **Ana sayfa:** kaydırdıkça kamera gerçek bir kod parçasında dört durağı gezer. Sonuçlar gerçek çalıştırmadan alındı (`content/walk.json`).
+- **Ana sayfa:** gerçek bir kod parçasında dört durak var; hangisine bakılacağını ziyaretçi seçer, kamera oraya gider ve tebeşir işaretler. Sonuçlar gerçek çalıştırmadan alındı (`content/walk.json`).
 - **Projeler ve proje sayfası:** projenin haritası tebeşirle çizilir. Halka klasör, nokta dosyadır; PR seçilince değişen dosyalar halkalanır, klasöre tıklayınca kapsam seçilir.
 - **Analiz:** her cevap bir tebeşir işareti. Zaman, konu, eminlik, sonuç ya da dosyaya göre bakınca aynı işaretler uçup yeniden dizilir.
+
+**İşe yaramayan: ikinci bir kaydırma animasyonu.** Dört durak önce kaydırarak geziliyordu ve ana sayfa 14 ekran boyu tutuyordu; kullanıcı "kaydır kaydır bitmiyor" dedi. Kaydırma animasyonu yalnız açılışta kaldı ve kısaldı, duraklar tek ekrana sığdı: 14,2 ekrandan 6,2 ekrana indi. Aynı turda hesap istemeyen hazır projeler ilk ekrana, geçmiş sözlüler proje sayfasının başına alındı; ikisi de çok aşağıdaydı.
+
+**Hazırlık ekranı:** "Hazır olunca bana haber ver" düğmesi tarayıcı izni ister; izin kendiliğinden sorulmaz. İzin yoksa ya da telefon desteklemiyorsa yalnız sekmenin başlığı değişir. Sekme kapanırsa haber gelmez.
 
 **Bu turda bulunan hatalar:** Saydam tuval bazı bilgisayarlarda tahtayı karartıyordu; sahne artık zemini kendisi boyuyor. Harita 400 dosyada yarım saniye sürüyordu, 11 ms'ye indi. 3B kütüphane bir import yüzünden ana dosyaya karışmıştı (sıkıştırılmış 237 KB), ayrılınca 95 KB kaldı. Telefonda iki sayfa yana taşıyordu.
 

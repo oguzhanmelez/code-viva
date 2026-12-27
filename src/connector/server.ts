@@ -8,6 +8,7 @@ import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Trace } from "../agent/question-agent.ts";
+import { createLimiter } from "../core/limiter.ts";
 import type { Database } from "../db/database.ts";
 import { openLocalDatabase } from "../db/local.ts";
 import { say } from "../exam/language.ts";
@@ -15,6 +16,7 @@ import type { Session } from "../exam/types.ts";
 import { createApp } from "../server/app.ts";
 import { inLanguage, requestedLanguage } from "../server/language.ts";
 import { VivaError } from "./errors.ts";
+import { writeMissingTest } from "./missing-test.ts";
 import { findProjectRoot } from "./pending-change.ts";
 import { createPreparations } from "./preparations.ts";
 import { addProjectRoutes, attempt, invalid, readBody } from "./project-routes.ts";
@@ -66,6 +68,7 @@ export function createLocalApp(
     remove: async (id) => store.removeProject(id),
     allowFolders: true,
   });
+  const oneAtATime = createLimiter(1);
   const digest = (text: string) => createHash("sha256").update(text).digest();
   const same = (given: string, expected: string) =>
     timingSafeEqual(digest(given), digest(expected));
@@ -165,6 +168,7 @@ export function createLocalApp(
       workspaceId,
       addRoutes,
       readTelling: async (_c, question, words) => (await readerOf(question)?.(words))?.marks,
+      writeTest: (_c, question) => oneAtATime(() => writeMissingTest({ question, projects })),
     }),
   );
   return { app, busy: preparations.busy };

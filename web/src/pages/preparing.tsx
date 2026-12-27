@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import { Board, ChalkTitle } from "../board.tsx";
 import { count } from "../labels.ts";
 import { say } from "../language.ts";
+import { useNoticePermission } from "../notice.ts";
 import { Link } from "../router.tsx";
 
 const POLL_MS = 1_500;
@@ -71,6 +72,7 @@ export function Preparing(props: { preparation: Preparation; onChange: () => voi
                 "It takes a few minutes. Read your code once more meanwhile.",
               )}
             </p>
+            <Notice />
           </>
         )}
         {stage === "consent" && (
@@ -120,6 +122,33 @@ export function Preparing(props: { preparation: Preparation; onChange: () => voi
         )}
       </div>
     </Board>
+  );
+}
+
+/** Offers to call the developer back, so that nobody has to watch this page. */
+function Notice() {
+  const { state, ask } = useNoticePermission();
+  if (state === "default") {
+    return (
+      <p>
+        <button type="button" className="link" onClick={ask}>
+          {say("Hazır olunca bana haber ver", "Tell me when they are ready")}
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p aria-live="polite">
+      {state === "granted"
+        ? say(
+            "Başka sekmeye geçebilirsin, hazır olunca bildirim gelir. Bu sekmeyi kapatma.",
+            "You can go to another tab; you will be notified. Keep this tab open.",
+          )
+        : say(
+            "Başka sekmeye geçebilirsin, hazır olunca bu sekmenin başlığı değişir.",
+            "You can go to another tab; the title of this one changes when they are ready.",
+          )}
+    </p>
   );
 }
 

@@ -26,6 +26,8 @@ export function ProjectsPage() {
   const [maps, setMaps] = useState<Record<string, ProjectFile[]>>({});
   const wide = useMedia("(min-width: 56rem)");
   const current = shown ?? projects?.[0]?.id;
+  // Without a map there is room for the ready projects on the first screen.
+  const bare = visitor || (session !== undefined && projects?.length === 0);
   const [busy, setBusy] = useState(false);
   const [removed, setRemoved] = useState<{ name: string; source: string }>();
   const [failure, setFailure] = useState<string>();
@@ -57,8 +59,13 @@ export function ProjectsPage() {
   }, [current, maps]);
   return (
     <div className="home">
-      <section className="board shelf" aria-label={say("Projelerin", "Your projects")}>
-        <ProjectMap files={current ? maps[current] : undefined} insets={wide ? BESIDE : ABOVE} />
+      <section
+        className={bare ? "board shelf bare" : "board shelf"}
+        aria-label={say("Projelerin", "Your projects")}
+      >
+        {!bare && (
+          <ProjectMap files={current ? maps[current] : undefined} insets={wide ? BESIDE : ABOVE} />
+        )}
         <div className="wall">
           <h1>
             {session && projects?.length === 0
