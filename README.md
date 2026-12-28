@@ -2,7 +2,9 @@
 
 **English** · [Türkçe](README.tr.md)
 
-[![Code Viva's home page: "Take the chalk." written in chalk on a blackboard](docs/cover-en.jpg)](https://kod-sozlusu.onrender.com)
+[![Watch the introduction video on YouTube, 1 minute 47 seconds](docs/video-en.jpg)](https://youtu.be/9_zqGYzHLqI)
+
+**[Try it on the website](https://kod-sozlusu.onrender.com)** · [Watch the video in Turkish](https://youtu.be/t1gK90YsCmI)
 
 Code Viva (Kod Sözlüsü in Turkish) gives you a short oral exam, a viva, about code an AI wrote, before you ship it. **An AI asks the questions; really running the code decides the correct answer.**
 
@@ -29,11 +31,9 @@ The last command prints an address; **open it exactly as printed, including the 
 
 The ready projects work without an account, an AI key or Docker. To try your own project on your computer, see [Use it on your own project](#use-it-on-your-own-project). The website runs on a free server; if nobody has visited for a while, the first load can take up to a minute. The website is in Turkish and English.
 
-## Introduction video
+## About the video
 
-What it does in under two minutes, with voice and subtitles: **[Watch in English](https://youtu.be/9_zqGYzHLqI)** · **[Watch in Turkish](https://youtu.be/t1gK90YsCmI)** (YouTube)
-
-An AI made the video: the scenes were built with [HyperFrames](https://github.com/heygen-com/hyperframes), the screens are real recordings of the app, and the voice is AI-generated. Music: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Sound effects: Kenney (CC0).
+An AI made the [introduction video](https://youtu.be/9_zqGYzHLqI): the scenes were built with [HyperFrames](https://github.com/heygen-com/hyperframes), the screens are real recordings of the app, and the voice is AI-generated. Music: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Sound effects: Kenney (CC0).
 
 ## What it asks
 

@@ -2,7 +2,9 @@
 
 [English](README.md) · **Türkçe**
 
-[![Kod Sözlüsü'nün açılış sayfası: tahtada tebeşirle "Tahtaya kalk." yazıyor](docs/cover.jpg)](https://kod-sozlusu.onrender.com)
+[![Tanıtım videosunu YouTube'da izle, 1 dakika 46 saniye](docs/video-tr.jpg)](https://youtu.be/t1gK90YsCmI)
+
+**[Sitede dene](https://kod-sozlusu.onrender.com)** · [Videoyu İngilizce izle](https://youtu.be/9_zqGYzHLqI)
 
 AI'ın yazdığı kodu göndermeden önce seni kısa bir sözlüye alır. **Soruyu AI sorar, doğru cevabı kodun gerçekten çalıştırılması belirler.**
 
@@ -29,11 +31,9 @@ Son komut bir adres yazar; **adresi olduğu gibi, sonundaki anahtarla birlikte a
 
 Hazır projeler hesap, AI anahtarı ve Docker olmadan çalışır. Kendi projeni bilgisayarında denemek için: [Kendi projende kullan](#kendi-projende-kullan). Site ücretsiz sunucuda durur; bir süredir kimse girmediyse ilk açılış bir dakikayı bulabilir. Site Türkçe ve İngilizcedir.
 
-## Tanıtım videosu
+## Video hakkında
 
-İki dakikadan kısa sürede ne yaptığı, sesli ve altyazılı: **[Türkçe izle](https://youtu.be/t1gK90YsCmI)** · **[İngilizce izle](https://youtu.be/9_zqGYzHLqI)** (YouTube)
-
-Videoyu AI hazırladı: sahneler [HyperFrames](https://github.com/heygen-com/hyperframes) ile kuruldu, ekranlar uygulamanın gerçek kayıtları, ses yapay zekâ. Müzik: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Efektler: Kenney (CC0).
+[Tanıtım videosunu](https://youtu.be/t1gK90YsCmI) AI hazırladı: sahneler [HyperFrames](https://github.com/heygen-com/hyperframes) ile kuruldu, ekranlar uygulamanın gerçek kayıtları, ses yapay zekâ. Müzik: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Efektler: Kenney (CC0).
 
 ## Ne sorar
 
