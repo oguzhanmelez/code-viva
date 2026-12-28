@@ -1,5 +1,7 @@
 # Kod Sözlüsü
 
+**Türkçe** · [English](README.en.md)
+
 [![Kod Sözlüsü'nün açılış sayfası: tahtada tebeşirle "Tahtaya kalk." yazıyor](docs/cover.jpg)](https://kod-sozlusu.onrender.com)
 
 AI'ın yazdığı kodu göndermeden önce seni kısa bir sözlüye alır. **Soruyu AI sorar, doğru cevabı kodun gerçekten çalıştırılması belirler.**
@@ -27,11 +29,9 @@ Son komut bir adres yazar; **adresi olduğu gibi, sonundaki anahtarla birlikte a
 
 Hazır projeler hesap, AI anahtarı ve Docker olmadan çalışır. Kendi projeni bilgisayarında denemek için: [Kendi projende kullan](#kendi-projende-kullan). Site ücretsiz sunucuda durur; bir süredir kimse girmediyse ilk açılış bir dakikayı bulabilir. Site Türkçe ve İngilizcedir.
 
-> **In English:** Code Viva gives you a short oral exam about code an AI wrote, before you ship it. An AI asks the questions; the correct answer comes from really running the code in a closed sandbox. Try it at [kod-sozlusu.onrender.com](https://kod-sozlusu.onrender.com) (switch to EN at the top right), or run the three commands above and open the full address printed in the terminal.
-
 ## Tanıtım videosu
 
-İki dakikadan kısa sürede ne yaptığı, sesli ve altyazılı: **[Türkçe](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-tr.mp4)** · **[English](https://github.com/oguzhanmelez/code-viva/releases/download/video/code-viva-en.mp4)**
+İki dakikadan kısa sürede ne yaptığı, sesli ve altyazılı: **[Türkçe izle](https://youtu.be/t1gK90YsCmI)** · **[İngilizce izle](https://youtu.be/9_zqGYzHLqI)** (YouTube)
 
 Videoyu AI hazırladı: sahneler [HyperFrames](https://github.com/heygen-com/hyperframes) ile kuruldu, ekranlar uygulamanın gerçek kayıtları, ses yapay zekâ. Müzik: "Happy Beats / Business Moves", Sascha Ende, [ende.app](https://ende.app) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Efektler: Kenney (CC0).
 
@@ -53,7 +53,7 @@ Sözlü bitince projenin sayfasında **"Sorarlarsa"** bölümü açılır: birin
 | Parça | Durum |
 |---|---|
 | Değişikliği kapalı ortamda çalıştırıp doğrulayan çekirdek | Hazır (JavaScript, Python, Go örnek projeleri) |
-| Soru üreten agent | Hazır ([10 açık kaynak dosyada ölçüldü](#ölçüm-ai-kendi-sorusunda-ne-kadar-yanılıyor)) |
+| Soru üreten agent | Hazır ([11 açık kaynak dosyada ölçüldü](#ölçüm-ai-kendi-sorusunda-ne-kadar-yanılıyor)) |
 | Web uygulaması ve analiz | Hazır |
 | Bağlayıcı: `viva` komutu, MCP sunucusu, Skill, hook | Hazır (macOS'ta denendi, Windows ve Linux'ta denenmedi) |
 | Eksik testi yazma (isteğe bağlı) | Hazır; gerçek model üç açık kaynak projedeki 7 açığın 7'sine çalışan test yazdı ([sonuçlar](evals/results/missing-tests.json)) |

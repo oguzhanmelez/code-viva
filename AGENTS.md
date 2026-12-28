@@ -34,7 +34,7 @@ AI'ın yazdığı değişiklikten soru sorar; doğru cevabı kodu kapalı ortamd
 
 ## Kurallar
 
-- Dosya adları, kod ve yorumlar İngilizce; belgeler Türkçe.
+- Dosya adları, kod ve yorumlar İngilizce; belgeler Türkçe. Yalnız README iki dilde: `README.md` değişince `README.en.md`'yi de güncelle.
 - Sitede görünen her metin iki dilde: `say("Türkçe", "English")` (`src/exam/language.ts`).
 - Bir sorunun doğru cevabını asla modele sordurma. Hükmü `src/core/` verir.
 - Sınanan kod yalnızca ağı kapalı sandbox'ta çalışır, ana makinede çalışmaz.
