@@ -116,11 +116,11 @@ function browser() {
     }
     return response;
   };
-  const signIn = async (code: string) => {
-    const start = await call("GET", "/giris/github");
+  const signIn = async (code: string, callback = "/sign-in/github/callback") => {
+    const start = await call("GET", "/sign-in/github");
     const address = new URL(start.headers.get("Location") ?? "");
     const state = address.searchParams.get("state");
-    const back = await call("GET", `/giris/github/donus?code=${code}&state=${state}`);
+    const back = await call("GET", `${callback}?code=${code}&state=${state}`);
     return { address, back };
   };
   const session = async () => (await call("GET", "/api/session")).json() as Promise<Session>;
@@ -149,7 +149,7 @@ test("signs in with GitHub and keeps no access to the account", async () => {
   expect(await ada.session()).toEqual({ live: true, perDay: 2 });
   const { address, back } = await ada.signIn("code-ada");
   expect(address.searchParams.get("scope")).toBeNull();
-  expect(back.headers.get("Location")).toBe("/projeler");
+  expect(back.headers.get("Location")).toBe("/projects");
   expect(back.headers.getSetCookie().join()).toMatch(/viva_session=.*HttpOnly; Secure/i);
   const verifier = exchanges[0]?.code_verifier ?? "";
   expect(createHash("sha256").update(verifier).digest("base64url")).toBe(
@@ -159,19 +159,29 @@ test("signs in with GitHub and keeps no access to the account", async () => {
 
   const stored = JSON.stringify(await db.select().from(sessions));
   expect(stored).not.toContain(ada.cookies.get("viva_session"));
-  expect((await ada.call("POST", "/api/cikis", {})).status).toBe(204);
+  expect((await ada.call("POST", "/api/sign-out", {})).status).toBe(204);
   expect(await ada.session()).toEqual({ live: true, perDay: 2 });
   expect(await db.select().from(sessions)).toEqual([]);
 });
 
+test("works with whichever callback address is registered at GitHub", async () => {
+  const ada = browser();
+  const { address, back } = await ada.signIn("code-ada", "/giris/github/donus");
+  // Naming one would fail as soon as the registration changes.
+  expect(address.searchParams.has("redirect_uri")).toBe(false);
+  expect(exchanges[0]).not.toHaveProperty("redirect_uri");
+  expect(back.headers.get("Location")).toBe("/projects");
+  expect(await ada.session()).toMatchObject({ login: "ada" });
+});
+
 test("refuses a sign-in that this browser did not start", async () => {
   const ada = browser();
-  await ada.call("GET", "/giris/github");
-  const forged = await ada.call("GET", "/giris/github/donus?code=code-can&state=guessed");
-  expect(forged.headers.get("Location")).toBe("/projeler?giris=olmadi");
+  await ada.call("GET", "/sign-in/github");
+  const forged = await ada.call("GET", "/sign-in/github/callback?code=code-can&state=guessed");
+  expect(forged.headers.get("Location")).toBe("/projects?sign-in=failed");
   expect(exchanges).toEqual([]);
   const { back } = await ada.signIn("unknown-code");
-  expect(back.headers.get("Location")).toBe("/projeler?giris=olmadi");
+  expect(back.headers.get("Location")).toBe("/projects?sign-in=failed");
   expect(await ada.session()).toEqual({ live: true, perDay: 2 });
 });
 
@@ -193,7 +203,7 @@ test("an exam that was started before signing in is still there afterwards", asy
   const phone = browser();
   await phone.signIn("code-ada");
   expect((await phone.call("GET", `/api/exams/${id}`)).status).toBe(200);
-  await ada.call("POST", "/api/cikis", {});
+  await ada.call("POST", "/api/sign-out", {});
   expect((await ada.call("GET", `/api/exams/${id}`)).status).toBe(404);
 });
 

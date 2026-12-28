@@ -11,7 +11,7 @@ import { SignIn, useSession } from "./session.tsx";
 const query = (choice: ScopeChoice | undefined) => {
   if (choice?.kind === "pull") return `?pr=${choice.number}`;
   if (choice?.kind === "commit") return `?commit=${choice.commit}`;
-  if (choice?.kind === "branch") return `?dal=${encodeURIComponent(choice.branch)}`;
+  if (choice?.kind === "branch") return `?branch=${encodeURIComponent(choice.branch)}`;
   return "";
 };
 
@@ -24,10 +24,10 @@ export function Start() {
     <div className="ways-in">
       <ConnectForm />
       <p className="actions">
-        <Link to="/projeler">
+        <Link to="/projects">
           {say("Hesap açmadan hazır projeyle dene", "Try a ready project, no account needed")}
         </Link>
-        <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
+        <Link to="/analysis?sample">{say("Örnek analize bak", "See a sample analysis")}</Link>
       </p>
     </div>
   );
@@ -62,14 +62,14 @@ export function ConnectForm({ known }: { known?: string[] }) {
     setError(undefined);
     try {
       const { project, suggested } = await api.connect(source);
-      navigate(`/proje/${project.id}${query(suggested)}`);
+      navigate(`/project/${project.id}${query(suggested)}`);
     } catch (cause) {
       setError((cause as Error).message);
       setBusy(false);
     }
   };
   if (session?.live && !session.login) {
-    const failed = new URLSearchParams(location.search).get("giris") === "olmadi";
+    const failed = new URLSearchParams(location.search).get("sign-in") === "failed";
     return (
       <div className="connect">
         <SignIn className="button" />
@@ -124,7 +124,7 @@ export function ConnectForm({ known }: { known?: string[] }) {
       </p>
       {login && !picking && (
         <p>
-          <Link to="/projeler">
+          <Link to="/projects">
             {say("GitHub depolarından seç", "Choose from your GitHub repositories")}
           </Link>
         </p>

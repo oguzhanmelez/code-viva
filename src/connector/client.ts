@@ -3,6 +3,7 @@ import { mkdirSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Analysis } from "../exam/analysis.ts";
+import { LANGUAGE_COOKIE, language, say } from "../exam/language.ts";
 import type { Answer, Confidence, ExamView, Preparation, SelfRating } from "../exam/types.ts";
 import type { AnswerResult } from "../server/store.ts";
 import { VivaError } from "./errors.ts";
@@ -17,7 +18,10 @@ export async function isRunning(): Promise<boolean> {
   const body = (await response.json().catch(() => undefined)) as { app?: string } | undefined;
   if (body?.app === APP_NAME) return true;
   throw new VivaError(
-    `${port()} numaralı kapıyı başka bir program kullanıyor. VIVA_PORT ile başka bir kapı seç.`,
+    say(
+      `${port()} numaralı kapıyı başka bir program kullanıyor. VIVA_PORT ile başka bir kapı seç.`,
+      `Another program is using port ${port()}. Choose another one with VIVA_PORT.`,
+    ),
   );
 }
 
@@ -38,7 +42,12 @@ export async function ensureServer(): Promise<void> {
     await pause(200);
     if (await isRunning()) return;
   }
-  throw new VivaError(`Yerel sunucu açılamadı. Ayrıntı: ${logFile}`);
+  throw new VivaError(
+    say(
+      `Yerel sunucu açılamadı. Ayrıntı: ${logFile}`,
+      `The local server could not start. Details: ${logFile}`,
+    ),
+  );
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -47,18 +56,23 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     headers: {
       Authorization: `Bearer ${readSettings()?.token ?? ""}`,
+      // The viva is prepared in the language the command speaks.
+      Cookie: `${LANGUAGE_COOKIE}=${language()}`,
       ...(body !== undefined && { "Content-Type": "application/json" }),
     },
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
   if (response.status === 204) return undefined as T;
   const result = (await response.json()) as T & { error?: string };
-  if (!response.ok) throw new VivaError(result.error ?? "Yerel sunucu isteği reddetti.");
+  if (!response.ok)
+    throw new VivaError(
+      result.error ?? say("Yerel sunucu isteği reddetti.", "The local server refused the request."),
+    );
   return result;
 }
 
 export const isPreparation = (exam: ExamView | Preparation): exam is Preparation => "stage" in exam;
-export const examUrl = (id: string) => `${baseUrl()}/sozlu/${id}`;
+export const examUrl = (id: string) => `${baseUrl()}/viva/${id}`;
 const examPath = (id: string) => `/exams/${encodeURIComponent(id)}`;
 
 /** The same calls the browser makes, for the command line and for MCP. */

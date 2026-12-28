@@ -1,5 +1,9 @@
 import { type MouseEvent, type ReactNode, useSyncExternalStore } from "react";
 import { transition } from "./motion.ts";
+import { currentAddress } from "./old-addresses.ts";
+
+const opened = location.pathname + location.search;
+if (currentAddress(opened) !== opened) history.replaceState(null, "", currentAddress(opened));
 
 const listeners = new Set<() => void>();
 const notify = () => {

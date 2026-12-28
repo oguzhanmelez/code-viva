@@ -40,19 +40,19 @@ function readEnvironment() {
   if (read.success) return read.data;
   // Names only: a value could be a key.
   const names = read.error.issues.map((issue) => issue.path.join(".")).join(", ");
-  console.error(`Eksik ya da geçersiz ortam değişkeni: ${names}. Bkz. .env.example`);
+  console.error(`Missing or invalid environment variables: ${names}. See .env.example`);
   process.exit(1);
 }
 
 const env = readEnvironment();
 const publicUrl = (env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL)?.replace(/\/+$/, "");
 if (!publicUrl) {
-  console.error("Sitenin adresi bilinmiyor: PUBLIC_URL gerekli.");
+  console.error("The address of the site is unknown: PUBLIC_URL is needed.");
   process.exit(1);
 }
 const dist = join(PACKAGE_ROOT, "dist");
 if (!existsSync(join(dist, "index.html"))) {
-  console.error("Arayüz derlenmemiş: önce `npm run build`.");
+  console.error("The interface is not built: run `npm run build` first.");
   process.exit(1);
 }
 
@@ -66,7 +66,7 @@ function chooseSandbox(): OpenSandbox {
     const open = limitMachineTime(db, machines, env.VIVA_MACHINE_MINUTES);
     return (root, config) => createVercelSandbox(open, root, config);
   }
-  console.warn("Kapalı ortam ayarlı değil: sorular yalnız kod okunarak hazırlanacak.");
+  console.warn("No sandbox is configured: questions will come from reading the code only.");
   return () => Promise.reject(new Error("No sandbox is configured."));
 }
 
@@ -88,7 +88,7 @@ app.use("*", serveStatic({ root: relative(process.cwd(), dist) || "." }));
 app.get("*", async (c) => c.html(await readFile(join(dist, "index.html"), "utf8")));
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, () =>
-  console.log(`Kod Sözlüsü: ${publicUrl} (kapı ${env.PORT})`),
+  console.log(`Code Viva: ${publicUrl} (port ${env.PORT})`),
 );
 process.on("SIGTERM", () => {
   server.close(() => void close().finally(() => process.exit(0)));

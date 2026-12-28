@@ -1,6 +1,6 @@
 {
   "name": "code-viva",
   "version": "0.1.0",
-  "description": "Göndermeden önce AI'ın yazdığı kodu anlatabildiğini sınayan kısa sözlü",
-  "author": { "name": "Kod Sözlüsü" }
+  "description": "A short oral exam that checks whether you can explain the code an AI wrote, before you push it",
+  "author": { "name": "Code Viva" }
 }

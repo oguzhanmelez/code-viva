@@ -184,11 +184,17 @@ async function saveTrace(id: string, trace: Trace): Promise<void> {
 export function startServer({ background }: { background: boolean }): void {
   const dist = join(PACKAGE_ROOT, "dist");
   if (!existsSync(join(dist, "index.html"))) {
-    throw new VivaError("Arayüz derlenmemiş. Kod Sözlüsü klasöründe `npm run build` çalıştır.");
+    throw new VivaError(
+      say(
+        "Arayüz derlenmemiş. Kod Sözlüsü klasöründe `npm run build` çalıştır.",
+        "The interface is not built. Run `npm run build` in the Code Viva folder.",
+      ),
+    );
   }
   const keys = join(PACKAGE_ROOT, ".env");
   if (existsSync(keys)) process.loadEnvFile(keys);
 
+  const name = say("Kod Sözlüsü", "Code Viva");
   let lastUse = Date.now();
   let ready: Promise<ReturnType<typeof createLocalApp>>;
   const server = serve(
@@ -209,18 +215,23 @@ export function startServer({ background }: { background: boolean }): void {
         process.exit(1);
       });
       // The log of a background server is no place for a key.
-      if (background) console.log(`Kod Sözlüsü: ${baseUrl()}`);
+      if (background) console.log(`${name}: ${baseUrl()}`);
     },
   );
   server.on("error", (cause: Error) => {
-    console.error(`${port()} numaralı kapı açılamadı: ${cause.message}`);
+    console.error(
+      say(
+        `${port()} numaralı kapı açılamadı: ${cause.message}`,
+        `Port ${port()} could not be opened: ${cause.message}`,
+      ),
+    );
     process.exit(1);
   });
 
   async function open() {
     const db = await openLocalDatabase(join(dataFolder(), "db"));
     const store = openSettings();
-    if (!background) console.log(`Kod Sözlüsü: ${openUrl(baseUrl(), store.settings)}`);
+    if (!background) console.log(`${name}: ${openUrl(baseUrl(), store.settings)}`);
     const local = createLocalApp(db, store, () => process.exit(0));
     local.app.use("*", serveStatic({ root: relative(process.cwd(), dist) }));
     local.app.get("*", async (c) => c.html(await readFile(join(dist, "index.html"), "utf8")));

@@ -49,7 +49,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   session: () => request<Session>("GET", "/session"),
-  signOut: () => request<void>("POST", "/cikis", {}),
+  signOut: () => request<void>("POST", "/sign-out", {}),
   examples: () => request<ExampleSummary[]>("GET", "/examples"),
   startExample: (example: string) => request<{ id: string }>("POST", "/exams", { example }),
   startReview: () => request<{ id: string }>("POST", "/exams", { review: true }),

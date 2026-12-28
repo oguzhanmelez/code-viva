@@ -69,7 +69,7 @@ export function createLiveApp(db: Database, { github, limits, openSandbox }: Liv
   };
 
   const addRoutes = (routes: Hono) => {
-    routes.get("/saglik", (c) => c.text("ok"));
+    routes.get("/health", (c) => c.text("ok"));
     routes.use("/api/*", async (c, next) => {
       const person = await login.personOf(c);
       if (person) people.set(c.req.raw, person);

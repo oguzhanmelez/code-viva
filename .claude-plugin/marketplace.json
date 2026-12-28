@@ -1,14 +1,14 @@
 {
   "name": "code-viva",
-  "description": "Kod Sözlüsü eklentisi",
+  "description": "The Code Viva plugin",
   "owner": {
-    "name": "Kod Sözlüsü"
+    "name": "Code Viva"
   },
   "plugins": [
     {
       "name": "code-viva",
       "source": "./plugin",
-      "description": "Göndermeden önce AI'ın yazdığı kodu anlatabildiğini sınayan kısa sözlü"
+      "description": "A short oral exam that checks whether you can explain the code an AI wrote, before you push it"
     }
   ]
 }

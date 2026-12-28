@@ -11,7 +11,7 @@ import { Account } from "./session.tsx";
 
 /** A pasted link that pointed at something inside the project. */
 function suggestion(query: URLSearchParams): { suggested?: ScopeChoice } {
-  const [pull, commit, branch] = ["pr", "commit", "dal"].map((name) => query.get(name));
+  const [pull, commit, branch] = ["pr", "commit", "branch"].map((name) => query.get(name));
   if (pull) return { suggested: { kind: "pull", number: Number(pull) } };
   if (commit) return { suggested: { kind: "commit", commit } };
   if (branch) return { suggested: { kind: "branch", branch } };
@@ -22,11 +22,11 @@ const BRAND = say("Kod Sözlüsü", "Code Viva");
 
 export function App() {
   const url = new URL(usePath(), location.origin);
-  const exam = url.pathname.match(/^\/sozlu\/([\w-]+)$/)?.[1];
-  const project = url.pathname.match(/^\/proje\/(\w+)$/)?.[1];
+  const exam = url.pathname.match(/^\/viva\/([\w-]+)$/)?.[1];
+  const project = url.pathname.match(/^\/project\/(\w+)$/)?.[1];
   const titles: Record<string, string> = {
-    "/analiz": say("Analiz", "Analysis"),
-    "/projeler": say("Projeler", "Projects"),
+    "/analysis": say("Analiz", "Analysis"),
+    "/projects": say("Projeler", "Projects"),
   };
   const title = exam
     ? say("Sözlü", "Viva")
@@ -44,8 +44,8 @@ export function App() {
           {BRAND}
         </Link>
         <nav aria-label={say("Ana menü", "Main menu")}>
-          <Link to="/projeler">{say("Projeler", "Projects")}</Link>
-          <Link to="/analiz">{say("Analiz", "Analysis")}</Link>
+          <Link to="/projects">{say("Projeler", "Projects")}</Link>
+          <Link to="/analysis">{say("Analiz", "Analysis")}</Link>
           <Account />
           <button
             type="button"
@@ -63,10 +63,10 @@ export function App() {
           <ExamPage key={exam} id={exam} />
         ) : project ? (
           <ProjectPage key={url.href} id={project} {...suggestion(url.searchParams)} />
-        ) : url.pathname === "/projeler" ? (
+        ) : url.pathname === "/projects" ? (
           <ProjectsPage />
-        ) : url.pathname === "/analiz" ? (
-          <AnalysisPage sample={url.searchParams.has("ornek")} />
+        ) : url.pathname === "/analysis" ? (
+          <AnalysisPage sample={url.searchParams.has("sample")} />
         ) : url.pathname === "/" ? (
           <HomePage />
         ) : (

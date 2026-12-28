@@ -47,7 +47,7 @@ const standing = ({ answered, questions, known, ...exam }: Exam) =>
 
 /** How many exams stand at the top; with more, all of them are listed further down. */
 const RECENT = 3;
-const ALL_EXAMS = "sozluler";
+const ALL_EXAMS = "vivas";
 
 /** What somebody who comes back looks for: first what was left half done, then the newest. */
 function Recent({ exams, sheets }: ProjectRecord) {
@@ -59,7 +59,7 @@ function Recent({ exams, sheets }: ProjectRecord) {
       <ul>
         {first.slice(0, RECENT).map((exam) => (
           <li key={exam.id}>
-            <Link to={`/sozlu/${exam.id}`}>
+            <Link to={`/viva/${exam.id}`}>
               <span className="recent-name">
                 <Prose text={exam.change} />
               </span>
@@ -241,7 +241,7 @@ function Picker(props: {
     try {
       const { id } = await api.startProject(project.id, choice, focus);
       void refreshSession();
-      navigate(`/sozlu/${id}`);
+      navigate(`/viva/${id}`);
     } catch (cause) {
       setError((cause as Error).message);
       setBusy(false);
@@ -466,9 +466,7 @@ function Record({ record: { exams, sheets, unclear, gaps } }: { record: ProjectR
                       <Prose text={question} />
                     </h3>
                     <p className="muted small">
-                      <Link to={`/sozlu/${examId}`}>
-                        {say("Sözlüde gör", "See it in the viva")}
-                      </Link>
+                      <Link to={`/viva/${examId}`}>{say("Sözlüde gör", "See it in the viva")}</Link>
                       , {file}
                     </p>
                   </li>
@@ -486,7 +484,7 @@ function Record({ record: { exams, sheets, unclear, gaps } }: { record: ProjectR
           <ul className="held">
             {exams.map((exam) => (
               <li key={exam.id}>
-                <Link to={`/sozlu/${exam.id}`}>
+                <Link to={`/viva/${exam.id}`}>
                   <span className="held-name">
                     <Prose text={exam.change} />
                   </span>

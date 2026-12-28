@@ -32,10 +32,10 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
           )}
         </p>
         <p className="actions">
-          <Link to="/projeler" className="button">
+          <Link to="/projects" className="button">
             {say("Projeni bağla", "Connect your project")}
           </Link>
-          <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
+          <Link to="/analysis?sample">{say("Örnek analize bak", "See a sample analysis")}</Link>
         </p>
       </section>
     );
@@ -46,7 +46,7 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
     try {
       const { id } = await api.startReview();
       await api.exam(id);
-      navigate(`/sozlu/${id}`);
+      navigate(`/viva/${id}`);
     } catch (cause) {
       setFailure((cause as Error).message);
     }
@@ -81,7 +81,7 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
               "Bunlar örnek veri, senin cevapların değil.",
               "This is sample data, not your answers.",
             )}{" "}
-            <Link to="/analiz">{say("Kendi analizime dön", "Back to my analysis")}</Link>
+            <Link to="/analysis">{say("Kendi analizime dön", "Back to my analysis")}</Link>
           </p>
         )}
         <h1 className="visually-hidden">{say("Analiz", "Analysis")}</h1>
@@ -128,7 +128,7 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
         {data.log.length > 0 && (
           <AnswerBoard
             answers={data.log}
-            {...(!sample && { onOpen: (id: string) => navigate(`/sozlu/${id}`) })}
+            {...(!sample && { onOpen: (id: string) => navigate(`/viva/${id}`) })}
           />
         )}
       </section>
@@ -240,7 +240,7 @@ export function AnalysisPage({ sample }: { sample: boolean }) {
 
         {!sample && (
           <p className="actions">
-            <Link to="/analiz?ornek">{say("Örnek analize bak", "See a sample analysis")}</Link>
+            <Link to="/analysis?sample">{say("Örnek analize bak", "See a sample analysis")}</Link>
             <button type="button" className="link" onClick={deleteData}>
               {say("Verilerimi sil", "Delete my data")}
             </button>

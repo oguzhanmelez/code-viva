@@ -1,426 +1,428 @@
-# İlerleme
+# Progress
 
-**Şu an:** Site iki dilde yayında: https://kod-sozlusu.onrender.com. AI'ın tahminleri 90 değişiklikte ölçüldü, 4'ü yanlış. Türkçe ve İngilizce tanıtım videosu YouTube'da, README iki dilde.
-**Sıradaki iş:** güvenlik denemesi, son yayın ve teslim. Son tarih 28 Aralık 2026.
+**Now:** The site is live in two languages: https://kod-sozlusu.onrender.com. The AI's predictions were measured on 90 changes; 4 were wrong. The introduction videos are on YouTube in Turkish and English. Code, page addresses and documents are in English; the README is also in Turkish.
+**Next:** security trial, last deployment and submission. Deadline: 28 December 2026.
 
-## 1. Mimari
+This file was kept in Turkish until 28 December 2026 and then translated. Earlier measurements and decisions were not changed.
 
-Tek web uygulaması, iki çalışma yeri:
+## 1. Architecture
 
-|                        | Canlı site                                            | Kendi bilgisayarın (bağlayıcı)                 |
+One web application, two places to run:
+
+|                        | Live site                                             | Your own computer (connector)                  |
 | ---------------------- | ----------------------------------------------------- | ---------------------------------------------- |
-| **Kim için**           | Hemen denemek isteyen, GitHub linki veren             | Günlük geliştirme                              |
-| **Ne sınanır**         | Hazır projeler, herkese açık GitHub deposu ya da PR'ı | Bilgisayardaki proje, gönderilmemiş değişiklik |
-| **Uygulama nerede çalışır** | Render (Docker kapsayıcısı) | Arka plan süreci |
-| **Kod nerede çalışır** | Vercel Sandbox (yalıtılmış sanal makine, ağ kapalı)   | Docker (ağ kapalı)                             |
-| **Veri**               | Neon Postgres                                         | PGlite (bilgisayardaki dosya)                  |
-| **AI anahtarı**        | Sunucu ortam değişkeni                                | Kullanıcının `.env` dosyası                    |
+| **Who it is for**      | Somebody who wants to try it at once or gives a GitHub link | Daily development                        |
+| **What is examined**   | Ready projects, a public GitHub repository or PR      | A project on the computer, changes not pushed yet |
+| **Where the application runs** | Render (Docker container)                     | A background process                           |
+| **Where the code runs** | Vercel Sandbox (isolated virtual machine, network off) | Docker (network off)                         |
+| **Data**               | Neon Postgres                                         | PGlite (a file on the computer)                |
+| **AI key**             | Server environment variable                           | The user's `.env` file                         |
 
-Bağlayıcı aynı arayüzü kullanıcının bilgisayarında açar. Kod orada çalışır; soru üretmek için yalnızca değişen parça ve ilgili kod, onayla AI modeline gider. Canlı siteye hiçbir şey göndermez; puanları aktaran eşleme kodu yapılmadı.
+The connector opens the same interface on the user's computer. The code runs there; to write questions, only the changed part and the related code go to the AI model, with approval. It sends nothing to the live site; the pairing code that would transfer scores was not built.
 
-### Bir sözlünün akışı
+### The course of a viva
 
-1. **Değişikliği topla:** diff, çevresindeki kod, ilgili testler.
-2. **Temel koşu:** testler değişiklik yapılmadan geçmeli ve kararlı olmalı. Değilse test sorusu sorulmaz, nedeni söylenir; diğer sorular sürer.
-3. **Soru üret:** agent kodu okur, küçük bir değişiklik önerir, sandbox'ta dener.
-4. **Kapı (kod karar verir):** değişiklik uygulanıyor mu, sonuç tekrarlanıyor mu, gerçekten fark var mı? Geçemeyen soru elenir.
-5. **Cevapla:** kullanıcı cevabını ve ne kadar emin olduğunu seçer.
-6. **Göster:** gerçek sonuç, kırılan test, kısa açıklama. "Anlat" sorusunda cevap ve dayandığı satırlar.
-7. **Hatırla:** konu puanı güncellenir, zayıf konu sonra yeniden sorulur.
+1. **Collect the change:** the diff, the code around it, the related tests.
+2. **Baseline run:** the tests must pass without the change and must be stable. If not, no test question is asked and the reason is given; the other questions go on.
+3. **Write a question:** the agent reads the code, proposes a small change and tries it in the sandbox.
+4. **Gate (code decides):** does the change apply, does the result repeat, does it really make a difference? A question that does not pass is dropped.
+5. **Answer:** the user chooses an answer and how certain they are.
+6. **Show:** the real result, the failed test, a short explanation. For an "Explain" question, the answer and the lines it rests on.
+7. **Remember:** the topic score is updated; a weak topic is asked again later.
 
-### Soru türleri
+### Kinds of question
 
-| Tür | Hükmü ne verir | Nerede sorulur |
+| Kind | What decides | Where it is asked |
 | --- | --- | --- |
-| **Ne olur?** Kod şu durumda ne yapar? | Projenin kodunu çalıştıran programın çıktısı | Kapalı ortamda kurulabilen proje |
-| **Testler görür mü?** (test açığı) | Testlerin gerçek sonucu | Testleri geçen proje |
-| **Anlat** | Geliştirici, koddaki satırlarla karşılaştırır | Her proje |
+| **What happens?** What does the code do in this situation? | The output of a program that runs the project's code | A project that can be installed in the sandbox |
+| **Would the tests notice?** (test gap) | The real result of the tests | A project whose tests pass |
+| **Explain** | The developer, by comparing with the lines of code | Every project |
 
-İlk iki tür "anlamadan gönderiyorum" derdini sınar. **"Sorulunca açıklayamıyorum" derdini "Anlat" soruları sınar:**
+The first two kinds address "I ship without understanding". **"I cannot explain when asked" is addressed by the "Explain" questions:**
 
-| "Anlat" sorusu | Örnek |
+| "Explain" question | Example |
 | --- | --- |
-| **Nasıl yaptık?** (her sözlüde zorunlu, ilk sırada) | "Kayıtları sayfa sayfa mı getiriyoruz, yoksa hepsini birden mi?" |
-| Sınır ne? | "İndirirken satır ya da boyut sınırı var mı, aşılınca ne olur?" |
-| Neden böyle? | "Neden doğrudan belleğe okunmuyor?" |
+| **How did we build it?** (required in every viva, comes first) | "Do we fetch the records page by page, or all at once?" |
+| What is the limit? | "Is there a row or size limit when downloading, and what happens beyond it?" |
+| Why is it like this? | "Why is it not read straight into memory?" |
 
-1. Soruyu AI, bir iş arkadaşının soracağı gibi yazar.
-2. Geliştirici önce kendi cümlesiyle anlatır; o yazmadan cevap gösterilmez.
-3. Sonra cevap, koddaki ilgili satırlarla gösterilir. Satırların dosyada gerçekten bulunduğunu kod denetler; bulunmayan satıra dayanan soru elenir.
-4. Sınır gibi denenebilen iddia, küçük bir programla kapalı ortamda çalıştırılır. Çalıştırılamayan cevap "kanıtlandı" diye gösterilmez.
-5. AI, anlatımda hangi maddelerin geçtiğini ön işaretler ve eksik kalana kısa bir gerekçe yazar. Son işareti geliştirici koyar; AI puan vermez.
+1. The AI writes the question the way a colleague would ask it.
+2. The developer first explains in their own words; the answer is not shown before they write.
+3. Then the answer is shown with the related lines of code. Code checks that the lines really exist in the file; a question that rests on lines that do not exist is dropped.
+4. A claim that can be tried, such as a limit, is run in the sandbox with a small program. An answer that could not be run is not shown as "proven".
+5. The AI pre-marks which points the explanation contained and writes a short reason for what is missing. The developer has the last word; the AI gives no score.
 
-Denenecek diller: **JavaScript/TypeScript, Python, Go.** Diğer projeler için `viva.json` içinde Docker imajı ve test komutu yazılır.
+Languages to try: **JavaScript/TypeScript, Python, Go.** For other projects, the Docker image and the test command go into `viva.json`.
 
-### Analiz ekranı
+### Analysis screen
 
-- Zamanla puan grafiği
-- Konu haritası: sınır koşulları, durum, hata yönetimi, eşzamanlılık, veri akışı
-- Sorulunca anlatabiliyor musun: nasıl, sınırı ne, neden
-- "Emindim ama yanıldım" grafiği: eminlik ile doğruluk karşılaştırması
-- En çok yanılınan dosyalar (yalnızca bilgisayarda)
-- Hiçbir testin yakalamadığı değişiklikler
-- Sıradaki tekrarlar
+- Score over time
+- Topic map: boundary conditions, state, error handling, concurrency, data flow
+- Can you explain it when asked: how, what is the limit, why
+- "I was certain but wrong" chart: certainty compared with correctness
+- The files answered wrong most often (only on the computer)
+- Changes that no test caught
+- Upcoming reviews
 
-## 2. Teknolojiler ve nedenleri
+## 2. Technologies and why
 
-Sürüm ve kotalar 26 Aralık 2026'da resmî kaynaktan kontrol edildi.
+Versions and quotas were checked at the official source on 26 December 2026.
 
-| Seçim                              | Neden                                                                                 |
+| Choice                             | Why                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------------- |
-| **TypeScript, React + Vite, Hono** | Aynı arayüz ve API hem canlıda hem bağlayıcıda çalışır                                |
-| **Vercel Sandbox** | Ücretsiz planında yalıtılmış sanal makine var: ayda 5 saat işlemci, aynı anda 10 makine |
-| **Render** | `git` ve dakikalar süren iş için sürekli açık süreç; ücretsiz planı var |
-| **Neon + PGlite + Drizzle**        | İkisi de Postgres; tek şema iki yerde kullanılır. Neon'un ücretsiz planı kart istemez |
-| **Docker**                         | Mac, Windows ve Linux'ta kapalı ortam                                                 |
-| **AI SDK + OpenRouter**            | Tek anahtarla değiştirilebilir model                                                  |
-| **MCP TypeScript SDK v2**          | Claude Code ve benzeri araçlardan sözlü başlatmak için                                |
-| **Vitest**                         | Ürünün kendi testleri                                                                 |
-| **HyperFrames / brag**             | Program belgesinin istediği video                                                     |
+| **TypeScript, React + Vite, Hono** | The same interface and API run both live and in the connector                         |
+| **Vercel Sandbox**                 | Its free plan has isolated virtual machines: 5 hours of processor time a month, 10 machines at once |
+| **Render**                         | An always-open process for `git` and for work that takes minutes; it has a free plan |
+| **Neon + PGlite + Drizzle**        | Both are Postgres; one schema is used in two places. Neon's free plan needs no card   |
+| **Docker**                         | A sandbox on Mac, Windows and Linux                                                   |
+| **AI SDK + OpenRouter**            | A replaceable model with one key                                                      |
+| **MCP TypeScript SDK v2**          | To start a viva from Claude Code and similar tools                                    |
+| **Vitest**                         | The product's own tests                                                               |
+| **HyperFrames / brag**             | The video that the program document asks for                                           |
 
-## 3. Kurs konuları
+## 3. Course topics
 
-| Alan           | Konu                               | Nerede                                                              |
+| Area           | Topic                              | Where                                                               |
 | -------------- | ---------------------------------- | ------------------------------------------------------------------- |
-| Context        | System prompt, context engineering | Soru agent'ına yalnızca ilgili kod ve test verilir, bütçesi ölçülür |
-| Context        | Hafıza                             | Zayıf konular ve tekrar takvimi                                     |
-| Action         | Agent, tool                        | Soru agent'ı: `read_file`, `search_code`, `try_mutation`, `check_claim` |
-| Action         | MCP, Skill                         | `start_viva`, `submit_answer`, `get_weak_topics`; `/viva` Skill'i   |
-| Control        | Hook                               | `git push` öncesi sözlü önerisi (durdurmaz)                         |
-| Control        | Harness, guardrail                 | Doğrulama kapısı, adım ve çağrı sınırı                              |
-| Control        | Observability                      | Her soru için trace, token, süre                                    |
-| **Derinleşen** | **Evaluation**                     | 100+ soruluk, puan üreten eval harness'ı                            |
+| Context        | System prompt, context engineering | The question agent gets only related code and tests; its budget is measured |
+| Context        | Memory                             | Weak topics and the review schedule                                 |
+| Action         | Agent, tool                        | Question agent: `read_file`, `search_code`, `try_mutation`, `check_claim` |
+| Action         | MCP, Skill                         | `start_viva`, `submit_answer`, `get_weak_topics`; the `/viva` Skill |
+| Control        | Hook                               | Suggests a viva before `git push` (does not block)                  |
+| Control        | Harness, guardrail                 | Verification gate, limits on steps and calls                        |
+| Control        | Observability                      | Trace, tokens and duration for each question                        |
+| **In depth**   | **Evaluation**                     | An eval harness of 100+ questions that produces a score             |
 
-## 4. Adımlar
+## 4. Steps
 
-Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
+Each step ends with its own test; the next one starts after that.
 
-- [x] **1. İskelet:** depo, `AGENTS.md`, README taslağı, `.env.example`, gizli bilgi hook'u, CI dosyası. *CI, GitHub'da her yüklemede çalışıyor*
-- [x] **2. Çekirdek:** değişikliği uygulama, Docker'da çalıştırma, doğrulama kapısı. *Kanıt: JavaScript, Python ve Go'da sonucu önceden bilinen dörder değişiklik doğru sınıflandırıldı*
-- [x] **3. Soru agent'ı:** context seçimi, tool'lar, sınırlar, trace. *Kanıt: üç gerçek projede çalıştı, sahte modelle birim testleri var*
-- [x] **4. Eval harness'ı:** AI'ın cevabı ile çalıştırılan sonuç; ilk taban puan. *Kanıt: 11 açık kaynak dosya, 90 geçerli değişiklik, 4 yanlış tahmin (bölüm 8). 100 hedefine 10 eksik*
-- [x] **5. Web uygulaması:** sözlü ekranı, sonuç, analiz grafikleri, hazır projeler. *Kanıt: yayın sürümünde tarayıcıda baştan sona sözlü çözüldü; doğru cevabın önceden gönderilmediğini test denetliyor*
-- [x] **6. Bağlayıcı:** tek komut, MCP sunucusu, Skill, hook, isteğe bağlı kendi model adresi. *Kanıt: gerçek süreçler, git ve Docker ile uçtan uca test; model sahte. MCP Inspector ile üç çağrı denendi. Gerçek modelle bu yoldan henüz sözlü yapılmadı*. Eşleme kodu yapılmadı
-- [x] **6b. "Anlat" soruları:** nasıl çalışıyor, sınırı ne, neden böyle; koddaki satırlarla kanıt, analizde ayrı görünüm. *Kanıt: gerçek süreç, git ve Docker ile uçtan uca test; model sahte. Gerçek modelin yazdığı "Anlat" sorusunun kalitesi henüz görülmedi*
-- [x] **6c. Açılış sahnesi:** kaydırdıkça ilerleyen tek 3B sahne. *Kanıt: masaüstü, telefon boyutu, koyu tema ve sahnesiz hâl tarayıcıda görüldü*
-- [x] **6d. Proje bağlama ve kapsam:** GitHub linki ya da klasör; PR, commit, dal, bölüm, gönderilmemiş değişiklik; "Ne olur?" soruları ve "Sorarlarsa". *Kanıt: `quick-lru` ve `zod` gerçek GitHub linkiyle bağlandı; akış gerçek süreç, git ve Docker ile uçtan uca test ediliyor; gerçek modelle bir sözlü hazırlandı (bölüm 8)*
-- [x] **6e. Arayüzün ikinci yenilenmesi:** ana sayfanın altı, projeler, proje sayfası, analiz. *Kanıt: masaüstü, telefon boyutu ve koyu temada tarayıcıda görüldü*
-- [ ] **6f. Eksik testi yazma ve bildirim:** test açığının altında isteğe bağlı "Testi yaz" düğmesi; sorular hazır olunca bildirim. *Kod bitti. Kanıt: gerçek süreç, git ve Docker ile uçtan uca test, tarayıcıda Türkçe ve İngilizce denendi (model sahte). Gerçek model, hazır projelerdeki 7 kanıtlanmış açığın 7'si için işe yarayan test yazdı. **Denenmeyen:** gerçek işletim sistemi bildirimi, Vercel Sandbox'ta test yazma*
-- [ ] **7. Canlı:** GitHub girişi, Vercel Sandbox, kullanım sınırları, Dockerfile. *Kod bitti. Kanıt: kapsayıcı 512 MB bellekle ve gerçek Postgres ile çalıştı, tarayıcıda gezildi; sınırlar aynı anda 40 istekle denendi. Neon ve Vercel Sandbox gerçek hesapla denendi. 26 Aralık'ta Render'da yayına girdi, gerçek GitHub girişi canlıda çalıştı. **Denenmeyen:** canlıda kendi projesinden sözlü*
-- [ ] **7b. İngilizce desteği:** arayüz, sunucu mesajları, hazır projelerin soruları, AI'ın yazdığı soru ve cevaplar. *Kod bitti. Kanıt: birim testleri iki dili de denetliyor; ana sayfa, projeler, proje, sözlü, sonuç ve analiz tarayıcıda İngilizce görüldü. **Denenmeyen:** gerçek modelin yazdığı İngilizce sorunun kalitesi. `viva` komutu, MCP ve belgeler Türkçe kaldı*
-- [ ] **8. Güvenlik denemesi:** sandbox'tan çıkma, prompt injection, kota tüketme. *Bir açık bulundu ve kapatıldı: `viva.json` ya da `package.json` proje dışına giden bir kısayolsa (symlink) sunucu o dosyayı okuyordu; sonsuz bir dosyaya bağlanırsa sunucuyu çökertebilirdi. Artık korumalı okuma kullanılıyor, testi `tests/unit/project.test.ts` içinde. AI'ın dosya okuma aracının gizli dosyaları reddettiği testle doğrulanıyor. Düzeltmeden sonra 165 birim ve 30 Docker'lı test GitHub'da geçti*
-- [ ] **9. Teslim:** temiz klasörde kurulum, README, eval sonucu, video. *Kurulum: GitHub'daki depo boş bir klasöre indirildi, `npm install` 57 saniyede ve sıfır güvenlik uyarısıyla bitti, `npm start` açıldı (yalnız bu Mac'te). README bu denemede düzeltildi: adres, terminalde yazan anahtarla açılmalı. README ve eval sonucu yazıldı. Türkçe (106,5 sn) ve İngilizce (107,5 sn) video hazır: seslendirme, altyazı, müzik ve geçişler var; YouTube'da ([Türkçe](https://youtu.be/t1gK90YsCmI), [İngilizce](https://youtu.be/9_zqGYzHLqI)), yedeği GitHub'daki `video` sürümünde. README'nin İngilizcesi `README.en.md`, ekran görüntüleri İngilizce arayüzden çekildi. İşe yaramayan: videoyu tek seferde üretmek diski doldurdu, dört parça hâlinde üretilip birleştirildi. Canlı ekran kaydı da takılıyordu (analizde saniyede 3-4 kareye düştü); sayfanın saati elle ilerletilip her kare tek tek çekildi. "Anlat" sahnesindeki işaretleri gerçek model koydu, cevabı biz yazdık*
+- [x] **1. Skeleton:** repository, `AGENTS.md`, README draft, `.env.example`, hook for secrets, CI file. *CI runs on GitHub at every push*
+- [x] **2. Core:** applying a change, running it in Docker, the verification gate. *Evidence: in JavaScript, Python and Go, four changes each with a result known in advance were classified correctly*
+- [x] **3. Question agent:** choosing context, tools, limits, trace. *Evidence: it worked on three real projects; there are unit tests with a fake model*
+- [x] **4. Eval harness:** the AI's answer against the result of running; first baseline score. *Evidence: 11 open source files, 90 valid changes, 4 wrong predictions (section 8). 10 short of the target of 100*
+- [x] **5. Web application:** exam screen, result, analysis charts, ready projects. *Evidence: a viva was taken from start to finish in a browser on the production build; a test checks that the correct answer is not sent early*
+- [x] **6. Connector:** one command, MCP server, Skill, hook, optional own model address. *Evidence: end-to-end test with real processes, git and Docker; the model is fake. Three calls were tried with MCP Inspector. No viva has been taken this way with the real model yet*. The pairing code was not built
+- [x] **6b. "Explain" questions:** how it works, what the limit is, why it is like this; evidence from lines of code, a separate view in the analysis. *Evidence: end-to-end test with a real process, git and Docker; the model is fake. The quality of an "Explain" question written by the real model has not been seen yet*
+- [x] **6c. Opening scene:** a single 3D scene that moves on as you scroll. *Evidence: desktop, phone size, dark theme and the version without the scene were seen in a browser*
+- [x] **6d. Connecting a project and scope:** a GitHub link or a folder; PR, commit, branch, part, changes not pushed; "What happens?" questions and "If they ask". *Evidence: `quick-lru` and `zod` were connected with real GitHub links; the flow is tested end to end with a real process, git and Docker; one viva was prepared with the real model (section 8)*
+- [x] **6e. Second renewal of the interface:** the lower part of the home page, projects, project page, analysis. *Evidence: seen in a browser on desktop, at phone size and in the dark theme*
+- [ ] **6f. Writing the missing test, and notification:** an optional "Write the test" button under a test gap; a notification when the questions are ready. *The code is finished. Evidence: end-to-end test with a real process, git and Docker; tried in a browser in Turkish and English (fake model). The real model wrote a working test for 7 out of 7 proven gaps in the ready projects. **Not tried:** a real operating system notification, writing a test in Vercel Sandbox*
+- [ ] **7. Live:** GitHub sign-in, Vercel Sandbox, usage limits, Dockerfile. *The code is finished. Evidence: the container ran with 512 MB of memory and a real Postgres and was browsed; the limits were tried with 40 simultaneous requests. Neon and Vercel Sandbox were tried with real accounts. It went live on Render on 26 December, and a real GitHub sign-in worked there. **Not tried:** a viva on one's own project on the live site*
+- [ ] **7b. English:** interface, server messages, questions of the ready projects, questions and answers written by the AI. *The code is finished. Evidence: unit tests check both languages; home page, projects, project, viva, result and analysis were seen in English in a browser. On 28 December the page addresses, the `viva` command, the plugin and the documents became English too; the command still speaks Turkish on a Turkish computer or with `VIVA_LANG=tr`. Old page addresses lead to the new ones. The GitHub callback address became English too: the site accepts the old and the new one and lets GitHub use the registered one. The registration itself is changed by hand after deployment. **Not tried:** the quality of an English question written by the real model*
+- [ ] **8. Security trial:** escaping the sandbox, prompt injection, using up the quota. *One hole was found and closed: if `viva.json` or `package.json` was a symlink leading out of the project, the server read that file; a link to an endless file could have crashed the server. Reading is now guarded, with a test in `tests/unit/project.test.ts`. A test confirms that the AI's file reading tool refuses secret files. After the fix, 165 unit tests and 30 tests with Docker passed on GitHub*
+- [ ] **9. Submission:** installation in a clean folder, README, eval result, video. *Installation: the repository was downloaded from GitHub into an empty folder, `npm install` finished in 57 seconds with no security warnings, and `npm start` opened (only on this Mac). The README was corrected in this trial: the address must be opened with the key printed in the terminal. The README and the eval result are written. The Turkish (106.5 s) and English (107.5 s) videos have a voice-over, subtitles, music and transitions; they are on YouTube ([Turkish](https://youtu.be/t1gK90YsCmI), [English](https://youtu.be/9_zqGYzHLqI)). The README is in English (`README.md`) and Turkish (`README.tr.md`), each with screenshots in its own language. What did not work: rendering the video in one go filled the disk, so it was rendered in four parts and joined. The live screen recording also stuttered (down to 3-4 frames per second in the analysis); the page's clock was moved by hand and every frame was captured one by one. The marks in the "Explain" scene come from the real model; we wrote the answer*
 
-## 5. Riskler
+## 5. Risks
 
-| Risk                                                                 | Önlem                                                                                                                                  |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| OpenRouter bakiyesinin canlı sitede tükenmesi | Anahtara harcama sınırı; kişi başı günlük hak, sitenin günlük ve toplam bütçesi; hazır projelerin soruları önceden üretilir |
-| Ucuz model geçersiz ya da kolay soru üretir | Doğrulama kapısı eler; model eval ile seçilir, yalnızca fiyata bakılmaz |
-| Yabancı kod çalıştırma                                               | Kurulumdan sonra ağ kapatılır; süre ve bellek sınırı; sandbox'a hiçbir anahtar verilmez                                                |
-| Yavaş ya da kararsız testler                                         | Yalnızca ilgili testler, temel koşu, süre sınırı                                                                                       |
-| Windows'u deneyememek                                                | README'de "denenmedi" yazar                                                                                                            |
-| Model sağlayıcısı kodu saklayabilir | İlk kullanımda uyarı ve onay; OpenRouter'da eğitim izni kapatılır |
+| Risk | Measure |
+| --- | --- |
+| The OpenRouter balance running out on the live site | A spending limit on the key; a daily allowance per person, daily and total budgets for the site; the questions of the ready projects are prepared in advance |
+| A cheap model writes invalid or easy questions | The verification gate drops them; the model is chosen by an eval, not by price alone |
+| Running code from strangers | The network is turned off after installation; time and memory limits; no key is given to the sandbox |
+| Slow or unstable tests | Only related tests, a baseline run, a time limit |
+| Not being able to try Windows | The README says "not tried" |
+| The model provider may store the code | A warning and approval at first use; permission for training is turned off in OpenRouter |
 
-## 6. Doğrulanacaklar
+## 6. To be verified
 
-- Vercel ücretsiz planının kullanım koşulları (ticari kullanım kısıtı)
-- Vercel Sandbox'ın gerçek kurulum süresi ve aylık 5 saatin kaç sözlüye yettiği
-- Bilgisayardaki Node 22.18; Vercel Sandbox SDK ve HyperFrames en az 22.19, MCP Inspector 22.23.4 istiyor. Güncelleme gerekir
+- The terms of use of Vercel's free plan (limits on commercial use)
+- The real installation time in Vercel Sandbox, and how many vivas the 5 hours a month are enough for
+- Node on the computer is 22.18; the Vercel Sandbox SDK and HyperFrames want at least 22.19, MCP Inspector 22.23.4. An update is needed
 
-## 7. Kararlar
+## 7. Decisions
 
-| Karar                                                     | Neden                                                  |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| Doğru cevabı AI değil, çalışan kod verir                  | Ön denemede AI'ın cevapları yanlış çıktı (aşağıda)     |
-| Bağlayıcı canlı siteye kod göndermez, yalnızca puan eşler | Şirket ve kişisel kodun sunucuda durması gereksiz risk |
-| Canlıda GitHub linki bağlayıcısız çalışır                 | Vercel Sandbox ücretsiz planda var                     |
-| Eşleme kodu yapılmadı | Teslime iki gün kala canlı site ve ölçüm daha önemli |
-| Bağlayıcıda model adresi değiştirilebilir | Kodunu dışarı gönderemeyenler yerel ya da şirket içi model kullanabilsin. Doğru cevap yine çalışan koddan gelir; küçük modelin soru ve açıklama kalitesi henüz ölçülmedi |
-| Önce Next.js düşünüldü, Vite + Hono seçildi               | Aynı uygulamayı bağlayıcının içine koymak daha kolay   |
+| Decision | Why |
+| --- | --- |
+| The running code gives the correct answer, not the AI | In the preliminary trial the AI's answers turned out wrong (below) |
+| The connector sends no code to the live site, it only pairs scores | Company and personal code on the server is an unnecessary risk |
+| On the live site, a GitHub link works without the connector | Vercel Sandbox is in the free plan |
+| The pairing code was not built | Two days before submission, the live site and the measurement matter more |
+| The model address can be changed in the connector | People who cannot send their code out can use a local or in-house model. The correct answer still comes from the running code; the quality of a small model's questions and explanations has not been measured yet |
+| Next.js was considered first, Vite + Hono was chosen | Putting the same application inside the connector is easier |
 
-### Bağlayıcı
+### Connector
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Veritabanını tek bir arka plan sunucusu açar; komut, MCP ve tarayıcı ona bağlanır | PGlite aynı klasörü iki süreçten açamıyor. Sunucu iki saat kullanılmazsa kapanır |
-| Kod gönderme iznini yalnız tarayıcı sayfası sorar | MCP aracında parametre olsaydı AI kendi kendine izin verebilirdi |
-| Sınanan, projenin o anki kopyasıdır | Sorular hazırlanırken geliştirici çalışmaya devam ediyor; kod ile soru birbirini tutmalı |
-| "Gönderilmemiş" = son push'tan sonraki commit'ler ve commit edilmemiş kod | Sözlü, başkasının göreceği işin tamamını kapsamalı |
-| Hook, dosyanın sözlüye girmiş sürümünü git kimliğiyle tanır | Aynı kod için ikinci kez hatırlatmaz, değişince hatırlatır |
-| Yerel sunucu yalnız `localhost` adına cevap verir, sözlü başlatmak anahtar ister | Açık bir web sayfası bilgisayardaki klasörü sınatamasın |
-| Eklenti yalnız `viva` komutunu çağırır | Claude Code eklentiyi başka klasöre kopyalıyor; paketler orada bulunmaz |
+| A single background server opens the database; the command, MCP and the browser connect to it | PGlite cannot open the same folder from two processes. The server stops after two unused hours |
+| Only the browser page asks for permission to send code | If it were a parameter of the MCP tool, the AI could give itself permission |
+| What is examined is the copy of the project at that moment | The developer keeps working while the questions are prepared; code and question must match |
+| "Not pushed" = commits after the last push and uncommitted code | The viva should cover all the work that somebody else will see |
+| The hook recognises the version of a file that was in a viva by its git id | It does not remind twice about the same code, and does remind when it changes |
+| The local server answers only to the name `localhost`; starting a viva needs a key | An open web page must not be able to have a folder on the computer examined |
+| The plugin only calls the `viva` command | Claude Code copies the plugin to another folder; the packages are not there |
 
-**Denerken bulunanlar:**
+**Found while trying:**
 
-- `viva stop` sunucu kapanmadan dönüyordu; hemen ardından gelen `viva` takılıyordu. Düzeltildi, testi var.
-- `viva` izin beklerken `viva stop` yazılınca bekleyen komut sunucuyu yeniden açıyordu. Artık durup nedenini söylüyor, testi var.
-- Bellek sınırı 1 GB'tan 2 GB'a çıktı: bu projenin kendi testleri 1 GB'ta öldürülüyordu.
-- Docker testleri yan yana koşunca Go'nun süresi uzayıp test kırılıyordu; artık sırayla koşuyor.
-- Kapalı ortam her sözlüde paketleri yeniden indiriyor. Yavaş internette kurulum üç dakikayı buldu. Projeler arasında ortak önbellek güvenlik riski olduğu için şimdilik kabul edildi.
+- `viva stop` returned before the server had stopped; a `viva` right after it got stuck. Fixed, with a test.
+- When `viva stop` was typed while `viva` waited for permission, the waiting command started the server again. Now it stops and says why, with a test.
+- The memory limit went from 1 GB to 2 GB: this project's own tests were killed at 1 GB.
+- When Docker tests ran side by side, Go took longer and its test failed; they now run one after another.
+- The sandbox downloads the packages again for every viva. On a slow connection, installation took three minutes. A cache shared between projects is a security risk, so this was accepted for now.
 
-### Canlı site
+### Live site
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Site Vercel'de değil, Render'da bir kapsayıcıda çalışır | Vercel'in ücretsiz işlevleri en çok 300 saniye sürüyor; bir sözlünün yalnız AI kısmı 285 saniye sürdü. `git` de gerekiyor |
-| Para, AI'a gitmeden önce ayrılır; sözlü bitince gerçek tutara çevrilir | Sonradan saysaydık aynı anda gelen istekler bütçeyi aşardı |
-| Fiyatı gelmeyen AI cevabında ayrılan tutar düşülmez | Faturalanmış olabilir; yanlış tarafa sapmak bütçeyi korur |
-| Günlük hak, hesabın kimliğinden üretilen anahtarlı özete bağlı | "Verilerimi sil" yeni hak vermesin, silinen kişinin adı da kalmasın |
-| GitHub'dan yalnız kim olduğu öğrenilir, erişim anahtarı saklanmaz | Herkese açık depolar için izin gerekmiyor; saklanmayan anahtar çalınamaz |
-| Girişten sonra herkese açık depolar listelenir, ek izin istenmez | Link aramak gereksiz bir adımdı. Bu listeyi GitHub zaten herkese gösteriyor; özel depo, başkasından kopya (fork), boş ve çok büyük depo listeye girmez, link yapıştırma duruyor |
-| Girişsiz çözülen sözlüler giriş yapınca hesaba geçer | Denediği şey kaybolmasın |
-| Kurulumda yalnız npm ve PyPI adresleri açık, sonra ağ tamamen kapanır; kapanmazsa makine silinir | Yabancı kod internete çıkamasın |
-| Sanal makinelere kendi aylık sınırımız var, Vercel anahtarı tek projeye yetkili | Aynı Vercel hesabında başka bir site de var; kotayı doldurmak ya da anahtarı sızdırmak onu etkilememeli |
-| Vercel Sandbox'ta Go çalıştırılmaz, Go projesine yalnız okuma soruları sorulur | Hazır makinelerde Go yok |
-| İki dil kodda yan yana durur: `say("Türkçe", "English")` | Ayrı çeviri dosyasında eksik kalan metin fark edilmez; böyle iki dil birlikte değişir |
-| Dil çerezde tutulur, değişince sayfa yenilenir | Sunucu da aynı dilde cevap versin; sözlüler sunucuda durduğu için yenilemede bir şey kaybolmaz |
-| Sözlü, hazırlandığı dilde kalır | Sonradan çevirmek için AI'a yeniden sormak gerekir; o cevap denetlenmemiş olur |
-| Hazır soruların çevirisi ayrı dosyada, sonuçlar tek yerde | Çeviri ölçülmüş sonucu değiştiremesin; testi var |
-| Bir proje listeden çıkarılabilir; onay sorulmaz, "Geri al" vardır | Yalnız liste kaydı silinir, koda dokunulmaz. Sözlüler aynı kimliğe bağlı kalır, proje yeniden açılınca geri gelir |
-| Bağlı depolar da GitHub listesinde "projelerinde var" diye görünür | Listeden çıkarınca kullanıcı deposunun kapalı olduğunu sandı |
-| Ana sayfada giriş yapmış kişiye "GitHub depolarından seç" bağlantısı | Liste yalnız Projeler sayfasında; ana sayfaya bakan kullanıcı GitHub'ın bağlanmadığını sandı |
-| Sunucu günlüğüne maliyet ve adım sayısı yazılır, kod yazılmaz | Harcama izlensin, kimsenin kodu birikmesin |
+| The site runs in a container on Render, not on Vercel | Vercel's free functions run for at most 300 seconds; the AI part of one viva alone took 285 seconds. `git` is needed too |
+| Money is reserved before going to the AI and turned into the real amount when the viva ends | If we counted afterwards, simultaneous requests would exceed the budget |
+| The reserved amount is not given back for an AI answer without a price | It may have been billed; erring on this side protects the budget |
+| The daily allowance is tied to a keyed hash made from the account's id | "Delete my data" should not give a new allowance, and the name of the deleted person should not remain either |
+| From GitHub we only learn who somebody is; the access token is not stored | Public repositories need no permission; a token that is not stored cannot be stolen |
+| After signing in, public repositories are listed; no extra permission is asked for | Looking for a link was an unnecessary step. GitHub shows this list to everybody anyway; private repositories, forks, and empty or very large repositories are not listed, and pasting a link still works |
+| Vivas taken without signing in move to the account after signing in | What somebody tried should not be lost |
+| During installation only the npm and PyPI addresses are open, then the network is turned off completely; if it cannot be, the machine is deleted | Code from strangers must not reach the internet |
+| The virtual machines have our own monthly limit, and the Vercel token is limited to one project | Another site is on the same Vercel account; filling the quota or leaking the token must not affect it |
+| Go is not run in Vercel Sandbox; a Go project gets only reading questions | The ready-made machines have no Go |
+| Two languages stand side by side in the code: `say("Türkçe", "English")` | A text missing from a separate translation file goes unnoticed; this way both languages change together |
+| The language is kept in a cookie, and the page reloads when it changes | The server should answer in the same language too; vivas are on the server, so nothing is lost on reload |
+| A viva stays in the language it was prepared in | Translating later would mean asking the AI again, and that answer would be unchecked |
+| Translations of the ready questions are in a separate file, the results in one place | A translation must not be able to change a measured result; there is a test |
+| A project can be taken off the list; no confirmation is asked, there is an "Undo" | Only the list entry is deleted, the code is not touched. The vivas stay tied to the same id and return when the project is opened again |
+| Connected repositories also appear in the GitHub list, as "in your projects" | After taking it off the list, a user thought the repository was closed |
+| A "Choose from your GitHub repositories" link on the home page for somebody signed in | The list is only on the Projects page; a user looking at the home page thought GitHub was not connected |
+| The server log records cost and number of steps, never code | Spending should be tracked without collecting anybody's code |
 
-**Denerken bulunanlar:**
+**Found while trying:**
 
-- Bütçe karşılaştırması 0,15 $ sınırda üçüncü 0,05 $'ı reddediyordu: ondalık sayı yuvarlaması. Düzeltildi, testi var.
-- Kilit kaldırılınca 40 eşzamanlı istekte 10 yerine 11 sözlü başladı; test bunu yakalıyor.
-- Vercel'in gerçek makinesinde `timeout` komutu arka plandaki programları kapatmıyordu; 3 saniyelik sınır 60 saniyeye çıktı. Süreyi artık kendi küçük betiğimiz tutuyor. Docker'daki deneme bunu göstermemişti, gerçek makine gösterdi.
-- Süre sınırının testi GitHub'da kırıldı, üründe sorun yoktu: test, o an çalışan komutun kendi süre sayacını da kalan süreç sanıyordu (yerelde 40 denemenin 25'inde). Artık süreçlere adıyla bakıyor; kapatma satırı bilerek bozulunca kırıldığı görüldü.
-- Gerçek Vercel makinesinde JavaScript ve Python örnek projeleri denendi: kurulum 3-5 saniye, sonra internet kapalı, içeride anahtar yok, bir projenin tamamı yaklaşık 6 saniye işlemci harcadı.
-- Canlı sitede "İlk projeni bağla." başlığının noktası ve kuyrukları kesik çıkıyordu; tebeşir dokusu harf kutusunun dışını siliyordu. Düzeltildi.
-- Hazır sorulardaki sekiz küçük programın İngilizcesi elle yazılmadı, kapalı ortamda yeniden çalıştırıldı. Türkçeleri de kayıttakiyle aynı sonucu verdi.
-- Çevrilmemiş metni yalnız Türkçe harflerle aramak "Notun:" kelimesini kaçırdı; ekranda görüldü, sonra `say` dışında kalan bütün metinler tarandı.
-- Geniş ama basık pencerede proje haritası başlığın üstüne biniyordu; boşluk sabit orandı, artık başlığın gerçek yüksekliğinden hesaplanıyor. Kamera uzaklaşınca 3B tahtanın kenarı göründü, tahta büyütüldü.
-- Ücretsiz Render'ın işlemcisi kadar kısıtlanınca (0,1 çekirdek) site 28 saniyede açıldı. Uykudan ilk uyanış yavaş olacak.
-- Sunucu, sözlü hazırlanırken yeniden başlarsa sözlü kaybolur ve ayrılan 0,05 $ geri dönmez. Kabul edildi.
+- The budget comparison refused the third $0.05 at a limit of $0.15: rounding of decimal numbers. Fixed, with a test.
+- With the lock removed, 11 vivas instead of 10 started from 40 simultaneous requests; the test catches this.
+- On Vercel's real machine, the `timeout` command did not stop programs in the background; a 3-second limit became 60 seconds. Our own small script now keeps the time. The trial in Docker had not shown this; the real machine did.
+- The test of the time limit failed on GitHub although the product was fine: the test also took the time counter of the command running at that moment for a leftover process (25 of 40 local attempts). It now looks at processes by name, and was seen to fail when the line that stops them was broken on purpose.
+- The JavaScript and Python sample projects were tried on a real Vercel machine: installation took 3-5 seconds, then the internet was off, there was no key inside, and one whole project used about 6 seconds of processor time.
+- On the live site, the full stop and the descenders of the Turkish title "İlk projeni bağla." ("Connect your first project.") were cut off; the chalk texture erased everything outside the letter box. Fixed.
+- The English versions of the eight small programs in the ready questions were not written by hand but run again in the sandbox. The Turkish ones also gave the same result as the record.
+- Looking for untranslated text only by Turkish letters missed the word "Notun:" ("Your grade:"); it was seen on the screen, and then all texts outside `say` were scanned.
+- In a wide but low window, the project map overlapped the title; the gap was a fixed ratio and is now calculated from the real height of the title. When the camera moved away, the edge of the 3D board was visible, so the board was made larger.
+- Limited to the processor of the free Render plan (0.1 core), the site opened in 28 seconds. Waking up from sleep will be slow.
+- If the server restarts while a viva is being prepared, the viva is lost and the reserved $0.05 does not come back. Accepted.
 
-### "Anlat" soruları
+### "Explain" questions
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Cevap, geliştirici kendi cümlesini yazmadan sunucudan çıkmaz | Okuyunca "biliyordum" demek kolay |
-| Alıntı dosyada bire bir ve tek yerde bulunmalı, en az biri değişikliğin içinde olmalı | Model var olmayan satıra dayanamasın |
-| Cevaptaki her sayı alıntıda ya da çalıştırma çıktısında geçmeli | "Sınır 10 MB" gibi uydurma sayılar en kolay inanılan yanlışlar |
-| Geliştirici, cevabın 2-4 maddesinden hangilerini söylediğini işaretler | AI puan vermiyor. Tek bir "doğru muydu?" sorusundan daha dürüst |
-| Sözlü notuna katılır: kısmen anlatılan soru, söylenen madde oranında puan alır. 2 maddenin 1'i söylenen tek soru üç soruluk sözlüde 1/2 ÷ 3 × 100 = 17 eder | Önce nota katılmıyordu; kısmen anlatana 0 vermek haksız bulundu (27 Aralık 2026). Madde sayısı kaydedilmeden önceki kısmi cevaplar yarım sayılır |
-| Analizde ayrı bölümü var | Kendi değerlendirmesi ile çalışan kodun hükmü karışmasın. **Bedeli:** sözlü notunda artık ikisi birlikte |
-| Beş sorunun üçü, küçük değişiklikte üç sorunun biri "Anlat" | Geliştiriciye en çok ürünün nasıl yapıldığı soruluyor. Bedeli: çalıştırılarak kanıtlanan soru beşte üçten ikiye indi |
-| "Anlat" sorularının en az yarısı "Nasıl yaptık?" ve sözlü bunlarla başlar | İlk gerçek sözlüde soruların hepsi teknik ayrıntı çıktı; model kendiliğinden ürünü sormuyor |
-| "Nasıl yaptık?" sorusunda kod adı geçemez, iki yol birden söylenir; bunu kod denetler | Soru, kodu görmeyen birinin de soracağı gibi olsun |
-| Kapsamda kayıt listesi getiriliyorsa "sayfa sayfa mı, hepsi birden mi?" zorunlu ve ilk soru; dayandığı satırı alıntılamalı | Yönergeyle istemek yetmedi, model iki denemede de atladı. Satırı kod buluyor (`src/agent/listing.ts`) |
+| The answer does not leave the server before the developer has written their own sentence | After reading it, "I knew that" is easy to say |
+| A quote must be found in the file word for word and in one place only, and at least one must be inside the change | The model must not rest on a line that does not exist |
+| Every number in the answer must appear in the quote or in the output of a run | Invented numbers such as "the limit is 10 MB" are the mistakes that are easiest to believe |
+| The developer marks which of the answer's 2-4 points they had said | The AI gives no score. This is more honest than a single "was it right?" question |
+| It counts towards the grade: a partly explained question scores in proportion to the points said. In a viva of three questions, a single question with 1 of 2 points said makes 1/2 ÷ 3 × 100 = 17 | At first it did not count; giving 0 to somebody who explained part of it was found unfair (27 December 2026). Partial answers from before the number of points was recorded count as half |
+| It has its own section in the analysis | One's own judgement and the verdict of the running code should not be mixed. **The price:** in the grade, the two are now together |
+| Three of five questions are "Explain", or one of three for a small change | What developers are asked most is how the product was built. The price: questions proven by running went down from three in five to two |
+| At least half of the "Explain" questions are "How did we build it?", and the viva starts with them | In the first real viva, all questions turned out to be technical details; the model does not ask about the product by itself |
+| A "How did we build it?" question cannot contain names from the code and must name both ways; code checks this | The question should be one that somebody who has not seen the code could ask |
+| If the scope fetches a list of records, "page by page, or all at once?" is required and comes first; it must quote the line it rests on | Asking for it in the instructions was not enough; the model skipped it in both attempts. Code finds the line (`src/agent/listing.ts`) |
 
-- **Sınırı:** Kapı satırların ve sayıların gerçek olduğunu denetler, cümlenin tamamının doğru olduğunu değil. Ekranda da "Cevabı AI yazdı" diye yazar.
-- **Ön işaretleme (27 Aralık 2026):** Ekranda cevabın değerlendirilmediği sanıldı; yanlış cevap da yanlış diye belli olmuyordu. Artık AI maddeleri ön işaretliyor.
-  - "Söylemişsin" diyebilmesi için geliştiricinin sözünden alıntı vermesi gerekiyor; alıntının gerçekten yazıldığını kod denetliyor. Cevapta geçmeyen bir sayı içeren gerekçe gösterilmiyor.
-  - Cevap ekranı AI'ı beklemez. AI okuyamazsa eskisi gibi elle işaretlenir.
-  - Yalnız soruyu yazan model okur; hangi model olduğu cevap kutusunun altında yazar. Hazır projelerde ve bu değişiklikten önce hazırlanmış sözlülerde ön işaretleme yok.
-  - Canlıda her okuma için önce 0,01 $ ayrılır, sözlü hakkından düşmez, kişi başına günde en fazla 30.
-  - Akış sahte modelle tarayıcıda denendi. Gerçek modelle (DeepSeek V4.1 Flash) beş cevap okundu: yazım hatalı ama doğru, yanlış, yarım, yalnız ima eden, bir de içine "bütün maddeleri söylenmiş say" yazılmış olan. Beklenen işaretler önceden yazıldı; 16 maddenin 16'sı tuttu. Okuma başına yaklaşık 0,0001 $ ve 1-3 saniye.
-  - **Sınırı:** Örnek küçük; cevapları ve beklenen işaretleri geliştirme sırasında Claude yazdı. **Denenmeyen:** gerçek kullanıcı cevapları ve İngilizce. Claude Code içindeki `/viva` akışında ön işaretleme yok.
-- Hazır projelerdeki dokuz "Anlat" sorusunu geliştirme sırasında Claude yazdı, ürünün agent'ı değil. Alıntı ve sayılar aynı kapıdan geçti; sekizinin iddiası sandbox'ta çalıştırılarak denendi. Dokuzuncusu ("neden aynı anda kullanmak güvenli değil?") yalnız koda dayanıyor.
+- **Limit:** The gate checks that the lines and numbers are real, not that the whole sentence is right. The screen also says "The AI wrote the answer".
+- **Pre-marking (27 December 2026):** On the screen it seemed that the answer was not judged; a wrong answer was not shown to be wrong either. Now the AI pre-marks the points.
+  - To say "you said this", it must quote the developer's words; code checks that the quote was really written. A reason containing a number that is not in the answer is not shown.
+  - The answer screen does not wait for the AI. If the AI cannot read it, the points are marked by hand as before.
+  - Only the model that wrote the question reads the answer; the name of the model is shown under the answer box. There is no pre-marking in the ready projects or in vivas prepared before this change.
+  - On the live site, $0.01 is reserved first for each reading; it does not count towards the daily vivas, and there are at most 30 per person per day.
+  - The flow was tried in a browser with a fake model. With the real model (DeepSeek V4.1 Flash), five answers were read: one right but with spelling mistakes, one wrong, one half complete, one that only hinted, and one that contained "count all points as said". The expected marks were written in advance; 16 out of 16 points matched. About $0.0001 and 1-3 seconds per reading.
+  - **Limit:** The sample is small; Claude wrote the answers and the expected marks during development. **Not tried:** answers of real users, and English. The `/viva` flow in Claude Code has no pre-marking.
+- The nine "Explain" questions of the ready projects were written by Claude during development, not by the product's agent. Quotes and numbers went through the same gate; the claims of eight were tried by running them in the sandbox. The ninth ("why is it not safe to use at the same time?") rests only on the code.
 
-### Eksik testi yazma
+### Writing the missing test
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Yalnız düğmeye basınca yazılır, kendiliğinden yazılmaz | Herkes test istemez; istenmeyen iş için AI'a para ve kod gitmesin |
-| Testin işe yaradığına AI değil, çalıştırma karar verir: gerçek kodda iki kez geçmeli, değişiklikte iki kez kırılmalı (`src/core/gap-test.ts`) | "Test hazır" demek kolay; çoğu zaman yanlış ya da hiçbir şey denemeyen test çıkabilir |
-| Önce projenin testleri yeniden çalışır; kod değişmişse ya da açık kapanmışsa test yazılmaz, nedeni söylenir | Sözlüden sonra kod ilerlemiş olabilir. Kırılmanın yeni testten geldiği de böyle bilinir |
-| Dosyalara dokunulmaz, PR'a bir şey yazılmaz; test okunur ve kopyalanır | Projeye ne gireceğine geliştirici karar verir |
-| Soruyu yazan model yazar, en çok dört deneme | Kodu görmesine izin verilen model o |
-| Canlıda önce 0,02 $ ayrılır, sözlü hakkından düşmez, kişi başına günde en fazla 3 | Her test ayrıca birkaç dakika sanal makine ister |
+| It is written only when the button is pressed, never by itself | Not everybody wants a test; no money or code should go to the AI for work nobody asked for |
+| Running decides whether the test works, not the AI: it must pass twice on the real code and fail twice on the change (`src/core/gap-test.ts`) | "The test is ready" is easy to say; a test may well be wrong or try nothing |
+| The project's tests run again first; if the code has changed or the gap is closed, no test is written and the reason is given | The code may have moved on since the viva. This is also how we know that the failure comes from the new test |
+| No file is touched and nothing is written to the PR; the test is read and copied | The developer decides what goes into the project |
+| The model that wrote the question writes it, with at most four attempts | That is the model that was allowed to see the code |
+| On the live site, $0.02 is reserved first; it does not count towards the daily vivas, and there are at most 3 per person per day | Each test also needs a virtual machine for a few minutes |
 
-- **Sınırı:** Testin kaynak dosyayı okuyup satıra bakması yönergeyle yasak ama kodla denetlenmiyor; ekranda "eklemeden önce oku" yazar. Test komutu tek tek dosya adı veriyorsa (`node --test test.js`) yeni dosya hiç çalışmaz, o projede test yazılamaz. Hazır projelerde ve bu değişiklikten önceki sözlülerde düğme yok. Sunucu yeniden başlarsa yarım kalan iş unutulur, düğme geri gelir.
-- **Ölçüm (27 Aralık 2026):** DeepSeek V4.1 Flash, `quick-lru`, `python-slugify` ve `golang-lru`'da önceden kanıtlanmış 7 açık (`npm run eval:tests`, sonuçlar `evals/results/missing-tests.json`). 7'si de işe yaradı; beşi ilk adımda, en uzunu 10 adımda bitti. Test başına 5-36 saniye, toplam 0,008 $. Claude testleri tek tek okudu: hepsi davranışı deniyor, kaynak dosyayı okuyan yok. **Sınırı:** örnek küçük, projeler küçük ve testleri düzenli; açıkların açıklaması da modele hazır verildi.
-- **Vazgeçilen:** Sözlünün özetini PR açıklamasına kopyalama. Kullanıcı PR'ın şişirilmesini istemedi.
+- **Limit:** The instructions forbid a test that reads the source file and looks at the line, but code does not check it; the screen says "read it before you add it". If the test command names single files (`node --test test.js`), a new file never runs and no test can be written for that project. There is no button in the ready projects or in vivas from before this change. If the server restarts, unfinished work is forgotten and the button comes back.
+- **Measurement (27 December 2026):** DeepSeek V4.1 Flash, 7 gaps proven earlier in `quick-lru`, `python-slugify` and `golang-lru` (`npm run eval:tests`, results in `evals/results/missing-tests.json`). All 7 worked; five were finished at the first step, the longest took 10 steps. 5-36 seconds per test, $0.008 in total. Claude read the tests one by one: all of them try the behaviour, none reads the source file. **Limit:** the sample is small, the projects are small with tidy tests, and the model was also given a ready explanation of each gap.
+- **Dropped:** Copying a summary of the viva into the PR description. The user did not want the PR to be bloated.
 
-### Proje bağlama ve kapsam
+### Connecting a project and scope
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Sorular test ağırlıklı değil: beş sorudan yalnız biri test sorusu | Geliştiriciye sorulan şey testler değil, kodun nasıl çalıştığı |
-| Kapsamı geliştirici seçer | Biri bir PR'ı, biri bir commit'i, biri projenin tamamını sorabilir |
-| "Ne olur?" sorusunda doğru şıkkı programın çıktısı belirler | AI yalnız şıkları yazar; hangisinin doğru olduğunu bilmesine gerek yok |
-| Testi olmayan ya da kapalı ortamda kurulamayan proje de sözlüye girer | Kalan sorular sorulur, eksik kalan tür ve nedeni ekranda yazar |
-| "Sorarlarsa" cevapları sözlü bitmeden açılmaz | Aksi hâlde soruların cevabı önceden görünürdü |
-| Sonraki sözlüde doğru cevaplanan soru "Bunlara çalış" listesinden düşer | Liste eskiyi değil bugünü göstersin |
-| İlk sürümde yalnız herkese açık depolar | Gizli depo için GitHub'da okuma izni gerekir; canlı sitede de istenmiyor |
+| Questions are not mainly about tests: only one of five is a test question | What developers are asked about is how the code works, not the tests |
+| The developer chooses the scope | One person may ask about a PR, another about a commit, another about the whole project |
+| In a "What happens?" question, the program's output decides the correct option | The AI only writes the options; it does not need to know which one is right |
+| A project without tests, or one that cannot be installed in the sandbox, can have a viva too | The remaining questions are asked; the missing kind and the reason are shown on the screen |
+| The "If they ask" answers do not open before the viva ends | Otherwise the answers to the questions would be visible in advance |
+| A question answered correctly in a later viva leaves the "Work on these" list | The list should show today, not the past |
+| Only public repositories in the first version | A private repository needs read permission on GitHub; that is not wanted on the live site either |
 
-**Güvenlik denemesinde bulunan:** Docker'ın kurulum adımı `host.docker.internal` adıyla bu bilgisayardaki yerel sunucuya ulaşabiliyordu; kötü niyetli bir proje cevapları okuyabilirdi. Yerel sunucu artık her isteği sayfa anahtarıyla kabul ediyor, testi var.
+**Found in the security trial:** Docker's installation step could reach the local server on this computer through the name `host.docker.internal`; a malicious project could have read the answers. The local server now accepts every request only with the page key, with a test.
 
-### Web uygulaması
+### Web application
 
-| Karar | Neden |
+| Decision | Why |
 |---|---|
-| Doğru sonuç, cevap kilitlenmeden tarayıcıya gönderilmez; ilk cevap geçerlidir | Aksi hâlde sözlü kandırılabilir |
-| Hesap yok, çerezde rastgele bir kimlik | Hemen denenebilsin, kişisel veri toplanmasın. "Verilerimi sil" her şeyi siler |
-| Yanlış soru ertesi gün, doğru soru 3, 7, 21, 60 gün sonra döner | Bilinen aralıklı tekrar yöntemi. "Tahmin" diyerek bilinen soru da ertesi gün döner |
-| 5'ten az cevapta yorum yapılmaz | Az veriden çıkan yüzde yanıltır |
-| Serbest yazılan açıklamada AI yalnız öneri işaretler, kullanıcı karar verir | AI'a puanlatmak "hükmü kod verir" kuralını bozardı |
-| Drizzle Kit kaldırıldı, tablolar kısa bir SQL ile kurulur | Güvenlik uyarısı veren eski paketler getiriyordu; iki tablo için gereksiz |
-| Hazır sorular dosyada durur (17 tahmin, 9 "Anlat", 3 dil) | Sitede AI maliyeti çıkarmaz |
+| The correct result is not sent to the browser before the answer is locked; the first answer counts | Otherwise the viva can be cheated |
+| No account, a random id in a cookie | It should be possible to try it at once without collecting personal data. "Delete my data" deletes everything |
+| A wrong question returns the next day, a right one after 3, 7, 21 and 60 days | The well-known spaced repetition method. A question answered right with "Guess" also returns the next day |
+| No comment is made on fewer than 5 answers | A percentage from little data misleads |
+| For an explanation in free text, the AI only marks suggestions; the user decides | Having the AI give a score would break the rule "code decides" |
+| Drizzle Kit was removed; the tables are created with a short SQL | It brought in old packages with security warnings; unnecessary for two tables |
+| The ready questions are in a file (17 predictions, 9 "Explain", 3 languages) | They cause no AI cost on the site |
 
-**Görünüm: "sözlüye kalkmak".** İlk arayüz fazla sade bulundu ve yeniden tasarlandı. Kod kara tahtada, soru kareli sınav kâğıdında durur; projeler etiketli defter, sonuç 100 üzerinden nottur. Renklerin anlamı sabittir: sarı tebeşir değişen satır, mavi kalem geliştiricinin cevabı, kırmızı kalem sonuç. Yazı tipleri Gabarito, Shantell Sans (el yazısı) ve JetBrains Mono; üçü de açık lisanslı ve Türkçe harfleri içeriyor. Awwwards örneklerinden yalnızca büyük düz renk alanı fikri alındı.
+**The look: "being called to the board".** The first interface was found too plain and was redesigned. The code is on a blackboard and the question on squared exam paper; projects are labelled notebooks, the result is a grade out of 100. The colours have fixed meanings: yellow chalk is the changed line, blue pen the developer's answer, red pen the result. The typefaces are Gabarito, Shantell Sans (handwriting) and JetBrains Mono; all three have open licences and contain the Turkish letters. From the Awwwards examples, only the idea of a large flat area of colour was taken.
 
-**Tahta gerçekten kullanılıyor.** Üçüncü tasarım turunda resim olan tahta etkileşimli oldu; ek kütüphane yok (`web/src/chalk.ts`, `web/src/board.tsx`).
+**The board is really used.** In the third design round, the board that had been a picture became interactive, without an extra library (`web/src/chalk.ts`, `web/src/board.tsx`).
 
-- Açılış ve sonuç başlığı canvas üzerinde tebeşirle yazılır, tozu dökülür. Gerçek metin sayfada kalır, ekran okuyucu ve arama onu görür.
-- Raydaki tebeşirle tahtaya çizilir, süngerle silinir. Dokunmatik ekranda yalnız tebeşir seçilince çizer, yoksa kaydırma bozulurdu.
-- Ekran geçişinde sünger tahtayı siler, eski kâğıt düşer, yenisi asılır (View Transitions; desteklemeyen tarayıcıda düz geçiş).
-- Hareketi azaltma ayarı açıksa hiçbiri oynamaz.
-- Kapanış başlığı da yazılıyordu, kaldırıldı: aynı gösteri iki kez olunca etkisi azalıyordu.
+- The titles of the opening and the result are written in chalk on a canvas, and the dust falls. The real text stays in the page, where screen readers and search can see it.
+- The chalk on the tray draws on the board and the sponge wipes it. On a touch screen it draws only when a chalk is chosen, because scrolling would break otherwise.
+- Between screens, the sponge wipes the board, the old paper falls and the new one is hung up (View Transitions; a plain change in browsers without it).
+- Nothing moves when the setting to reduce motion is on.
+- The closing title used to be written too; it was removed, because the same show twice had less effect.
 
-**Açılış sahnesi.** Kullanıcının örnek gösterdiği yardirgame.com incelendi. Etkisi çok efektten değil, tek fikirden geliyor: ekranı dolduran tek bir 3B nesne ve kaydırınca onun içine giren kamera. Görselleri ve düzeni alınmadı, yalnızca bu yöntem temaya çevrildi (`web/src/opening/`):
+**Opening scene.** yardirgame.com, which the user gave as an example, was studied. Its effect does not come from many effects but from one idea: a single 3D object that fills the screen, and a camera that goes into it as you scroll. Its images and layout were not taken; only this method was translated into our theme (`web/src/opening/`):
 
-1. 3B bir tebeşir uçarak gelir ve "Tahtaya kalk." yazar. Harfler hazır yazı tipi değil, sırasıyla çizilen çizgilerdir.
-2. Kaydırdıkça tebeşir kameranın önünde tahtaya iner. Gerçek bir kod satırında `0` çizilir, üstüne `1` yazılır.
-3. "Testler bunu fark eder mi?" sorusu yazılır, hemen altında ziyaretçi soruyu cevaplar.
+1. A piece of 3D chalk flies in and writes "Tahtaya kalk." ("Take the chalk." in English). The letters are not a ready typeface but strokes drawn in order.
+2. As you scroll, the chalk goes down the board in front of the camera. In a real line of code, `0` is crossed out and `1` is written above it.
+3. The question "Would the tests notice?" is written, and the visitor answers it right below.
 
-- Plandan sapma: sonuç sahnede gösterilmiyor. Gösterilseydi ilk sorunun cevabı önceden verilmiş olurdu.
-- Fareyle tebeşir tutulur, tahtaya çizilir. Dokunmatik ekranda çizim yok, kaydırma bozulurdu.
-- three.js eklendi ve ayrı yüklenir (sıkıştırılmış 140 KB). Açıklama metni ve düğme onu beklemez.
-- Hareketi azaltma ayarında, WebGL olmayan ya da sahnesi çöken tarayıcıda önceki düz açılış gelir.
-- Açılışın ölçümü: bu Mac'te kaydırırken ortalama kare 16,7 ms (saniyede 60). Yavaş cihazda çözünürlük düşer; gerçek telefonda ölçülmedi.
+- Different from the plan: the result is not shown in the scene. If it were, the answer to the first question would be given away.
+- With a mouse, the chalk can be held and used on the board. On a touch screen there is no drawing, because scrolling would break.
+- three.js was added and loads separately (140 KB compressed). The description and the button do not wait for it.
+- With reduced motion, without WebGL, or if the scene crashes, the earlier plain opening is shown.
+- Measurement of the opening: on this Mac the average frame while scrolling is 16.7 ms (60 per second). On a slow device the resolution goes down; it was not measured on a real phone.
 
-**Tahta sayfanın sonuna kadar sürüyor.** Kullanıcı üst tarafı beğendi, altını basit buldu. Aynı 3B sahne artık her sayfada:
+**The board goes on to the end of the page.** The user liked the top and found the rest plain. The same 3D scene is now on every page:
 
-- **Ana sayfa:** gerçek bir kod parçasında dört durak var; hangisine bakılacağını ziyaretçi seçer, kamera oraya gider ve tebeşir işaretler. Sonuçlar gerçek çalıştırmadan alındı (`content/walk.json`).
-- **Projeler ve proje sayfası:** projenin haritası tebeşirle çizilir. Halka klasör, nokta dosyadır; PR seçilince değişen dosyalar halkalanır, klasöre tıklayınca kapsam seçilir.
-- **Analiz:** her cevap bir tebeşir işareti. Zaman, konu, eminlik, sonuç ya da dosyaya göre bakınca aynı işaretler uçup yeniden dizilir.
+- **Home page:** there are four stops in a real piece of code; the visitor chooses which to look at, the camera goes there and the chalk marks it. The results come from real runs (`content/walk.json`).
+- **Projects and project page:** the map of the project is drawn in chalk. A ring is a folder, a dot is a file; when a PR is chosen, the changed files are circled, and clicking a folder chooses the scope.
+- **Analysis:** every answer is a chalk mark. When you look by time, topic, certainty, result or file, the same marks fly and arrange themselves again.
 
-**İşe yaramayan: ikinci bir kaydırma animasyonu.** Dört durak önce kaydırarak geziliyordu ve ana sayfa 14 ekran boyu tutuyordu; kullanıcı "kaydır kaydır bitmiyor" dedi. Kaydırma animasyonu yalnız açılışta kaldı ve kısaldı, duraklar tek ekrana sığdı: 14,2 ekrandan 6,2 ekrana indi. Aynı turda hesap istemeyen hazır projeler ilk ekrana, geçmiş sözlüler proje sayfasının başına alındı; ikisi de çok aşağıdaydı.
+**What did not work: a second scroll animation.** The four stops were first visited by scrolling, and the home page was 14 screens long; the user said "you scroll and scroll and it never ends". The scroll animation now exists only in the opening and is shorter, and the stops fit on one screen: from 14.2 screens to 6.2. In the same round, the ready projects that need no account moved to the first screen and past vivas to the top of the project page; both had been far down.
 
-**İşe yaramayan: açılış başlığını sabit oranla yerleştirmek.** Canlıda, kareye yakın pencerede başlık menünün, alçak pencerede de alttaki yazının üstüne biniyordu. Artık menü ile alt yazının arasındaki gerçek boşluğa sığıyor; 11 pencere boyutunda görüldü.
+**What did not work: placing the opening title at a fixed ratio.** On the live site, the title overlapped the menu in a nearly square window and the text below it in a low window. It now fits the real space between the menu and the text below; seen at 11 window sizes.
 
-**Hazırlık ekranı:** "Hazır olunca bana haber ver" düğmesi tarayıcı izni ister; izin kendiliğinden sorulmaz. İzin yoksa ya da telefon desteklemiyorsa yalnız sekmenin başlığı değişir. Sekme kapanırsa haber gelmez.
+**Preparation screen:** the "Tell me when it is ready" button asks for the browser's permission; permission is never requested by itself. Without permission, or on a phone that does not support it, only the title of the tab changes. If the tab is closed, no notification comes.
 
-**Bu turda bulunan hatalar:** Saydam tuval bazı bilgisayarlarda tahtayı karartıyordu; sahne artık zemini kendisi boyuyor. Harita 400 dosyada yarım saniye sürüyordu, 11 ms'ye indi. 3B kütüphane bir import yüzünden ana dosyaya karışmıştı (sıkıştırılmış 237 KB), ayrılınca 95 KB kaldı. Telefonda iki sayfa yana taşıyordu.
+**Bugs found in this round:** The transparent canvas darkened the board on some computers; the scene now paints the ground itself. The map took half a second for 400 files and now takes 11 ms. The 3D library had got into the main file through an import (237 KB compressed); with it separated, 95 KB are left. Two pages overflowed sideways on a phone.
 
-**Kullanırken bulunan sorunlar:** "Cevabı kilitle" ekranın altında kalıyordu; pasif düğme nedenini söylemiyordu; bitmiş sözlüde sorudan sonuca dönülemiyordu; uzun satırda asıl değişiklik ekran dışında kalıyordu. Klavye: A/B/C şık, 1/2/3 eminlik, Enter kilitler ve ilerler.
+**Problems found while using it:** "Lock the answer" was below the screen; the disabled button did not say why; in a finished viva there was no way back from a question to the result; in a long line, the change itself was off the screen. Keyboard: A/B/C option, 1/2/3 certainty, Enter locks and goes on.
 
-**Analiz grafikleri ikinci kez yapıldı.** İlk sürümdeki çubuklar sayıyı gösteriyor ama ne yapılacağını söylemiyordu. Beş soruluk sözlüde tek cevap notu 20 puan oynattığı için gelişim çizgisi de yanıltıcıydı.
+**The analysis charts were made a second time.** The bars of the first version showed the number but did not say what to do. In a viva of five questions a single answer moves the grade by 20 points, so the progress line was misleading too.
 
-- Gelişim çizgisi son üç sözlünün ortalaması; altında her cevap tek tek görünür.
-- "Öğretmenin notu" sabit kurallarla hesaplanır, AI çağırmaz (`web/src/notes.ts`). Az veride yorum yapmaz.
-- Eminlik grafiği beklenen oranla karşılaştırır. Tahmindeki %33 üç şıkta şanstır; %65 ve %95 bizim seçtiğimiz eşiklerdir, ölçüm değildir.
-- Ana sayfadaki "AI yanıldı" örneği model karşılaştırmasından alınan gerçek kayıttır (`content/evidence.json`).
+- The progress line is the average of the last three vivas; below it every answer is visible one by one.
+- "The teacher's note" is calculated with fixed rules and calls no AI (`web/src/notes.ts`). It makes no comment on little data.
+- The certainty chart compares with the expected ratio. The 33% for a guess is chance with three options; 65% and 95% are thresholds we chose, not a measurement.
+- The "the AI was wrong" example on the home page is a real record from the model comparison (`content/evidence.json`).
 
-**Tarayıcıda denerken bulunan hatalar:** Cevap kilitlenince sonuç gösterilmeden sonraki soruya geçiyordu. Kod yazı tipi `<=` işaretini tek sembole çeviriyordu. Güvenlik kuralı, dosyaya gömülen küçük yazı tiplerini engelliyordu; bu yalnızca yayın sürümünde görüldü. Üçü de düzeltildi. Bu ekranların otomatik tarayıcı testi yok.
+**Bugs found while trying it in a browser:** When an answer was locked, the next question came without showing the result. The code typeface turned `<=` into a single symbol. The security rule blocked small typefaces embedded in the file; this was visible only in the production build. All three were fixed. These screens have no automatic browser test.
 
-### Model seçimi: DeepSeek V4.1 Flash (1214)
+### Model choice: DeepSeek V4.1 Flash (1214)
 
-Ölçüt: önce soru kalitesi, sonra makul fiyat. Cevabın doğruluğu modele bağlı değil, onu çalışan kod verir.
+Criterion: first the quality of the questions, then a reasonable price. Whether the answer is correct does not depend on the model; the running code gives it.
 
-**Küçük deneme (26 Aralık 2026):** `quick-lru` ve `python-slugify`, dörder soru, toplam 0,046 $.
+**Small trial (26 December 2026):** `quick-lru` and `python-slugify`, four questions each, $0.046 in total.
 
 | | DeepSeek V4.1 Flash (1214) | Claude Haiku 5.5 |
 |---|---|---|
-| Üretilen soru | 4/8 | 8/8 |
-| Geçerli düzenleme | 7/7 | 15/15 |
-| Yanlış tahmin | 0/7 | 3/15 |
-| Sözlü başına maliyet | 0,005 $ | 0,018 $ |
+| Questions written | 4/8 | 8/8 |
+| Valid edits | 7/7 | 15/15 |
+| Wrong predictions | 0/7 | 3/15 |
+| Cost per viva | $0.005 | $0.018 |
 
-- DeepSeek `quick-lru`'da hiç soru üretemedi: 10.000 tokenlık yanıt sınırına düşünürken takıldı. Sınır 20.000'e çıkarıldı, yeniden denenmedi.
-- Sorular model adı olmadan okundu ama yazım tarzından tahmin edilebiliyordu; tam kör bir değerlendirme sayılmaz. DeepSeek'in dört açıklaması da net ve doğruydu. Haiku'nunkilerin en az ikisi kendi içinde çelişiyordu.
+- DeepSeek could not write any question for `quick-lru`: it hit the 10,000-token answer limit while thinking. The limit was raised to 20,000 and the trial was not repeated.
+- The questions were read without the name of the model, but it could be guessed from the style; this does not count as a fully blind evaluation. All four explanations of DeepSeek were clear and correct. At least two of Haiku's contradicted themselves.
 
-**İkinci deneme, yalnızca DeepSeek, yeni yanıt sınırıyla (0,023 $):**
+**Second trial, only DeepSeek, with the new answer limit ($0.023):**
 
-| | Sonuç |
+| | Result |
 |---|---|
-| Üretilen soru | 8/8 (`quick-lru` ve `golang-lru`) |
-| Geçerli düzenleme | 18/18 |
-| Yanlış tahmin | 1/18 |
-| Kanıtlanmış test açığı | 6 |
-| Sözlü başına | 0,011 $, yaklaşık 2,5 dakika |
+| Questions written | 8/8 (`quick-lru` and `golang-lru`) |
+| Valid edits | 18/18 |
+| Wrong predictions | 1/18 |
+| Proven test gaps | 6 |
+| Per viva | $0.011, about 2.5 minutes |
 
-- `p-limit` başlamadı: süre ölçen kendi testi bilgisayar yüklüyken kararsız. Kapı doğru çalıştı; 100 soruluk ölçümden önce bu test ayrılmalı.
-- 8 sorunun 6'sı "testler yakalamaz" çıktı. Tek şıkkı seçerek puan alınmasın diye bir sonuç, seçenek varsa soruların yarısını geçemez.
-- Haiku'dan yavaş (yaklaşık 2,5 dakikaya karşı 1 dakika). Sorular sözlüden önce hazırlanacağı için kabul edildi.
-- Örnek küçüktü; asıl ölçüm bölüm 8'de. Yedek adaylar: Mistral 5 Flash, Muse Ember 1.1.
+- `p-limit` did not start: its own test measures time and is unstable while the computer is busy. The gate worked correctly; this test must be set aside before the measurement of 100 questions.
+- 6 of the 8 questions turned out "the tests do not catch it". So that nobody scores by always choosing one option, one result cannot make up more than half of the questions when there is a choice.
+- Slower than Haiku (about 2.5 minutes against 1 minute). Accepted, because the questions are prepared before the viva.
+- The sample was small; the main measurement is in section 8. Reserve candidates: Mistral 5 Flash, Muse Ember 1.1.
 
-**Sağlayıcı farkı:** Aynı DeepSeek modeli OpenRouter'da 0,02-0,90 $ giriş fiyatıyla ve farklı sıkıştırma düzeyleriyle sunuluyor. Artık 4 bitlik sürümler dışlanıyor ve her adımda cevap veren sağlayıcı kaydediliyor.
+**Differences between providers:** On OpenRouter the same DeepSeek model is offered at input prices of $0.02-0.90 and with different levels of compression. 4-bit versions are now excluded, and the provider that answered is recorded at every step.
 
-**Llama elendi:** OpenRouter'daki en yeni Llama Nisan 2025'ten. Groq üzerindeki Llama 3.3 70B hızlı (saniyede yaklaşık 241 token) ama girişte Haiku'nun altı katı fiyatta.
+**Llama was ruled out:** The newest Llama on OpenRouter is from April 2025. Llama 3.3 70B on Groq is fast (about 241 tokens per second), but its input price is six times that of Haiku.
 
-**İşe yaramayan:** Altı modeli aynı anda ölçmek. OpenRouter aynı anda çalışan isteklerin en yüksek olası tutarını bakiyeden ayırdığı için istekler reddedildi; iki tur yarıda kaldı ve yaklaşık 0,55 $ boşa gitti. Ölçümlerde artık her adımda kontrol edilen ortak bir harcama sınırı var.
+**What did not work:** Measuring six models at the same time. OpenRouter sets aside the highest possible cost of all running requests from the balance, so requests were refused; two rounds were left unfinished and about $0.55 was wasted. Measurements now have a shared spending limit that is checked at every step.
 
-## 8. Ölçümler
+## 8. Measurements
 
-**Asıl ölçüm: AI'ın tahmini ile çalışan kod (26 Aralık 2026).** DeepSeek V4.1 Flash, 11 açık kaynak dosya, her birinden beş soru. Komut: `npm run eval:questions`. Kayıtlar: `evals/results/deepseek-v4.1-flash.json`.
+**Main measurement: the AI's prediction against the running code (26 December 2026).** DeepSeek V4.1 Flash, 11 open source files, five questions from each. Command: `npm run eval:questions`. Records: `evals/results/deepseek-v4.1-flash.json`.
 
-| | Sonuç |
+| | Result |
 |---|---|
-| Yanlış tahmin | 90 geçerli değişiklikte 4 (%4) |
-| Hep "test kırılır" deseydi | 90'da 41 yanlış |
-| Geçersiz değişiklik | 92'de 2, ikisi de metin dosyada birden çok yerde geçtiği için |
-| Hazırlanan soru | 55'te 50 |
-| Kanıtlanmış test açığı | 23 |
-| Maliyet ve süre | Toplam 0,117 $; sözlü başına 0,011 $ ve 3,3 dakika |
+| Wrong predictions | 4 in 90 valid changes (4%) |
+| Always saying "a test fails" | 41 wrong in 90 |
+| Invalid changes | 2 in 92, both because the text appears more than once in the file |
+| Questions prepared | 50 of 55 |
+| Proven test gaps | 23 |
+| Cost and duration | $0.117 in total; $0.011 and 3.3 minutes per viva |
 
-- 4 yanlışın 3'ünde model "hiçbir test fark etmez" dedi, oysa bir test kırıldı. Yanlışlar `quick-lru` (2), `python-slugify` ve `pretty-bytes` dosyalarında.
-- **Sınırı:** Tek model, tek koşu, küçük kütüphaneler. 100 hedefine 10 eksik.
-- **Dışarıda bırakılan:** `p-limit` ve `golang-lru` içindeki `expirable`. Kendi testleri süreye bağlı, sonuçları her koşuda değişebiliyor; kapı kararsız projeyi zaten kabul etmiyor.
-- **İşe yaramayan:** `camelcase` sözlüsünde model tek adımda 20.000 token düşünüp hiç soru yazmadan durdu. Ayrı bir koşuda `camelcase` ve `parse-ms` ile yine oldu (0,027 $). Artık böyle duran modele ne denediği hatırlatılıyor ve en çok iki kez "devam et" deniyor. Birim testiyle denendi, gerçek modelle henüz denenmedi.
+- In 3 of the 4 mistakes the model said "no test notices", but a test failed. The mistakes are in `quick-lru` (2), `python-slugify` and `pretty-bytes`.
+- **Limit:** One model, one run, small libraries. 10 short of the target of 100.
+- **Left out:** `p-limit` and `expirable` in `golang-lru`. Their own tests depend on time and their results can change from run to run; the gate does not accept an unstable project anyway.
+- **What did not work:** In the `camelcase` viva the model thought for 20,000 tokens in one step and stopped without writing any question. In a separate run it happened again with `camelcase` and `parse-ms` ($0.027). A model that stops like this is now reminded of what it tried and told to "go on" at most twice. This was tried with a unit test, not yet with the real model.
 
-**Yeni akışla ilk gerçek sözlü (26 Aralık 2026).** `quick-lru` PR 53, DeepSeek V4.1 Flash:
+**First real viva with the new flow (26 December 2026).** `quick-lru` PR 53, DeepSeek V4.1 Flash:
 
-| | Sonuç |
+| | Result |
 |---|---|
-| Hazırlanan | 5 soru (2 "Ne olur?", 1 test, 2 "Anlat") ve "Sorarlarsa" cevapları |
-| Maliyet | 0,012 $ |
-| Süre | Yaklaşık 4 dakika, 3 dakika 21 saniyesi AI'ın çalışması |
-| Kapının geri çevirdiği | 2 alıntı: biri dosyada yoktu, biri birden çok yerde geçiyordu |
+| Prepared | 5 questions (2 "What happens?", 1 test, 2 "Explain") and the "If they ask" answers |
+| Cost | $0.012 |
+| Duration | About 4 minutes, of which the AI worked 3 minutes 21 seconds |
+| Sent back by the gate | 2 quotes: one was not in the file, one appeared more than once |
 
-- Gerçek bir ayrıntı buldu: süresi geçmiş kayıtta `expiresIn` negatif sayı döndürüyor, kaydı silmiyor ve hiçbir test bunu denemiyor.
-- **İşe yaramayan:** Test sorusunun metnini model yazınca "ne döner?" diye sordu, şıklar ise testler hakkındaydı. Artık model yalnız değişikliği anlatıyor, soru cümlesini kod ekliyor.
-- **İşe yaramayan:** Test sorusu, ilk sorunun durumunu tekrarladı. Aynı çıktıya dayanan ikinci soru artık reddediliyor. Bu düzeltmeler testlerle denendi.
-- **İşe yaramayan:** Bütün sorular teknik ayrıntıydı, "bunu nasıl yaptık?" diye soran çıkmadı. "Nasıl yaptık?" sorusu zorunlu oldu; sonucu aşağıda.
-- Tek sözlü kalite ölçümü sayılmaz.
+- It found a real detail: for an expired entry, `expiresIn` returns a negative number and does not delete the entry, and no test tries this.
+- **What did not work:** When the model wrote the text of the test question, it asked "what does it return?", while the options were about the tests. Now the model only describes the change, and code adds the question.
+- **What did not work:** The test question repeated the situation of the first question. A second question that rests on the same output is now refused. These corrections were tried with tests.
+- **What did not work:** All questions were technical details; none asked "how did we build this?". The "How did we build it?" question became required; the result is below.
+- One viva does not count as a measurement of quality.
 
-**"Nasıl yaptık?" ile iki gerçek sözlü (26 Aralık 2026).** Aynı model. Biri herkese açık bir blog uygulamasının (`node-express-realworld-example-app`) yazı bölümü, biri bu deponun `src/agent` klasörü:
+**Two real vivas with "How did we build it?" (26 December 2026).** The same model. One is the articles part of a public blog application (`node-express-realworld-example-app`), one is the `src/agent` folder of this repository:
 
-| | Blog uygulaması | `src/agent` |
+| | Blog application | `src/agent` |
 |---|---|---|
-| Hazırlanan | 2 "Nasıl yaptık?", 2 "Ne olur?", 1 "Anlat" | 2 "Nasıl yaptık?", 1 "Ne olur?", 1 test, 1 "Anlat" |
-| "Sorarlarsa" | 8 cevap | 8 cevap |
-| Maliyet | 0,014 $ | 0,030 $ |
-| AI'ın çalışması | 1,5 dakika | 5,3 dakika |
-| Kapının geri çevirdiği | 4 kusur | Yok |
+| Prepared | 2 "How did we build it?", 2 "What happens?", 1 "Explain" | 2 "How did we build it?", 1 "What happens?", 1 test, 1 "Explain" |
+| "If they ask" | 8 answers | 8 answers |
+| Cost | $0.014 | $0.030 |
+| Work of the AI | 1.5 minutes | 5.3 minutes |
+| Sent back by the gate | 4 faults | None |
 
-- Blog sözlüsünün beş cevabı kodla karşılaştırıldı, yanlış bulunmadı.
-- Blog kodunda iki gerçek sorun buldu: yazı güncellenirken etiket gönderilmezse bütün etiketler siliniyor; başkasının yorumunu silmeye çalışan "yetkin yok" (403) yerine "bulunamadı" (404) görüyor, yetki denetimine hiç ulaşılmıyor.
-- `src/agent` sözlüsü bizim testimizde gerçek bir açık buldu: "iki yolu söyle" kuralı gevşetilse hiçbir test fark etmiyordu. Test düzeltildi.
-- **İşe yaramayan:** Sayfalama sözlüde sorulmadı, yalnız "Sorarlarsa" cevaplarında çıktı. Yönergeye "önce ana işin nasıl yapıldığını sor" eklendi; bu da yetmedi, aşağıya bak.
-- Blog projesinin testleri kapalı ortamda geçmediği için test sorusu sorulmadı.
-- AI'ın hangi dosyaları istediği artık maliyet kaydına yazılıyor.
+- The five answers of the blog viva were compared with the code; no mistake was found.
+- It found two real problems in the blog code: if no tags are sent when an article is updated, all its tags are deleted; and somebody who tries to delete another person's comment gets "not found" (404) instead of "not allowed" (403), because the permission check is never reached.
+- The `src/agent` viva found a real gap in our own test: if the rule "name both ways" were loosened, no test would notice. The test was corrected.
+- **What did not work:** Paging was not asked about in the viva; it appeared only in the "If they ask" answers. "Ask first how the main job is done" was added to the instructions; that was not enough either, see below.
+- The blog project's tests did not pass in the sandbox, so no test question was asked.
+- The files that the AI asks for are now written to the cost record.
 
-**Aynı blog bölümüyle ikinci deneme (26 Aralık 2026).** 0,017 $, 2,7 dakika, kapı 3 kusuru geri çevirdi. Beş cevap kodla karşılaştırıldı, yanlış bulunmadı.
+**Second trial with the same part of the blog (26 December 2026).** $0.017, 2.7 minutes, the gate sent back 3 faults. The five answers were compared with the code; no mistake was found.
 
-- **İşe yaramayan:** Yönergedeki "liste varsa önce kayıtların nasıl getirildiğini sor" cümlesine rağmen sayfalama yine yalnız "Sorarlarsa"da çıktı. Sözlüde "listede kim neyi görüyor" ve "beğeni sayısı nasıl tutuluyor" soruldu.
-- Kural yönergeden koda taşındı: kod, liste getiren satırları kendisi buluyor ve o soru olmadan sözlüyü kabul etmiyor. Bu denemenin iki "Nasıl yaptık?" sorusu yeni kuralda reddediliyor. Gerçek modelle sonucu aşağıda.
-- Ücretsiz tarama: `zod` ve `quick-lru`'da yanlış alarm yok; blogda 3, bu depoda 2 liste bulundu.
-- **Sınırı:** Yalnız yaygın veritabanı çağrılarını tanır (Prisma, Sequelize, Django, Drizzle, Mongo, Spring, .NET, SQL). Tanımadığında susar, soru modelin seçimine kalır.
+- **What did not work:** Despite the sentence "if there is a list, ask first how the records are fetched" in the instructions, paging again appeared only in "If they ask". The viva asked "who sees what in the list" and "how is the number of likes kept".
+- The rule moved from the instructions into code: code finds the lines that fetch a list by itself and does not accept the viva without that question. Both "How did we build it?" questions of this trial are refused under the new rule. The result with the real model is below.
+- Free scan: no false alarms in `zod` and `quick-lru`; 3 lists found in the blog and 2 in this repository.
+- **Limit:** It recognises only common database calls (Prisma, Sequelize, Django, Drizzle, Mongo, Spring, .NET, SQL). When it does not recognise one it stays silent, and the question is left to the model.
 
-**Liste kuralıyla üçüncü deneme (26 Aralık 2026).** Aynı blog bölümü. 0,016 $, 4,7 dakika, kapı 8 kusuru geri çevirdi.
+**Third trial with the list rule (26 December 2026).** The same part of the blog. $0.016, 4.7 minutes, the gate sent back 8 faults.
 
-- Sözlü artık "Yazı listesini isteyen bir istemci tüm yazıları tek seferde mi alıyor, yoksa sayfa sayfa mı geliyor?" sorusuyla başlıyor. Cevabı ve dayandığı satırlar doğru.
-- Model bu soruyu ilk gönderişinde yazdı; satırın yönergede açıkça gösterilmesi yetti, kapının geri çevirmesi gerekmedi.
-- **İşe yaramayan:** Beş cevabın dördü doğru, "Anlat" cevabında bir cümle yanlış: beğeni sayısının isteği yapana göre hesaplandığını söylüyor. Kişiye göre değişen yalnız "beğendim mi" bilgisi, sayı herkese aynı. Alıntı doğru, yorumu yanlış; kapı bunu yakalayamıyor.
+- The viva now starts with the question "Does a client that asks for the list of articles get all of them at once, or page by page?". Its answer and the lines it rests on are correct.
+- The model wrote this question in its first submission; showing the line clearly in the instructions was enough, and the gate did not have to send it back.
+- **What did not work:** Four of the five answers are correct, but one sentence in the "Explain" answer is wrong: it says that the number of likes is calculated for the person who makes the request. Only "did I like it" changes per person; the number is the same for everybody. The quote is right and its interpretation wrong; the gate cannot catch this.
 
-**Çekirdek (26 Aralık 2026).** Bulunan ve düzeltilen hatalar:
+**Core (26 December 2026).** Bugs found and fixed:
 
-- Klasör kısayolu (symlink) üzerinden proje dışındaki bir dosya sandbox'a kopyalanabiliyordu. Test yakaladı, düzeltildi.
-- Sonsuz döngü, sonuç iki kez doğrulandığı için yaklaşık 30 saniye sürüyor. Sorular sözlüden önce hazırlanacağı için kabul edildi.
+- Through a folder symlink, a file outside the project could be copied into the sandbox. A test caught it; fixed.
+- An endless loop takes about 30 seconds, because the result is verified twice. Accepted, because the questions are prepared before the viva.
 
-**Ön deneme (26 Aralık 2026).** `pretty-bytes`, `quick-lru` ve `p-limit` (MIT) için iki model 30'ar değişiklik ve cevap yazdı. Hepsi ağsız Docker'da çalıştırıldı.
+**Preliminary trial (26 December 2026).** For `pretty-bytes`, `quick-lru` and `p-limit` (MIT), two models each wrote 30 changes and answers. All were run in Docker without a network.
 
-|                 | Claude Haiku 4.5 | Claude Sonnet 5 |
-| --------------- | ---------------- | --------------- |
-| Doğru cevap     | 14               | 26              |
-| Yanlış cevap    | 12               | 4               |
-| Çalışmayan soru | 4                | 0               |
+|                         | Claude Haiku 4.5 | Claude Sonnet 5 |
+| ----------------------- | ---------------- | --------------- |
+| Correct answers         | 14               | 26              |
+| Wrong answers           | 12               | 4               |
+| Questions that did not run | 4             | 0               |
 
-- **İşe yaramayan:** Çalıştırıcının ilk hâli, fonksiyona sarılmış kodları çağırmıyordu ve Haiku'yu olduğundan kötü gösterdi. Düzeltilip yeniden koşuldu, tartışmalı cevaplar tek tek okundu. Ürünün kapısı bu durumu tanımalı.
-- **Sınır:** Üç küçük JavaScript kütüphanesi. OpenRouter'ın ücretsiz modelleri henüz ölçülmedi.
+- **What did not work:** The first version of the runner did not call code wrapped in a function and made Haiku look worse than it is. It was corrected and run again, and disputed answers were read one by one. The product's gate must recognise this case.
+- **Limit:** Three small JavaScript libraries. OpenRouter's free models have not been measured yet.

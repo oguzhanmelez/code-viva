@@ -99,7 +99,7 @@ export function Preparing(props: { preparation: Preparation; onChange: () => voi
             )}
             <p>
               {preparation.projectId ? (
-                <Link to={`/proje/${preparation.projectId}`}>
+                <Link to={`/project/${preparation.projectId}`}>
                   {say("Projeye dön ve yeniden dene", "Go back to the project and try again")}
                 </Link>
               ) : (

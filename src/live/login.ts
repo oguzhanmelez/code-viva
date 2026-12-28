@@ -12,6 +12,11 @@ const PENDING = "viva_login";
 const SESSION_DAYS = 30;
 const PENDING_SECONDS = 600;
 const TIMEOUT_MS = 15_000;
+/**
+ * GitHub sends people back to the address registered in the OAuth app, so none is sent along.
+ * The second one is the address from before; it works until the registration is changed.
+ */
+const CALLBACKS = ["/sign-in/github/callback", "/giris/github/donus"];
 
 export interface GitHubApp {
   clientId: string;
@@ -33,7 +38,6 @@ const profile = z.object({ id: z.number().int().positive(), login: z.string().mi
 /** Signing in with GitHub. It only tells who somebody is; no access to their code is asked. */
 export function createLogin(db: Database, app: GitHubApp) {
   const secure = app.publicUrl.startsWith("https:");
-  const redirectUri = `${app.publicUrl}/giris/github/donus`;
   const cookie = { httpOnly: true, sameSite: "Lax", secure, path: "/" } as const;
 
   async function whoIs(code: string, verifier: string) {
@@ -45,7 +49,6 @@ export function createLogin(db: Database, app: GitHubApp) {
         client_id: app.clientId,
         client_secret: app.clientSecret,
         code,
-        redirect_uri: redirectUri,
         code_verifier: verifier,
       }),
       signal,
@@ -118,13 +121,12 @@ export function createLogin(db: Database, app: GitHubApp) {
     },
 
     addRoutes(routes: Hono) {
-      routes.get("/giris/github", (c) => {
+      routes.get("/sign-in/github", (c) => {
         const [state, verifier] = [secret(), secret()];
         setCookie(c, PENDING, `${state}.${verifier}`, { ...cookie, maxAge: PENDING_SECONDS });
         const address = new URL("https://github.com/login/oauth/authorize");
         address.search = new URLSearchParams({
           client_id: app.clientId,
-          redirect_uri: redirectUri,
           state,
           code_challenge: hash(verifier),
           code_challenge_method: "S256",
@@ -132,24 +134,24 @@ export function createLogin(db: Database, app: GitHubApp) {
         return c.redirect(address.href);
       });
 
-      routes.get("/giris/github/donus", async (c) => {
+      routes.on("GET", CALLBACKS, async (c) => {
         const [state, verifier] = (getCookie(c, PENDING) ?? "").split(".");
         deleteCookie(c, PENDING, { path: "/" });
         const { code, state: given } = c.req.query();
         // Without this, somebody could sign a visitor in to an account that is not theirs.
         if (!state || !verifier || !code || given !== state) {
-          return c.redirect("/projeler?giris=olmadi");
+          return c.redirect("/projects?sign-in=failed");
         }
         try {
           await enter(c, await whoIs(code, verifier));
         } catch (cause) {
           console.error("Sign-in failed:", (cause as Error).name);
-          return c.redirect("/projeler?giris=olmadi");
+          return c.redirect("/projects?sign-in=failed");
         }
-        return c.redirect("/projeler");
+        return c.redirect("/projects");
       });
 
-      routes.post("/api/cikis", async (c) => {
+      routes.post("/api/sign-out", async (c) => {
         await leave(c);
         return c.body(null, 204);
       });

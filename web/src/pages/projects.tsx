@@ -77,7 +77,7 @@ export function ProjectsPage() {
               {projects.map(({ id, name, source }) => (
                 <li key={id}>
                   <Link
-                    to={`/proje/${id}`}
+                    to={`/project/${id}`}
                     className={id === current ? "shown" : undefined}
                     onShow={() => setShown(id)}
                   >
@@ -143,7 +143,7 @@ function Examples() {
       // The cover needs a moment to open; the first question loads meanwhile.
       const cover = new Promise((done) => setTimeout(done, calm() ? 0 : 450));
       await Promise.all([api.exam(id), cover]);
-      navigate(`/sozlu/${id}`);
+      navigate(`/viva/${id}`);
     } catch (cause) {
       setFailure((cause as Error).message);
       setStarting(undefined);

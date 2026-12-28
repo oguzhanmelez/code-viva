@@ -25,11 +25,11 @@ function api(): Plugin {
       const { app } = createLocalApp(await shared.devDatabase, store);
       const listener = getRequestListener(app.fetch);
       server.middlewares.use((request, response, next) =>
-        /^\/api\/|[?&]anahtar=/.test(request.url ?? "") ? void listener(request, response) : next(),
+        /^\/api\/|[?&]key=/.test(request.url ?? "") ? void listener(request, response) : next(),
       );
       const address = openUrl(`http://localhost:${PORT}`, store.settings);
       server.httpServer?.once("listening", () =>
-        server.config.logger.info(`\n  Kod Sözlüsü: ${address}\n`),
+        server.config.logger.info(`\n  Code Viva: ${address}\n`),
       );
     },
   };

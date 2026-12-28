@@ -1,60 +1,62 @@
-# Yayına alma
+# Deployment
 
-Site üç ücretsiz hizmette çalışır. Hesapları ve anahtarları sen açarsın; anahtarlar yalnız Render'ın ortam değişkenlerine yazılır, depoya girmez.
+The site runs on three free services. You open the accounts and create the keys; the keys go only into Render's environment variables, never into the repository.
 
-| Hizmet | Görevi | Ücretsiz planın sınırı |
+| Service | Job | Limit of the free plan |
 |---|---|---|
-| **Render** | Siteyi ve soru hazırlayan agent'ı çalıştırır | 15 dakika kimse girmezse uyur, ilk açılış bir dakikayı bulur |
-| **Neon** | Hesaplar, sözlüler, harcama kaydı | Bu iş için yeterli |
-| **Vercel Sandbox** | Ziyaretçinin kodunu ağı kapalı sanal makinede çalıştırır | Ayda 5 saat işlemci, aynı anda 10 makine |
+| **Render** | Runs the site and the agent that prepares the questions | Sleeps after 15 minutes without visitors; the first load takes up to a minute |
+| **Neon** | Accounts, vivas, spending records | Enough for this |
+| **Vercel Sandbox** | Runs a visitor's code in a virtual machine with the network off | 5 hours of processor time a month, 10 machines at once |
 
-## Sıra
+## Steps
 
-1. **Depo:** Kod GitHub'da olmalı.
-2. **Neon:** Frankfurt bölgesinde proje aç, bağlantı adresini kopyala → `DATABASE_URL`. Tabloları site ilk açılışta kendisi kurar.
-3. **Vercel:** Boş bir proje aç. Hesap ayarlarından **yalnız bu projeye yetkili** erişim anahtarı üret → `VERCEL_TOKEN`. Takım kimliği → `VERCEL_TEAM_ID`, proje kimliği → `VERCEL_PROJECT_ID`.
-4. **OpenRouter:** Site için ayrı bir anahtar aç, anahtarın kendi harcama sınırını 5 $ yap → `OPENROUTER_API_KEY`.
-5. **GitHub girişi:** Settings → Developer settings → OAuth Apps → New. Anahtarlar → `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. Dönüş adresi:
+1. **Repository:** The code must be on GitHub.
+2. **Neon:** Create a project in the Frankfurt region and copy the connection address → `DATABASE_URL`. The site creates the tables itself on its first start.
+3. **Vercel:** Create an empty project. In the account settings, create an access token that is **limited to this project** → `VERCEL_TOKEN`. Team id → `VERCEL_TEAM_ID`, project id → `VERCEL_PROJECT_ID`.
+4. **OpenRouter:** Create a separate key for the site and set the key's own spending limit to $5 → `OPENROUTER_API_KEY`.
+5. **GitHub sign-in:** Settings → Developer settings → OAuth Apps → New. Keys → `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. Callback address:
 
    ```text
-   https://kod-sozlusu.onrender.com/giris/github/donus
+   https://kod-sozlusu.onrender.com/sign-in/github/callback
    ```
 
-6. **Render:** New → Blueprint, depoyu seç. `render.yaml` okunur, yukarıdaki değerler sorulur.
-7. **Otomatik yayın:** [Render'ın GitHub uygulamasını](https://github.com/apps/render) kur, "Only select repositories" ile yalnız bu depoyu seç. Kurulmazsa Render yeni kodu fark etmez, her sürümü elle çıkarman gerekir.
-8. Render farklı bir adres verdiyse GitHub'daki dönüş adresini düzelt.
+   The address from before, `/giris/github/donus`, works too, so the registration can be changed at any time without interrupting sign-in.
 
-3. adım atlanırsa site yine çalışır, ama sorular yalnız kod okunarak hazırlanır: "Ne olur?" ve test soruları sorulmaz.
+6. **Render:** New → Blueprint, choose the repository. `render.yaml` is read and the values above are asked for.
+7. **Automatic deployment:** Install [Render's GitHub app](https://github.com/apps/render) and choose only this repository with "Only select repositories". Without it, Render does not notice new code and you must deploy every version by hand.
+8. If Render gave a different address, correct the callback address on GitHub.
 
-## Yeni sürüm çıkarma
+If step 3 is skipped, the site still works, but questions are prepared only by reading the code: "What happens?" and test questions are not asked.
 
-`main`'e gönder. GitHub'da CI yeşil olunca Render yeni sürümü kendiliğinden yayına alır (`render.yaml` içinde `autoDeployTrigger: checksPass`).
+## Releasing a new version
 
-Almazsa Render'da servisin sayfasından **Manual Deploy → Deploy latest commit** seç. Yaklaşık bir dakika sürer. "Deploy a specific commit" otomatik yayını kapatır.
+Push to `main`. When CI is green on GitHub, Render deploys the new version by itself (`autoDeployTrigger: checksPass` in `render.yaml`).
 
-## Yayından sonra dene
+If it does not, choose **Manual Deploy → Deploy latest commit** on the service's page in Render. It takes about a minute. "Deploy a specific commit" turns automatic deployment off.
 
-- Hazır projeyle girişsiz bir sözlü çöz.
-- Giriş yap, küçük bir herkese açık depo bağla, bir sözlü hazırlat. Render günlüğünde maliyeti yazar.
-- Çıkış yap, başka hesapla gir: ilk hesabın projesi görünmemeli.
+## Try after deploying
 
-## Harcama sınırları
+- Take a viva on a ready project without signing in.
+- Sign in, connect a small public repository and have a viva prepared. Render's log shows what it cost.
+- Sign out and sign in with another account: the first account's project must not be visible.
 
-| Değişken | Varsayılan | Anlamı |
+## Spending limits
+
+| Variable | Default | Meaning |
 |---|---|---|
-| `VIVA_EXAMS_PER_DAY` | 3 | Bir kişinin bir günde hazırlatabileceği sözlü |
-| `VIVA_EXAM_USD` | 0,05 | Bir sözlünün en yüksek AI maliyeti |
-| `VIVA_DAY_USD` | 0,50 | Sitenin bir günlük AI bütçesi |
-| `VIVA_TOTAL_USD` | 5 | Sitenin toplam AI bütçesi |
-| `VIVA_MACHINE_MINUTES` | 200 | Son 30 günde sanal makinelerin işlemci dakikası. Vercel hesabının tamamına 300 dakika veriyor; dolunca sorular yalnız kod okunarak hazırlanır |
+| `VIVA_EXAMS_PER_DAY` | 3 | Vivas one person can have prepared in a day |
+| `VIVA_EXAM_USD` | 0.05 | Highest AI cost of one viva |
+| `VIVA_DAY_USD` | 0.50 | The site's AI budget for one day |
+| `VIVA_TOTAL_USD` | 5 | The site's total AI budget |
+| `VIVA_MACHINE_MINUTES` | 200 | Processor minutes of the virtual machines in the last 30 days. Vercel gives the whole account 300 minutes; when they run out, questions are prepared only by reading the code |
 
-"Anlat" cevabını AI'ın okuması da bu bütçeden ödenir: her okuma için 0,01 $ ayrılır, sonra gerçek tutar yazılır. Sözlü hakkından düşmez; kişi başına günde en fazla 30 okuma (`src/live/spending.ts`).
+The AI reading an "Explain" answer is paid from this budget too: $0.01 is reserved for each reading, then the real amount is recorded. It does not count towards the daily vivas; at most 30 readings per person per day (`src/live/spending.ts`).
 
-Değeri değiştirince ondalık için nokta kullan (`0.5`). Bütçe dolunca hazır projeler açık kalır.
+Use a point for decimals when you change a value (`0.5`). When the budget runs out, the ready projects stay open.
 
-## Bu bilgisayarda deneme
+## Trying it on this computer
 
-Docker ile bir Postgres aç, `.env.example` içindeki "Live site" değerlerini doldur, `PUBLIC_URL=http://localhost:10000` ve `VIVA_SANDBOX=docker` yaz:
+Start a Postgres with Docker, fill in the "Live site" values from `.env.example`, and set `PUBLIC_URL=http://localhost:10000` and `VIVA_SANDBOX=docker`:
 
 ```bash
 npm run build && npm run start:live

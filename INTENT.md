@@ -1,63 +1,63 @@
-# Kod Sözlüsü: Niyet
+# Code Viva: Intent
 
-> **Durum:** Onaylandı, 26 Aralık 2026.
+> **Status:** Approved, 26 December 2026. Written in Turkish; translated into English on 28 December 2026.
 
-## Neden
+## Why
 
-Kodu artık çoğunlukla AI'a yazdırıyorum. Testler geçince de tam anlamadan gönderdiğim oluyor. Sonra biri "burası neden böyle?" diye sorunca açıklayamıyorum.
+These days I mostly have an AI write my code. When the tests pass, I sometimes ship it without fully understanding it. Then somebody asks "why is this like this?" and I cannot explain.
 
-AI'a sormak bunu çözmüyor: cevabı AI'ın bilmesi, benim bildiğim anlamına gelmiyor. Üstelik AI kendi cevabında da yanılabiliyor.
+Asking the AI does not solve this: the AI knowing the answer does not mean that I know it. And the AI can be wrong about its own answer too.
 
-## Ne
+## What
 
-Kod Sözlüsü, AI'ın yazdığı değişikliği göndermeden önce beni kısa bir sözlüye alır. **Soruyu AI sorar, doğru cevabı kodun gerçekten çalıştırılması belirler.**
+Code Viva gives me a short oral exam before I ship a change an AI wrote. **An AI asks the questions; really running the code decides the correct answer.**
 
-Örnek: "Bu `<` işareti `<=` olursa testler kırılır mı?" Ben tahmin ederim, araç değişikliği kapalı bir ortamda dener ve gerçek sonucu gösterir.
+Example: "If this `<` becomes `<=`, do the tests fail?" I guess, the tool tries the change in a closed sandbox and shows the real result.
 
-## Kim için
+## Who it is for
 
-- **Önce ben:** AI ile kod yazarken, her gün.
-- **Sonra** AI'a kod yazdıran bütün geliştiriciler.
+- **Me first:** every day, while writing code with an AI.
+- **Then** every developer who has an AI write code.
 
-## Ne yapmalı
+## What it should do
 
-1. **Geliştirirken devreye girmeli.** Kod gönderilmeden önce kısa bir sözlü önermeli. Atlanabilmeli, işi zorla durdurmamalı.
-2. **Kendi ortamımı bağlayabilmeliyim.** Bilgisayarıma kurduğum küçük bir bağlayıcı kodu orada çalıştırır, canlı site sınavı ve analizi gösterir.
-3. **GitHub linki verebilmeliyim.** Bir depo, PR ya da commit linkinden sözlü başlatabilmeliyim. Neyin sorulacağını ben seçmeliyim: commit, PR, projenin bir bölümü ya da göndermediğim değişiklik.
-4. **Hazır projelerle denenebilmeli.** Siteye ilk kez gelen biri hiçbir şey kurmadan ve anahtar girmeden örnek bir sözlüye girebilmeli.
-5. **Dile bağlı olmamalı.** Tek komutla çalışan testi olan her projede çalışmalı. Hangi dillerde gerçekten denendiği README'de açıkça yazmalı.
-6. **Sorulunca anlatabilmemi sağlamalı.** Biri "Excel nasıl yükleniyor, parçalı mı gidiyor, indirirken sınırımız ne?" diye sorunca cevap verebilmeliyim. Önce ben anlatmalıyım, sonra cevabı koddaki yeriyle görmeliyim. Cevaplar sonra da açıp bakabileceğim bir yerde durmalı.
-7. **Yalnızca kanıtlanmış soru sormalı.** Çalışmayan, sonucu her seferinde değişen ya da fark yaratmayan soru bana hiç gösterilmemeli.
-8. **Sözlüyü analiz etmeli.** Grafiklerle: zamanla gelişim, güçlü ve zayıf konular, en çok yanıldığım dosyalar, emin olup yanıldığım sorular.
-9. **Zayıf konularımı hatırlamalı** ve onları sonra yeniden sormalı.
-10. **Testlerimin açığını da göstermeli.** Bir değişikliği hiçbir test yakalamıyorsa bunu söylemeli.
+1. **It should step in during development.** It should suggest a short viva before code is shipped. It should be possible to skip it, and it should not block the work.
+2. **I should be able to connect my own environment.** A small connector on my computer runs the code there; the live site shows the exam and the analysis.
+3. **I should be able to give a GitHub link.** I should be able to start a viva from a repository, PR or commit link. I should choose what is asked about: a commit, a PR, a part of the project, or a change I have not pushed.
+4. **It should be possible to try it with ready projects.** Somebody who comes to the site for the first time should be able to take a sample viva without installing anything or entering a key.
+5. **It should not depend on a language.** It should work on every project whose tests run with one command. The README should say clearly which languages it was really tried in.
+6. **It should make me able to explain when asked.** When somebody asks "how is the Excel file uploaded, does it go in parts, what is our download limit?", I should be able to answer. I should explain first, then see the answer with its place in the code. The answers should stay somewhere I can open later.
+7. **It should ask only proven questions.** A question that does not run, gives a different result each time, or makes no difference should never be shown to me.
+8. **It should analyse the viva.** With charts: progress over time, strong and weak topics, the files I get wrong most, the questions I was certain about but got wrong.
+9. **It should remember my weak topics** and ask them again later.
+10. **It should also show the gaps in my tests.** If no test catches a change, it should say so.
 
-## Kapsam dışı
+## Out of scope
 
-- Kodu düzeltmek ya da benim yerime yazmak
-- Çalışanları sıralamak, not vermek ya da yöneticiye rapor üretmek
-- "Daha iyi geliştirici yapar" iddiası: bunu kanıtlayacak kadar uzun bir ölçümümüz yok
-- Testi olmayan projelerde test açığı bulmak (diğer sorular orada da çalışır)
+- Fixing the code or writing it for me
+- Ranking employees, grading them, or producing reports for managers
+- Claiming that it "makes better developers": we have no measurement long enough to prove that
+- Finding test gaps in projects without tests (the other questions work there too)
 
-## Güvenlik ve gizlilik
+## Security and privacy
 
-- Sınanan kod yalnızca ağı kapalı, süresi ve belleği sınırlı bir ortamda çalışır.
-- Soru üretmek için değişen kod parçası AI modeline gönderilir. Araç bunu ilk kullanımda açıkça söyler ve onay ister. Şirket kodu, izin olmadan sınanmamalıdır.
-- API anahtarı yalnızca kullanıcının kendi ortamında durur. Depoda anahtar, şirket ya da müşteri verisi bulunmaz.
+- Code under examination runs only in an environment with the network off and with limited time and memory.
+- To write questions, the changed part of the code is sent to an AI model. The tool says this clearly at first use and asks for approval. Company code must not be examined without permission.
+- The API key stays only in the user's own environment. The repository contains no keys and no company or customer data.
 
-## Başarıyı nasıl ölçeriz
+## How we measure success
 
-| Ölçüt                                                                                             | Hedef                                                |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Cevap anahtarı:** yalnız AI'ın verdiği cevaplar ile çalıştırılarak bulunanların karşılaştırması | AI'ın hata oranı en az 100 soruda ölçülüp yayımlanır |
-| **Geçersiz soru:** kullanıcıya gösterilenler içinde                                               | 0                                                    |
-| **Dil:** gerçek açık kaynak projelerde baştan sona çalışma                                        | En az 3 dil                                          |
-| **Kurulum:** başkasının bilgisayarında                                                            | Tek komut                                            |
-| **Güvenlik:** kapalı ortamdan çıkma ve soruyu yönlendirme denemeleri                              | Hepsi engellenir, sonuç yayımlanır                   |
-| **Kendi kullanımım:** bu projenin kodunda ilk ve son sözlü puanım                                 | Yayımlanır; tek kişilik olduğu açıkça yazılır        |
+| Criterion                                                                                | Target                                                    |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Answer key:** comparing answers given only by the AI with those found by running       | The AI's error rate is measured on at least 100 questions and published |
+| **Invalid questions:** among those shown to the user                                     | 0                                                         |
+| **Languages:** working from start to finish on real open source projects                 | At least 3 languages                                      |
+| **Installation:** on somebody else's computer                                            | One command                                               |
+| **Security:** attempts to escape the sandbox and to steer the questions                  | All are blocked, the result is published                  |
+| **My own use:** my first and last viva score on this project's code                      | Published; it says clearly that this is one person        |
 
-**27 Aralık 2026 itibarıyla:** Cevap anahtarı 90 geçerli değişiklikte ölçüldü, AI 4'ünde yanıldı; 100 hedefine 10 eksik. Üç dilde (JavaScript, Python, Go) gerçek projelerle çalıştı. Güvenlik denemesi, başkasının bilgisayarında kurulum ve kendi puanım henüz yok. Ayrıntı: [PROGRESS.md](PROGRESS.md#8-ölçümler).
+**As of 27 December 2026:** The answer key was measured on 90 valid changes and the AI was wrong on 4; that is 10 short of the target of 100. It worked with real projects in three languages (JavaScript, Python, Go). The security trial, an installation on somebody else's computer and my own score are still missing. Details: [PROGRESS.md](PROGRESS.md#8-measurements).
 
-## İlk kanıt
+## First evidence
 
-Küçük bir ön denemede iki model, üç açık kaynak JavaScript kütüphanesi için 30'ar soru ve cevap yazdı. Cevaplar gerçekten çalıştırılınca güçlü modelin 4, küçük modelin 12 cevabı yanlış çıktı. Küçük modelin 4 sorusu da hiç çalışmadı. Örneklem küçük; asıl ölçüm ürünle yapılacak.
+In a small preliminary trial, two models each wrote 30 questions and answers about three open source JavaScript libraries. When the answers were really run, 4 answers of the strong model and 12 of the small model turned out wrong. 4 questions of the small model did not run at all. The sample is small; the main measurement will be done with the product.

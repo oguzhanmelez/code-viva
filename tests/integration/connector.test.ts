@@ -191,6 +191,8 @@ beforeAll(async () => {
   });
   await new Promise<void>((done) => model.listen(0, "127.0.0.1", done));
   env = {
+    // The model that stands in for the real one writes Turkish.
+    VIVA_LANG: "tr",
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? "",
     VIVA_HOME: join(folder, "home"),

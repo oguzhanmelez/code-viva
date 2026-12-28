@@ -1,12 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { gradeOf } from "../exam/grade.ts";
+import { say } from "../exam/language.ts";
 import { ANSWERS, type Confidence, type ExamView, type SelfRating } from "../exam/types.ts";
 import { examUrl, isPreparation, type LocalApi, pause } from "./client.ts";
 import { VivaError } from "./errors.ts";
 import { APP_NAME, baseUrl } from "./settings.ts";
 
-const INSTRUCTIONS = `Kod Sözlüsü gives the developer a short oral exam about code they are about to ship. The developer answers, never you: do not hint, do not guess for them, and do not look up the answer. Answers come from running the code in a sandbox. Speak Turkish with the developer unless they use another language.`;
+const INSTRUCTIONS = `Code Viva (Kod Sözlüsü) gives the developer a short oral exam about code they are about to ship. The developer answers, never you: do not hint, do not guess for them, and do not look up the answer. Answers come from running the code in a sandbox. Speak the language the developer uses; show the questions as they are written.`;
 
 /** Shorter than the time after which MCP clients commonly give up on a call. */
 const WAIT_MS = 45_000;
@@ -36,7 +37,7 @@ function nextQuestion({ questions }: ExamView) {
       correct: right(predictions),
       total: predictions.length,
       ...(told.length > 0 && { fully_explained: right(told), to_explain: told.length }),
-      analysis: `${baseUrl()}/analiz`,
+      analysis: `${baseUrl()}/analysis`,
     };
   }
   const place = {
@@ -56,9 +57,9 @@ function nextQuestion({ questions }: ExamView) {
     ...place,
     edit: question.diff.map(({ kind, text }) => `${signs[kind]} ${text}`).join("\n"),
     choices: {
-      caught: "Bir test kırılır",
-      survived: "Hiçbir test fark etmez",
-      hangs: "Kod sonsuza dek döner",
+      caught: say("Bir test kırılır", "A test fails"),
+      survived: say("Hiçbir test fark etmez", "No test notices"),
+      hangs: say("Kod sonsuza dek döner", "The code runs forever"),
     },
   };
 }
@@ -72,7 +73,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
   server.registerTool(
     "start_viva",
     {
-      title: "Sözlü başlat",
+      title: say("Sözlü başlat", "Start a viva"),
       description:
         "Start an oral exam about code changes that were not pushed yet. Returns at once with a page address; the questions are prepared in the background, which takes a few minutes. When consent is needed, only the developer can give it, on that page.",
       inputSchema: z.object({
@@ -100,7 +101,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
   server.registerTool(
     "next_question",
     {
-      title: "Sıradaki soru",
+      title: say("Sıradaki soru", "Next question"),
       description:
         "Get the next open question of an exam, or the result when all are answered. Waits up to 45 seconds while questions are being prepared; call it again if they are not ready.",
       inputSchema: z.object({ exam_id: z.string() }),
@@ -125,7 +126,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
   server.registerTool(
     "submit_answer",
     {
-      title: "Cevabı kilitle",
+      title: say("Cevabı kilitle", "Lock the answer"),
       description:
         "Lock the developer's own answer and reveal what really happened. The first answer counts. Never call this with an answer the developer did not give.",
       inputSchema: z.object({
@@ -138,7 +139,12 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
           .min(1)
           .optional()
           .describe("Number of the chosen option, only for questions that come with options"),
-        confidence: z.number().int().min(1).max(3).describe("1: tahmin, 2: sanırım, 3: eminim"),
+        confidence: z
+          .number()
+          .int()
+          .min(1)
+          .max(3)
+          .describe("1: a guess, 2: I think so, 3: certain"),
         rationale: z
           .string()
           .max(2000)
@@ -178,7 +184,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
   server.registerTool(
     "rate_explanation",
     {
-      title: "Anlatımı değerlendir",
+      title: say("Anlatımı değerlendir", "Judge the explanation"),
       description:
         "Record how many of the points the developer says they had mentioned. The developer judges, not you.",
       inputSchema: z.object({
@@ -205,7 +211,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
   server.registerTool(
     "get_weak_topics",
     {
-      title: "Zayıf konular",
+      title: say("Zayıf konular", "Weak topics"),
       description:
         "How the developer did in earlier exams, weakest topic first, and how many questions are due again.",
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -223,7 +229,7 @@ export function createMcpServer(api: LocalApi, waitMs = WAIT_MS): McpServer {
           certain_but_wrong: certainButWrong.length,
           could_not_explain: untold.map(({ question }) => question),
           due_reviews: reviews.due,
-          page: `${baseUrl()}/analiz`,
+          page: `${baseUrl()}/analysis`,
         };
       }),
   );

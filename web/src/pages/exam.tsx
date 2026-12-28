@@ -369,10 +369,10 @@ function Result({ exam, onOpen }: { exam: ExamView; onOpen: (index: number) => v
         )}
         {exam.details.note && <p>{exam.details.note}</p>}
         <p className="actions">
-          <Link to="/analiz" className="button">
+          <Link to="/analysis" className="button">
             {say("Analizi aç", "Open the analysis")}
           </Link>
-          <Link to={exam.details.projectId ? `/proje/${exam.details.projectId}` : "/projeler"}>
+          <Link to={exam.details.projectId ? `/project/${exam.details.projectId}` : "/projects"}>
             {exam.details.projectId
               ? say("Projeye dön", "Back to the project")
               : say("Kendi projeni bağla", "Connect your own project")}

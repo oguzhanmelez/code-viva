@@ -60,7 +60,7 @@ function Hero({ titled }: { titled: boolean }) {
                 reveal={{ ...teaser, outcome }}
               />
               <p className="actions">
-                <Link to="/projeler" className="button">
+                <Link to="/projects" className="button">
                   {say("Kendi kodunla dene", "Try it with your own code")}
                 </Link>
                 <button type="button" className="link" onClick={() => setAnswer(undefined)}>

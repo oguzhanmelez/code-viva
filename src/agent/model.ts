@@ -2,7 +2,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { LanguageModel } from "ai";
 
-/** Chosen by measurement; see "Model seçimi" in PROGRESS.md. */
+/** Chosen by measurement; see "Model choice" in PROGRESS.md. */
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 
 export function createModel(

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 /** Where this package lives; the command itself runs inside other projects. */
 export const PACKAGE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-export const KEY_PARAM = "anahtar";
+export const KEY_PARAM = "key";
 export const APP_NAME = "code-viva";
 export const dataFolder = () => process.env.VIVA_HOME ?? join(homedir(), ".code-viva");
 export const port = () => Number(process.env.VIVA_PORT ?? 4600);

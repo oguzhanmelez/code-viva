@@ -26,7 +26,7 @@ export const useSession = () => useSyncExternalStore(subscribe, () => current);
 /** A page load, not a request: GitHub shows its own page. */
 export function SignIn({ className, short }: { className: string; short?: boolean }) {
   return (
-    <a className={className} href="/giris/github">
+    <a className={className} href="/sign-in/github">
       {short ? say("Giriş yap", "Sign in") : say("GitHub ile giriş yap", "Sign in with GitHub")}
     </a>
   );
