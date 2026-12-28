@@ -25,10 +25,14 @@ export interface Opening {
   lines: string[];
   changed: { line: number; column: number; to: "1" };
   title: string[];
+  /** Where the words below the title begin, in pixels from the top. */
+  floor: () => number;
   question: string;
 }
 
 const TITLE_WIDTH = 13;
+/** The menu on top of the page. */
+const HEADER_PX = 76;
 const HALF_WIDTH = 0.31;
 const CODE = { x: -13, y: -13 };
 const WRITING = { from: 0.45, to: 2.7 };
@@ -120,9 +124,14 @@ export async function createScene(
   const sway = new Vector2();
   const fly = (p: number) => {
     const narrow = camera.aspect < 1;
-    // The lead stands below the title, so the title sits above the middle.
-    const far = distanceFor(TITLE_WIDTH, titleHeight, narrow ? 0.86 : 0.66);
-    const drop = far * TAN * (narrow ? 0.46 : 0.17);
+    // The title stands in the middle of what the menu and the lead leave free.
+    const height = canvas.clientHeight || 1;
+    const free = Math.max(opening.floor() - HEADER_PX, height * 0.2) / height;
+    const far = Math.max(
+      distanceFor(TITLE_WIDTH, titleHeight, narrow ? 0.86 : 0.7),
+      distanceFor(0, titleHeight + 2 * HALF_WIDTH, free * 0.94),
+    );
+    const drop = far * TAN * (1 - (2 * HEADER_PX) / height - free);
     const wide = narrow ? 11 : 9;
     const near = distanceFor(wide, 3, 0.9);
     const both = code.height + 4;

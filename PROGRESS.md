@@ -292,6 +292,8 @@ Her adım kendi testiyle biter; sonraki adım ondan sonra başlar.
 
 **İşe yaramayan: ikinci bir kaydırma animasyonu.** Dört durak önce kaydırarak geziliyordu ve ana sayfa 14 ekran boyu tutuyordu; kullanıcı "kaydır kaydır bitmiyor" dedi. Kaydırma animasyonu yalnız açılışta kaldı ve kısaldı, duraklar tek ekrana sığdı: 14,2 ekrandan 6,2 ekrana indi. Aynı turda hesap istemeyen hazır projeler ilk ekrana, geçmiş sözlüler proje sayfasının başına alındı; ikisi de çok aşağıdaydı.
 
+**İşe yaramayan: açılış başlığını sabit oranla yerleştirmek.** Canlıda, kareye yakın pencerede başlık menünün, alçak pencerede de alttaki yazının üstüne biniyordu. Artık menü ile alt yazının arasındaki gerçek boşluğa sığıyor; 11 pencere boyutunda görüldü.
+
 **Hazırlık ekranı:** "Hazır olunca bana haber ver" düğmesi tarayıcı izni ister; izin kendiliğinden sorulmaz. İzin yoksa ya da telefon desteklemiyorsa yalnız sekmenin başlığı değişir. Sekme kapanırsa haber gelmez.
 
 **Bu turda bulunan hatalar:** Saydam tuval bazı bilgisayarlarda tahtayı karartıyordu; sahne artık zemini kendisi boyuyor. Harita 400 dosyada yarım saniye sürüyordu, 11 ms'ye indi. 3B kütüphane bir import yüzünden ana dosyaya karışmıştı (sıkıştırılmış 237 KB), ayrılınca 95 KB kaldı. Telefonda iki sayfa yana taşıyordu.

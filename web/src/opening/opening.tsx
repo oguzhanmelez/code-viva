@@ -30,7 +30,7 @@ function hasWebGL(): boolean {
 }
 
 /** The real edit of the first question, cut to the lines around it. */
-function content(): Content {
+function content(floor: () => number): Content {
   const lines = teaser.diff as DiffLine[];
   const at = lines.findIndex(({ kind }) => kind === "removed");
   const [removed, added] = [lines[at]?.text ?? "", lines[at + 1]?.text ?? ""];
@@ -40,6 +40,7 @@ function content(): Content {
   const column = [...before].findIndex((char, index) => char !== after[index]);
   return {
     title: TITLE,
+    floor,
     lines: original.slice(at - 2, at + 4).map(({ text }) => plain(text)),
     changed: { line: 2, column, to: "1" },
     question: say("Testler bunu fark eder mi?", "Would the tests notice?"),
@@ -49,7 +50,12 @@ function content(): Content {
 const load = async (canvas: HTMLCanvasElement) => {
   // Loaded separately: the 3D library is larger than the rest of the page.
   const { createScene } = await import("./scene.ts");
-  return createScene(canvas, content());
+  const words = canvas.parentElement?.querySelector<HTMLElement>(".opening-text");
+  return createScene(
+    canvas,
+    // Read again for every picture: the form changes after signing in.
+    content(() => words?.offsetTop ?? canvas.clientHeight),
+  );
 };
 
 /** The first screen: a chalk writes the title, scrolling leads to the first question. */
